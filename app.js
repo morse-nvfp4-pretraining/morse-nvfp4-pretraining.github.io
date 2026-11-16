@@ -1,0 +1,1002 @@
+/* Morse blog draft: every chart, drawn with D3 from window.MORSE_DATA (build_data.py, which mirrors the paper's figure
+   scripts). Colors come from CSS custom properties through k-* classes, so both themes work without a redraw. */
+(() => {
+  'use strict';
+  const D = window.MORSE_DATA;
+  if (!D || !window.d3) return;
+
+  const MINUS = '−';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const minus = (s) => String(s).replace(/-/g, MINUS);
+  const fx = (v, d) => minus(v.toFixed(d));
+  const sg = (v, d) => (v > 0 ? '+' : '') + fx(v, d);
+  const gfmt = (v) => minus(d3.format('~g')(v));
+  const tick = (d) => (v) => fx(v, d);
+
+  // ---------------------------------------------------------------- tooltip
+  const tip = document.getElementById('tip');
+  function showTip(html, ev) {
+    tip.innerHTML = html;
+    tip.classList.add('on');
+    const pad = 14, r = tip.getBoundingClientRect();
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - pad;
+    if (y + r.height > window.innerHeight - 8) y = ev.clientY - r.height - pad;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  }
+  function hideTip() { tip.classList.remove('on'); }
+  const row = (k, label, value) => `<div class="row k-${k}"><i></i><span>${label}</span><b>${value}</b></div>`;
+
+  // ---------------------------------------------------------------- chart scaffolding
+  const charts = [];
+  function chart(id, draw) {
+    const host = document.getElementById(id);
+    if (!host) return null;
+    const api = { state: {}, w: 0, host };
+    api.render = (force) => {
+      const w = Math.floor(host.getBoundingClientRect().width);
+      if (!w || (!force && w === api.w)) return;
+      api.w = w;
+      host.replaceChildren();
+      draw(host, w, api.state);
+    };
+    new ResizeObserver(() => api.render()).observe(host);
+    api.render();
+    charts.push(api);
+    return api;
+  }
+
+  function frame(host, w, h, m) {
+    const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
+    const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    return { svg, g, iw: w - m.l - m.r, ih: h - m.t - m.b, m };
+  }
+
+  let clipN = 0;
+  function plotArea(f) {
+    const id = `plot-clip-${++clipN}`;
+    f.svg.append('defs').append('clipPath').attr('id', id).append('rect').attr('x', -2).attr('y', -2).attr('width', f.iw + 4).attr('height', f.ih + 4);
+    return f.g.append('g').attr('clip-path', `url(#${id})`);
+  }
+
+  function yAxis(f, y, ticks, fmt, label, better = 'lower') {
+    const { g, iw, m } = f;
+    g.append('g').attr('class', 'grid').call(d3.axisLeft(y).tickValues(ticks).tickSize(-iw).tickFormat(''));
+    g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues(ticks).tickSize(0).tickPadding(8).tickFormat(fmt))
+      .select('.domain').remove();
+    if (label) {
+      const t = g.append('text').attr('class', 'axis-label').attr('x', -m.l).attr('y', -14);
+      t.append('tspan').text(label);
+      if (better) t.append('tspan').attr('class', 'dir').text(better === 'lower' ? '  ↓ better' : '  ↑ better');
+    }
+  }
+
+  function xAxis(f, x, ticks, fmt, label, better) {
+    const { g, ih, iw } = f;
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
+      .call(d3.axisBottom(x).tickValues(ticks).tickSizeOuter(0).tickSize(4).tickPadding(6).tickFormat(fmt));
+    if (label) {
+      const t = g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 36).attr('text-anchor', 'middle');
+      t.append('tspan').text(label);
+      if (better) t.append('tspan').attr('class', 'dir').text(better === 'lower' ? '  ← better' : '  → better');
+    }
+  }
+
+  function vArrow(g, x, y1, y2, k, label) {
+    const a = g.append('g').attr('class', `k-${k}`);
+    const dir = y2 > y1 ? 1 : -1;
+    a.append('line').attr('class', 'arrow').attr('x1', x).attr('x2', x).attr('y1', y1).attr('y2', y2 - dir * 5);
+    a.append('path').attr('class', 'arrow-head').attr('d', `M${x - 4},${y2 - dir * 7} L${x + 4},${y2 - dir * 7} L${x},${y2} Z`);
+    if (label) a.append('text').attr('class', 'label-strong tc').attr('x', x + 6).attr('y', (y1 + y2) / 2).attr('dy', '0.35em').text(label);
+    return a;
+  }
+
+  function hArrow(g, x1, x2, y, k) {
+    const a = g.append('g').attr('class', `k-${k}`);
+    a.append('line').attr('class', 'arrow').attr('x1', x1).attr('x2', x2 - 5).attr('y1', y).attr('y2', y);
+    a.append('path').attr('class', 'arrow-head').attr('d', `M${x2 - 7},${y - 4} L${x2 - 7},${y + 4} L${x2},${y} Z`);
+    return a;
+  }
+
+  // Crosshair hover for line charts: snaps to the nearest sample of each series whose x-range covers the pointer.
+  function hover(f, x, y, series, head) {
+    const { g, iw, ih } = f;
+    const cross = g.append('line').attr('class', 'cross').attr('y1', 0).attr('y2', ih).style('display', 'none');
+    const dots = g.append('g');
+    g.append('rect').attr('class', 'hit').attr('width', iw).attr('height', ih)
+      .on('pointermove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const x0 = x.invert(mx);
+        const hits = [];
+        for (const s of series) {
+          const xs = s.xs;
+          if (!xs.length) continue;
+          const span = (xs[xs.length - 1] - xs[0]) * 0.01;
+          if (x0 < xs[0] - span || x0 > xs[xs.length - 1] + span) continue;
+          const i = clamp(d3.bisectCenter(xs, x0), 0, xs.length - 1);
+          if (s.ys[i] == null) continue;
+          hits.push({ s, i });
+        }
+        if (!hits.length) { cross.style('display', 'none'); dots.selectAll('*').remove(); hideTip(); return; }
+        const xv = hits[0].s.xs[hits[0].i];
+        cross.style('display', null).attr('x1', x(xv)).attr('x2', x(xv));
+        dots.selectAll('circle').data(hits).join('circle').attr('r', 4)
+          .attr('class', (d) => `mark k-${d.s.k}`).attr('cx', (d) => x(d.s.xs[d.i])).attr('cy', (d) => y(d.s.ys[d.i]));
+        showTip(`<div class="t-head">${head(xv)}</div>` +
+          hits.map((d) => row(d.s.k, d.s.label, d.s.fmt(d.s.ys[d.i]))).join(''), ev);
+      })
+      .on('pointerleave', () => { cross.style('display', 'none'); dots.selectAll('*').remove(); hideTip(); });
+  }
+
+  function legend(id, items) {
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    el.innerHTML = items.map((it) => {
+      const sw = it.type === 'bar' ? '<rect x="5" y="0" width="16" height="10" rx="1.5" class="swb"/>'
+        : it.type === 'dot' ? '<circle cx="13" cy="5" r="4.2" class="swd"/>'
+          : `<line x1="1" y1="5" x2="25" y2="5" class="sw ${it.style || ''}"/>` +
+            (it.marker ? '<circle cx="13" cy="5" r="3.4" class="swd"/>' : '');
+      return `<span class="k-${it.k}"><svg viewBox="0 0 26 10" aria-hidden="true">${sw}</svg>${it.label}</span>`;
+    }).join('');
+  }
+
+  function segmented(ids, onPick) {
+    const buttons = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      onPick(b.id);
+    }));
+  }
+
+  // ================================================================ hero: FP4 number line
+  const E2M1 = [0, 0.5, 1, 1.5, 2, 3, 4, 6];
+  chart('fp4strip', (host, w) => {
+    const h = 66;
+    const f = frame(host, w, h, { t: 22, r: 12, b: 22, l: 12 });
+    const x = d3.scaleLinear().domain([0, 6]).range([0, f.iw]);
+    const g = f.g;
+    g.append('line').attr('class', 'hair').attr('x1', 0).attr('x2', f.iw).attr('y1', 12).attr('y2', 12);
+    // the gaps double every two codes: the grid is finest near zero
+    E2M1.forEach((v, i) => {
+      const k = g.append('g').attr('class', 'k-morse4').attr('transform', `translate(${x(v)},12)`);
+      k.append('circle').attr('class', 'mark').attr('r', 5.5);
+      k.append('text').attr('class', 'num').attr('y', 26).attr('text-anchor', 'middle').style('font-size', '12px').text(gfmt(v));
+      k.append('text').attr('class', 'faint').attr('y', -14).attr('text-anchor', 'middle')
+        .style('font-family', 'var(--font-mono)').style('font-size', '10.5px').text(i.toString(2).padStart(3, '0'));
+    });
+  });
+
+  // ================================================================ hero: gap to BF16 at the end of each run, before and after LR decay
+  const LR = D.longRuns;
+  legend('hero-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', type: 'dot' },
+    { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', type: 'dot' }]);
+  ['before', 'after'].forEach((phase) => chart(`hero-${phase}`, (host, w) => {
+    const G = LR.gaps[phase], narrow = w < 420;
+    const f = frame(host, w, 206, { t: 22, r: 58, b: 46, l: narrow ? 66 : 92 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 0.046]).range([0, iw]);
+    const rows = ['25', '50', '100'];
+    const y = d3.scaleBand().domain(rows).range([0, ih]).paddingInner(0.3).paddingOuter(0.2);
+    g.append('g').attr('class', 'grid').call(d3.axisBottom(x).tickValues([0.01, 0.02, 0.03, 0.04]).tickSize(ih).tickFormat(''))
+      .select('.domain').remove();
+    xAxis(f, x, [0, 0.01, 0.02, 0.03, 0.04], (v) => (v === 0 ? '0' : v.toFixed(2)), 'held-out loss minus BF16', 'lower');
+    g.append('line').attr('class', 'ref').attr('x1', x(0)).attr('x2', x(0)).attr('y1', -4).attr('y2', ih);
+    g.append('text').attr('class', 'label').attr('x', x(0)).attr('y', -8).attr('text-anchor', 'middle').text('BF16');
+    rows.forEach((t) => {
+      const v = G[t], cy = y(t) + y.bandwidth() / 2;
+      g.append('text').attr('class', 'label').attr('x', -12).attr('y', cy - 6).attr('dy', '0.35em').attr('text-anchor', 'end').text(`${t} tpp`);
+      g.append('text').attr('class', 'faint').attr('x', -12).attr('y', cy + 9).attr('dy', '0.35em').attr('text-anchor', 'end')
+        .text(`${v.tokens.toFixed(1)}B tokens`);
+      g.append('line').attr('x1', x(v.morse)).attr('x2', x(v.mixed)).attr('y1', cy).attr('y2', cy)
+        .style('stroke', 'var(--accent-soft)').style('stroke-width', 7).style('stroke-linecap', 'round');
+      [['mixed', v.mixed, 'NVIDIA mixed NVFP4'], ['morse4', v.morse, 'Morse-4d']].forEach(([k, val, name]) => {
+        g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(val)).attr('cy', cy).attr('r', k === 'morse4' ? 7 : 6)
+          .on('pointermove', (ev) => showTip(`<div class="t-head">${t} tokens per parameter · ${phase} LR decay · ${v.tokens.toFixed(1)}B tokens</div>` +
+            row(k, name, sg(val, 4)), ev))
+          .on('pointerleave', hideTip);
+      });
+      g.append('text').attr('class', 'num').attr('x', x(v.mixed) + 11).attr('y', cy).attr('dy', '0.35em')
+        .style('fill', 'var(--accent)').style('font-weight', 600).text(`${MINUS}${Math.round((1 - v.morse / v.mixed) * 100)}%`);
+    });
+  }));
+
+  // ================================================================ 2: MoE placeholder
+  legend('moe-legend', [{ k: 'bf16', label: 'BF16', style: 'thin' }, { k: 'mixed', label: 'NVIDIA mixed NVFP4' },
+    { k: 'morse4', label: 'Morse-4d, full NVFP4' }]);
+  chart('moe-placeholder', (host, w) => {
+    const h = clamp(w * 0.32, 220, 320);
+    const f = frame(host, w, h, { t: 28, r: 20, b: 46, l: 52 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 1]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
+    yAxis(f, y, [0, 0.25, 0.5, 0.75, 1], () => '', 'held-out cross-entropy minus BF16');
+    xAxis(f, x, [0, 0.25, 0.5, 0.75, 1], () => '', 'training tokens');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    g.append('rect').attr('x', 0).attr('y', 0).attr('width', iw).attr('height', ih).attr('rx', 8)
+      .style('fill', 'var(--note-soft)').style('stroke', 'var(--note)').style('stroke-dasharray', '4 4');
+    g.append('text').attr('class', 'pending-text').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('Run pending');
+    g.append('text').attr('class', 'muted').attr('x', iw / 2).attr('y', ih / 2 + 20).attr('text-anchor', 'middle')
+      .text('35B-A3B · three arms · same batches');
+  });
+
+  // ================================================================ 3: long runs, one panel per run (fig_long_runs.py)
+  const lrState = { mode: 'train' };
+  const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
+  const LR_SETUP = {
+    train: 'Training loss minus that of a BF16 run of the same length · 5-update means, rolling mean over 20 updates · arrows: mean gap over the last 250 updates · shaded: learning-rate decay',
+    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length · 256 sequences every 100 updates, rolling mean over 1,100 updates (decay branches: 500) · dots and arrows: final 1,024-sequence evaluation · shaded: learning-rate decay',
+  };
+  legend('lr-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]);
+  const lrCharts = ['25', '50', '100'].map((t) => chart(`lr-${t}`, (host, w) => {
+    const mode = lrState.mode, R = LR.runs[t];
+    const h = clamp(w * 0.8, 240, 330);
+    const f = frame(host, w, h, { t: 30, r: 48, b: 46, l: 44 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, R.stop]).range([0, iw]);
+    const top = mode === 'train' ? 0.06 : 0.05;
+    const y = d3.scaleLinear().domain([-0.001, top]).range([ih, 0]);
+    g.append('rect').attr('class', 'band').attr('x', x(R.decay)).attr('width', iw - x(R.decay)).attr('height', ih);
+    g.append('text').attr('class', 'faint italic').attr('x', (x(R.decay) + iw) / 2).attr('y', 13).attr('text-anchor', 'middle').text('LR decay');
+    const yt = d3.range(0, top + 1e-9, 0.01);
+    yAxis(f, y, yt, (v) => (v === 0 ? '0' : v.toFixed(2)), `${mode === 'train' ? 'training' : 'held-out'} loss minus BF16`);
+    xAxis(f, x, LR_TICKS[t], (v) => (v ? `${v}B` : '0'), 'training tokens');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    g.append('text').attr('class', 'label').attr('x', 4).attr('y', y(0) - 5).text('BF16');
+    const series = [], pa = plotArea(f);
+    [['mixed', 'mixed', 'NVIDIA mixed'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+      const c = R[mode][arm];
+      pa.append('path').attr('class', `line k-${k} ${arm === 'mixed' ? 'thin' : ''}`).style('stroke-width', arm === 'morse' ? 1.8 : 1.2)
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
+      series.push({ k, label: name, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
+    });
+    const ya = R.end.mixed[mode], yb = R.end.morse[mode];
+    g.append('circle').attr('class', 'mark k-mixed').attr('cx', iw).attr('cy', y(ya)).attr('r', 4.2);
+    g.append('circle').attr('class', 'mark k-morse4').attr('cx', iw).attr('cy', y(yb)).attr('r', 4.2);
+    vArrow(g, iw + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(1)}B tokens · ${(xv / R.stop * Number(t)).toFixed(1)} tokens per parameter`);
+  }));
+  segmented(['lr-train', 'lr-heldout'], (id) => {
+    lrState.mode = id === 'lr-heldout' ? 'heldout' : 'train';
+    const el = document.getElementById('lr-setup');
+    if (el) el.textContent = LR_SETUP[lrState.mode];
+    lrCharts.forEach((c) => c && c.render(true));
+  });
+
+  // ---------------------------------------------------------------- tables parsed from the paper's LaTeX (build_data.py)
+  const RENAME = { 'MS-EDEN': 'MS-EDEN (Quartet II)' };
+  const cellLabel = (t) => RENAME[t] || t;
+  function bodyRows(rows, cols, pick) {
+    return rows.map((r) => {
+      if (r.type !== 'row') return `<tr class="${r.type}"><td colspan="${cols}">${r.text}</td></tr>`;
+      const cells = pick ? pick(r.cells) : r.cells;
+      return `<tr class="${r.ours ? 'ours' : ''}">` + cells.map((c, i) => (i === 0
+        ? `<td class="indent">${cellLabel(c.text)}</td>`
+        : `<td class="n${c.bold ? ' b' : ''}${c.pending ? ' pending' : ''}">${c.text}</td>`)).join('') + '</tr>';
+    }).join('');
+  }
+  (() => {
+    const tb = document.querySelector('#table-long tbody');
+    if (tb) tb.innerHTML = bodyRows(D.tables.long, 9);
+    const td = document.querySelector('#table-downstream tbody');
+    if (td) td.innerHTML = bodyRows(D.tables.downstream, 12);
+  })();
+
+  // ---------------------------------------------------------------- 3: loss spikes (fig_stability.py)
+  const STB = D.stability;
+  legend('stab-legend', [{ k: 'bf16', label: 'BF16', type: 'bar' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', type: 'bar' },
+    { k: 'spike', label: 'spike' }]);
+  (() => {
+    const el = document.querySelector('#stab-legend .k-spike svg');
+    if (el) el.innerHTML = '<path d="M8,1 L18,1 L13,9 Z" style="fill:var(--spike)"/>';
+  })();
+  chart('stab-a', (host, w) => {
+    const h = clamp(w * 0.62, 260, 330);
+    const f = frame(host, w, h, { t: 26, r: 12, b: 46, l: 44 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, STB.stop]).range([0, iw]);
+    const gap = 14, sh = (ih - gap) / 2;
+    const spikes = STB.spikes.bf16;
+    [['bf16', 'bf16', 'BF16'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name], j) => {
+      const y0 = j * (sh + gap);
+      const y = d3.scaleLinear().domain([2.45, 3.75]).range([y0 + sh, y0]);
+      g.append('rect').attr('class', 'band').attr('x', x(STB.decay)).attr('width', iw - x(STB.decay)).attr('y', y0).attr('height', sh);
+      g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues([2.5, 3, 3.5]).tickSize(3).tickPadding(5).tickFormat((v) => v.toFixed(1)));
+      spikes.forEach((sp) => g.append('line').attr('class', 'cross').attr('x1', x(sp[1])).attr('x2', x(sp[1])).attr('y1', y0).attr('y2', y0 + sh));
+      const L = STB.loss[arm];
+      g.append('path').attr('class', `area k-${k}`).style('opacity', 0.55)
+        .attr('d', d3.area().x((d) => x(d[0])).y0((d) => y(clamp(d[1], 2.45, 3.75))).y1((d) => y(clamp(d[2], 2.45, 3.75)))(L));
+      g.append('path').attr('class', `line k-${k}`).style('stroke-width', 0.8).attr('d', d3.line().x((d) => x(d[0])).y((d) => y(clamp(d[3], 2.45, 3.75)))(L));
+      STB.spikes[arm].forEach((sp) => g.append('path').attr('d', d3.symbol(d3.symbolTriangle, 34)).style('fill', 'var(--spike)')
+        .attr('transform', `translate(${x(sp[1])},${y(Math.min(sp[3] + 0.06, 3.72))}) rotate(180)`)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">spike at ${sp[1].toFixed(1)}B tokens (update ${sp[0].toLocaleString()})</div>${row(k, name, `+${sp[2].toFixed(3)}`)}`, ev))
+        .on('pointerleave', hideTip));
+      g.append('text').attr('class', `label-strong k-${k} tc`).attr('x', 6).attr('y', y0 + sh - 6).style('paint-order', 'stroke')
+        .style('stroke', 'var(--bg)').style('stroke-width', 4).text(name);
+    });
+    g.append('text').attr('class', 'faint italic').attr('x', (x(STB.decay) + iw) / 2).attr('y', -6).attr('text-anchor', 'middle').text('LR decay');
+    g.append('text').attr('class', 'axis-label').attr('x', -f.m.l).attr('y', -14).text('training loss');
+    xAxis(f, x, [0, 25, 50, 75], (v) => (v ? `${v}B` : '0'), 'training tokens');
+  });
+  chart('stab-b', (host, w) => {
+    const h = clamp(w * 0.62, 260, 330);
+    const f = frame(host, w, h, { t: 26, r: 10, b: 46, l: 44 });
+    const { g, iw, ih } = f;
+    const sp = STB.spikes;
+    const x0 = d3.scaleBand().domain(d3.range(sp.bf16.length)).range([0, iw]).paddingInner(0.25);
+    const x1 = d3.scaleBand().domain(['bf16', 'morse']).range([0, x0.bandwidth()]).paddingInner(0.08);
+    const y = d3.scaleLinear().domain([0, 0.62]).range([ih, 0]);
+    yAxis(f, y, [0, 0.2, 0.4, 0.6], (v) => (v === 0 ? '0' : v.toFixed(1)), 'spike size (loss above the median)', null);
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8)
+      .tickFormat((i) => sp.bf16[i][1].toFixed(0)));
+    g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 36).attr('text-anchor', 'middle').text('spike position (billion training tokens)');
+    sp.bf16.forEach((s, i) => [['bf16', 'bf16'], ['morse', 'morse4']].forEach(([arm, k]) => {
+      const v = sp[arm][i][2];
+      g.append('rect').attr('class', `bar k-${k}`).attr('x', x0(i) + x1(arm)).attr('width', x1.bandwidth()).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 1.5);
+    }));
+    g.selectAll(null).data(d3.range(sp.bf16.length)).join('rect').attr('class', 'hit').attr('x', (i) => x0(i)).attr('width', x0.bandwidth()).attr('height', ih)
+      .on('pointermove', (ev, i) => showTip(`<div class="t-head">spike at ${sp.bf16[i][1].toFixed(1)}B tokens</div>` +
+        row('bf16', 'BF16', `+${sp.bf16[i][2].toFixed(3)}`) + row('morse4', 'Morse-4d', `+${sp.morse[i][2].toFixed(3)}`) +
+        (sp.mixed[i] ? row('mixed', 'NVIDIA mixed', `+${sp.mixed[i][2].toFixed(3)}`) : ''), ev))
+      .on('pointerleave', hideTip);
+  });
+
+  // ---------------------------------------------------------------- 3: gradient health
+  const HL = D.health;
+  legend('health-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', marker: true },
+    { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', marker: true }]);
+  chart('health-a', (host, w) => {
+    const h = clamp(w * 0.62, 240, 320);
+    const f = frame(host, w, h, { t: 30, r: 46, b: 48, l: 36 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 100]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, 16]).range([ih, 0]);
+    g.append('rect').attr('class', 'band').attr('x', x(80)).attr('width', x(100) - x(80)).attr('height', ih);
+    g.append('text').attr('class', 'faint italic').attr('x', x(90)).attr('y', 14).attr('text-anchor', 'middle').text('LR decay');
+    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias, % of gradient norm');
+    xAxis(f, x, [0, 25, 50, 75, 100], (v) => `${v}`, 'tokens per parameter');
+    const series = [];
+    [['mixed', 'NVIDIA mixed'], ['morse4', 'Morse-4d']].forEach(([k, name]) => {
+      const s = HL.over[k === 'morse4' ? 'morse' : 'mixed'];
+      g.append('path').attr('class', `line k-${k}`).attr('d', d3.line().x((d) => x(d[0])).y((d) => y(d[1]))(s.x.map((v, i) => [v, s.y[i]])));
+      s.x.forEach((v, i) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(v)).attr('cy', y(s.y[i])).attr('r', 4));
+      g.append('text').attr('class', `num k-${k} tc`).attr('x', x(100) + 7).attr('y', y(s.y[s.y.length - 1])).attr('dy', '0.35em')
+        .text(`${s.y[s.y.length - 1].toFixed(1)}%`);
+      series.push({ k, label: name, xs: s.x, ys: s.y, fmt: (v) => `${v.toFixed(2)}%` });
+    });
+    hover(f, x, y, series, (xv) => `${xv.toFixed(0)} tokens per parameter`);
+  });
+  chart('health-b', (host, w) => {
+    const h = clamp(w * 0.52, 240, 320);
+    const f = frame(host, w, h, { t: 30, r: 8, b: 48, l: 36 });
+    const { g, iw, ih } = f;
+    const layers = d3.range(24);
+    const x = d3.scaleBand().domain(layers).range([0, iw]).paddingInner(0.18);
+    const y = d3.scaleLinear().domain([0, 16]).range([ih, 0]);
+    const x0 = x(20) - x.step() * 0.09, x1 = x(23) + x.bandwidth() + x.step() * 0.09;
+    g.append('rect').attr('class', 'band').attr('x', x0).attr('width', x1 - x0).attr('height', ih);
+    g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 14).attr('text-anchor', 'middle').text('BF16 in');
+    g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 28).attr('text-anchor', 'middle').text('NVIDIA mixed');
+    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias, % of gradient norm');
+    xAxis(f, d3.scaleLinear().domain([0, 23]).range([x.bandwidth() / 2, x(23) + x.bandwidth() / 2]), [0, 5, 10, 15, 20, 23], (v) => `${v}`, 'layer');
+    const bw = x.bandwidth() / 2;
+    [['mixed', 'NVIDIA mixed', 0], ['morse4', 'Morse-4d', 1]].forEach(([k, name, j]) => {
+      const vals = HL.layers[k === 'morse4' ? 'morse' : 'mixed'];
+      g.selectAll(null).data(layers).join('rect').attr('class', `bar k-${k}`)
+        .attr('x', (l) => x(l) + j * bw).attr('width', bw - 0.5).attr('y', (l) => y(vals[l])).attr('height', (l) => ih - y(vals[l]))
+        .attr('rx', 1);
+    });
+    g.selectAll(null).data(layers).join('rect').attr('class', 'hit').attr('x', (l) => x(l)).attr('width', x.bandwidth()).attr('y', 0).attr('height', ih)
+      .on('pointermove', (ev, l) => showTip(`<div class="t-head">layer ${l}${l >= 20 ? ' · BF16 in NVIDIA mixed' : ''}</div>` +
+        row('mixed', 'NVIDIA mixed', `${HL.layers.mixed[l].toFixed(2)}%`) + row('morse4', 'Morse-4d', `${HL.layers.morse[l].toFixed(2)}%`), ev))
+      .on('pointerleave', hideTip);
+  });
+
+  // ================================================================ 4: method pipeline (same toy group as the paper)
+  (() => {
+    const M = D.method, el = document.getElementById('pipeline');
+    if (!el) return;
+    const TOP = 3.15, BOT = -1.45, W = 170, Hh = 150, P = 8;
+    const xs = (i) => P + (i + 0.5) * ((W - 2 * P) / 16);
+    const bw = ((W - 2 * P) / 16) * 0.64;
+    const ys = (v) => ((TOP - v) / (TOP - BOT)) * Hh;
+    const bars = (vals, cls) => vals.map((v, i) => {
+      const y0 = ys(Math.max(v, 0)), y1 = ys(Math.min(v, 0));
+      return `<rect x="${xs(i) - bw / 2}" y="${y0}" width="${bw}" height="${Math.max(0.6, y1 - y0)}" class="${cls}"/>`;
+    }).join('');
+    const outline = (vals) => vals.map((v, i) => {
+      if (Math.abs(v) <= 0.04) return '';
+      const y0 = ys(Math.max(v, 0)), y1 = ys(Math.min(v, 0));
+      return `<rect x="${xs(i) - bw / 2}" y="${y0}" width="${bw}" height="${y1 - y0}" fill="none" style="stroke:var(--ink);stroke-width:0.9"/>`;
+    }).join('');
+    const axis = `<line x1="${P - 2}" x2="${W - P + 2}" y1="${ys(0)}" y2="${ys(0)}" style="stroke:var(--faint);stroke-width:0.8"/>`;
+    const levels = (scale, x1, x2, cls) => {
+      let out = '';
+      E2M1.forEach((lv) => [-1, 1].forEach((sgn) => {
+        const v = sgn * lv * scale;
+        if (v > BOT && v < TOP) out += `<line x1="${x1}" x2="${x2}" y1="${ys(v)}" y2="${ys(v)}" style="${cls}"/>`;
+      }));
+      return out;
+    };
+    const gray = 'fill:var(--faint)', blue = 'fill:var(--morse4)';
+    const cards = [
+      axis + bars(M.x, '').replace(/class=""/g, `style="${gray}"`),
+      axis + bars(M.rotated, '').replace(/class=""/g, `style="${gray}"`),
+      levels(M.scale / 2 ** M.u, 26, 64, 'stroke:var(--faint);stroke-width:0.9') +
+        levels(M.scale, 106, 152, 'stroke:var(--morse4);stroke-width:1.8') +
+        `<line x1="70" x2="96" y1="${ys(0)}" y2="${ys(0)}" style="stroke:var(--ink);stroke-width:1.2"/>` +
+        `<path d="M94,${ys(0) - 3.5} L101,${ys(0)} L94,${ys(0) + 3.5} Z" style="fill:var(--ink)"/>` +
+        `<text x="84" y="${ys(0) - 8}" text-anchor="middle" style="font-family:var(--font-display);font-style:italic;font-size:12px;fill:var(--ink)">×2<tspan dy="-5" font-size="9">U</tspan></text>`,
+      levels(M.scale, P - 2, W - P + 2, 'stroke:var(--rule-strong);stroke-width:0.7') + axis +
+        bars(M.rounded, '').replace(/class=""/g, `style="${blue}"`) + outline(M.rotated),
+      axis + bars(M.back, '').replace(/class=""/g, `style="${blue}"`) + outline(M.x),
+    ];
+    const titles = ['Gradient group', 'Rotated', 'Grid stretched', 'Rounded to nearest', 'Rotated back'];
+    const notes = ['One outlier', 'Outliers spread out', 'No size-dependent bias', 'Best of 4 microscales', 'Unbiased after 1/c'];
+    const maps = [['Rotate', 'R'], ['Stretch', 'U'], ['Round', 'FP4'], ['Rotate', 'R⁻¹']];
+    el.innerHTML = cards.map((c, i) => `<div class="step">
+        <h4 data-map="${i ? `${maps[i - 1][0]} ${maps[i - 1][1]}` : 'Input'}">${titles[i]}</h4>
+        <div class="card"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${c}</svg></div>
+        <p>${notes[i]}</p>
+        ${i < 4 ? `<div class="map">${maps[i][0]}<svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="20" y2="4" style="stroke:var(--ink);stroke-width:1.4"/><path d="M19,0.5 L26,4 L19,7.5 Z" style="fill:var(--ink)"/></svg><em>${maps[i][1]}</em></div>` : ''}
+      </div>`).join('');
+  })();
+
+  // ================================================================ 5: error of one encoding
+  chart('free', (host, w) => {
+    const F = D.free, h = 190;
+    const f = frame(host, w, h, { t: 34, r: 48, b: 48, l: 136 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 21.5]).range([0, iw]);
+    const y = d3.scaleBand().domain(F.bars.map((b) => b[0])).range([0, ih]).paddingInner(0.32).paddingOuter(0.1);
+    g.append('g').attr('class', 'grid').call(d3.axisBottom(x).tickValues([5, 10, 15, 20, 25]).tickSize(ih).tickFormat('')).select('.domain').remove();
+    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'error per value ×10³', 'lower');
+    const k = { morse4: 'morse4', mseden: 'mseden', sr: 'slate' };
+    F.bars.forEach(([name, mse, key]) => {
+      g.append('rect').attr('class', `bar k-${k[key]}`).attr('x', 0).attr('y', y(name)).attr('width', x(mse)).attr('height', y.bandwidth()).attr('rx', 2);
+      g.select('rect:last-of-type').on('pointermove', (ev) => showTip(`<div class="t-head">${name}</div>${row(k[key], 'E[(Q(x) − x)²] ×10³', mse.toFixed(3))}`, ev)).on('pointerleave', hideTip);
+      g.append('text').attr('class', 'label').attr('x', -10).attr('y', y(name) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(name);
+      g.append('text').attr('class', 'num').attr('x', x(mse) + 6).attr('y', y(name) + y.bandwidth() / 2).attr('dy', '0.35em')
+        .text(`+${Math.round((mse / F.floor - 1) * 100)}%`);
+    });
+    g.append('line').attr('class', 'bound').attr('x1', x(F.floor)).attr('x2', x(F.floor)).attr('y1', -8).attr('y2', ih);
+    g.append('text').attr('class', 'label').attr('x', x(F.floor) + 6).attr('y', -12).text('lowest error for NVFP4 rounding');
+  });
+
+  chart('real', (host, w) => {
+    const R = D.real, h = 190;
+    const f = frame(host, w, h, { t: 34, r: 74, b: 48, l: 70 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0.9, 2.6]).range([0, iw]);
+    const rows = [['Quartet II', 'ms_eden', 'mseden'], ['SR', 'nvidia', 'slate']];
+    const y = d3.scaleBand().domain(rows.map((r) => r[0])).range([0, ih]).paddingOuter(0.15);
+    g.append('g').attr('class', 'grid').call(d3.axisBottom(x).tickValues([1.5, 2, 2.5]).tickSize(ih).tickFormat('')).select('.domain').remove();
+    xAxis(f, x, [1, 1.5, 2, 2.5], (v) => `${v}×`, 'error of one encoding, Morse-4d = 1', 'lower');
+    g.append('line').attr('class', 'line k-morse4').attr('x1', x(1)).attr('x2', x(1)).attr('y1', -8).attr('y2', ih);
+    g.append('text').attr('class', 'label-strong k-morse4 tc').attr('x', x(1)).attr('y', -12).attr('text-anchor', 'middle').text('Morse-4d');
+    rows.forEach(([name, arm, k]) => {
+      const pts = R[arm];
+      const cy = y(name) + y.bandwidth() / 2;
+      g.append('text').attr('class', 'label').attr('x', -10).attr('y', cy).attr('dy', '0.35em').attr('text-anchor', 'end').text(name);
+      g.selectAll(null).data(pts).join('path').attr('class', `mark k-${k}`)
+        .attr('d', d3.symbol(k === 'mseden' ? d3.symbolTriangle : d3.symbolDiamond, 46))
+        .attr('transform', (d, i) => `translate(${x(d[0])},${cy + ((i % 6) - 2.5) * 5})`)
+        .on('pointermove', (ev, d) => showTip(`<div class="t-head">${d[1]}</div>${row(k, name, `${d[0].toFixed(2)}× Morse-4d`)}`, ev))
+        .on('pointerleave', hideTip);
+      const lo = pts[0][0], hi = pts[pts.length - 1][0];
+      g.append('text').attr('class', 'num').attr('x', x(hi) + 10).attr('y', cy).attr('dy', '0.35em')
+        .text(lo.toFixed(1) === hi.toFixed(1) ? `${hi.toFixed(1)}×` : `${lo.toFixed(1)}–${hi.toFixed(1)}×`);
+    });
+  });
+
+  chart('average', (host, w) => {
+    const A = D.average, narrow = w < 560;
+    const h = clamp(w * 0.38, 250, 340);
+    const f = frame(host, w, h, { t: 30, r: narrow ? 70 : 110, b: 48, l: 52 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLog().base(2).domain([0.85, 150]).range([0, iw]);
+    const ymin = A.morse_4d[A.morse_4d.length - 1] * 0.45;
+    const y = d3.scaleLog().domain([ymin, 2.4]).range([ih, 0]);
+    const yt = [0.01, 0.1, 1].filter((v) => v >= ymin);
+    yAxis(f, y, yt, (v) => gfmt(v), 'error of the average');
+    xAxis(f, x, [1, 4, 16, 64], (v) => `${v}`, 'encodings averaged, N');
+    const series = [];
+    [['nvidia', 'slate', 'SR', 'dot'], ['ms_eden', 'mseden', 'Quartet II', 'dashdot'], ['morse_4d', 'morse4', 'Morse-4d', '']].forEach(([arm, k, name, style]) => {
+      const ys = A[arm];
+      g.append('path').attr('class', `line k-${k} ${style}`).attr('d', d3.line().x((d, i) => x(A.N[i])).y((d) => y(d))(ys));
+      g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(A.N[A.N.length - 1])).attr('cy', y(ys[ys.length - 1])).attr('r', 4);
+      const times = ys[ys.length - 1] / A.morse_4d[A.morse_4d.length - 1];
+      g.append('text').attr('class', `label-strong k-${k} tc`).attr('x', x(128) + 8).attr('y', y(ys[ys.length - 1]) + (arm === 'ms_eden' ? -6 : arm === 'morse_4d' ? 8 : 0))
+        .attr('dy', '0.35em').text(arm === 'morse_4d' ? name : `${name} ${times < 10 ? times.toFixed(1) : Math.round(times)}×`);
+      series.push({ k, label: name, xs: A.N, ys, fmt: (v) => v.toPrecision(3) });
+    });
+    g.append('text').attr('class', 'muted').attr('x', x(6)).attr('y', y(A.nvidia[5] * 1.7)).text('biased: stops falling');
+    g.append('text').attr('class', 'muted').attr('x', x(1.6)).attr('y', y(A.morse_4d[4])).attr('dy', '0.35em').text('unbiased: falls as 1/N');
+    hover(f, x, y, series, (n) => `average of ${n} encoding${n > 1 ? 's' : ''}`);
+  });
+
+  // headroom panels
+  const HR = D.headroom;
+  ['qwen', 'llama'].forEach((model) => chart(`headroom-${model}`, (host, w) => {
+    const h = clamp(w * 0.6, 230, 300);
+    const f = frame(host, w, h, { t: 30, r: 16, b: 48, l: 52 });
+    const { g, iw, ih, svg } = f;
+    const x = d3.scaleLinear().domain([5.35, 9.75]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, 0.0118]).range([ih, 0]);
+    const hid = `hatch-${model}`;
+    svg.append('defs').append('pattern').attr('id', hid).attr('patternUnits', 'userSpaceOnUse').attr('width', 7).attr('height', 7)
+      .attr('patternTransform', 'rotate(45)').append('line').attr('class', 'hatch-line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 7);
+    const M = HR.models[model];
+    g.append('rect').attr('x', 0).attr('width', iw).attr('y', y(M.floor)).attr('height', ih - y(M.floor)).style('fill', `url(#${hid})`);
+    yAxis(f, y, [0, 0.005, 0.01], (v) => (v === 0 ? '0' : v.toFixed(3)), 'backward-only gap to BF16');
+    xAxis(f, x, [6, 7, 8, 9], (v) => `${v}`, 'encoder error, MSE ×10⁻³');
+    g.append('text').attr('class', 'muted').attr('x', iw - 6).attr('y', y(M.floor * 0.2)).attr('text-anchor', 'end')
+      .style('paint-order', 'stroke').style('stroke', 'var(--bg)').style('stroke-width', 4).text('out of reach for any unbiased encoder');
+    g.append('line').attr('class', 'bound').attr('x1', 0).attr('x2', iw).attr('y1', y(M.floor)).attr('y2', y(M.floor));
+    g.append('line').attr('class', 'bound').style('stroke-dasharray', '1.5 3').attr('x1', x(HR.opt)).attr('x2', x(HR.mse.morse_2d))
+      .attr('y1', y(M.floor)).attr('y2', y(M.gap.morse_2d));
+    g.append('circle').attr('class', 'mark-open k-bf16').attr('cx', x(HR.opt)).attr('cy', y(M.floor)).attr('r', 4.5);
+    const lx = x(5.45), ly = y(0.0098);
+    g.append('line').attr('class', 'hair').attr('x1', x(HR.opt)).attr('y1', y(M.floor) - 5).attr('x2', lx + 40).attr('y2', ly + 18);
+    g.append('text').attr('class', 'label').attr('x', lx).attr('y', ly)
+      .selectAll('tspan').data(['best possible unbiased', 'encoder (extrapolated)']).join('tspan').attr('x', lx).attr('dy', (d, i) => (i ? 13 : 0)).text((d) => d);
+    [['ms_eden', 'mseden', 'Quartet II', 'end', -9, 0, d3.symbolTriangle], ['morse_2d', 'morse2', 'Morse-2d', 'start', 9, 0, d3.symbolSquare],
+      ['morse_4d', 'morse4', 'Morse-4d', 'start', 4, -12, d3.symbolCircle]].forEach(([arm, k, name, anchor, dx, dy, sym]) => {
+      g.append('path').attr('class', `mark k-${k}`).attr('d', d3.symbol(sym, arm === 'morse_4d' ? 110 : 80))
+        .attr('transform', `translate(${x(HR.mse[arm])},${y(M.gap[arm])})`)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${name}</div>${row(k, 'gap to BF16', sg(M.gap[arm], 4))}${row(k, 'MSE ×10⁻³', HR.mse[arm].toFixed(3))}`, ev))
+        .on('pointerleave', hideTip);
+      g.append('text').attr('class', 'label').attr('x', x(HR.mse[arm]) + dx).attr('y', y(M.gap[arm]) + dy).attr('dy', '0.35em').attr('text-anchor', anchor).text(name);
+    });
+    const mx = (x(HR.opt) + x(HR.mse.morse_4d)) / 2, my = (y(M.floor) + y(M.gap.morse_4d)) / 2;
+    g.append('line').attr('class', 'hair').style('stroke', 'var(--morse4)').attr('x1', mx).attr('y1', my + 2).attr('x2', x(7.05)).attr('y2', y(0.0031));
+    g.append('text').attr('class', 'label-strong k-morse4 tc').attr('x', x(7.08)).attr('y', y(0.0031)).attr('dy', '0.35em').style('paint-order', 'stroke')
+      .style('stroke', 'var(--bg)').style('stroke-width', 4).text(`only ${M.left.toFixed(4)} left`);
+  }));
+
+  // ================================================================ 6: controlled runs
+  const TR = D.train;
+  const ARM = {
+    bf16: { label: 'BF16', k: 'bf16', style: 'thin' }, nv25: { label: 'NVIDIA full NVFP4', k: 'slate' },
+    nv25_bf16last: { label: 'NVIDIA mixed NVFP4', k: 'mixed' }, quartet2: { label: 'Quartet II', k: 'mseden' },
+    morse_full: { label: 'Morse-4d', k: 'morse4' }, fwd_stock: { label: 'NVIDIA forward', k: 'slate' },
+    fwd_morse_2d: { label: 'Morse-2d', k: 'morse2' }, fwd_quasar: { label: 'QUASAR', k: 'slate', style: 'dot' },
+    ms_eden: { label: 'MS-EDEN (Quartet II)', k: 'mseden' }, morse_2d: { label: 'Morse-2d', k: 'morse2' }, morse_4d: { label: 'Morse-4d', k: 'morse4' },
+  };
+  const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
+    backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]] };
+  const trainState = { spec: 'recipe' };
+  const trainCharts = ['qwen', 'llama'].map((model) => chart(`train-${model}`, (host, w) => {
+    const name = trainState.spec, spec = TR.specs[name], M = TR.models[model];
+    const h = clamp(w * 0.62, 240, 330);
+    const f = frame(host, w, h, { t: 30, r: 48, b: 48, l: 50 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
+    const [y0, y1, yt] = YLIM[name];
+    const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
+    yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
+    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
+    const series = [], pa = plotArea(f);
+    spec.arms.forEach((arm) => {
+      const c = M.curves[arm], a = ARM[arm];
+      if (!c) return;
+      pa.append('path').attr('class', `line k-${a.k} ${a.style === 'dot' ? 'dot' : ''} ${arm === spec.ours ? '' : 'thin'}`)
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
+      if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
+    });
+    const ya = M.tail[spec.base], yb = M.tail[spec.ours];
+    if (ya != null && yb != null) {
+      vArrow(g, x(20) + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
+    }
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
+  }));
+  chart('train-gemma', (host, w) => {
+    const name = trainState.spec;
+    const h = clamp(w * 0.62, 240, 330);
+    const f = frame(host, w, h, { t: 30, r: 48, b: 48, l: 50 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
+    const [y0, y1, yt] = YLIM[name];
+    const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
+    yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
+    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    g.append('rect').attr('width', iw).attr('height', ih).attr('rx', 8)
+      .style('fill', 'var(--note-soft)').style('stroke', 'var(--note)').style('stroke-dasharray', '4 4');
+    g.append('text').attr('class', 'pending-text').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('Runs pending');
+    g.append('text').attr('class', 'muted').attr('x', iw / 2).attr('y', ih / 2 + 20).attr('text-anchor', 'middle').text('same run matrix as Qwen and Llama');
+  });
+  function trainCaption() {
+    const spec = TR.specs[trainState.spec];
+    legend('train-legend', spec.arms.map((a) => ({ k: ARM[a].k, label: ARM[a].label, style: ARM[a].style || '' })));
+    const pct = (m) => Math.round((1 - TR.models[m].tail[spec.ours] / TR.models[m].tail[spec.base]) * 100);
+    const base = ARM[spec.base].label;
+    const el = document.getElementById('train-take');
+    if (el) el.textContent = `Morse-4d keeps training closest to BF16: a ${pct('qwen')}% (Qwen) and ${pct('llama')}% (Llama) smaller gap than ${base}.`;
+  }
+  trainCaption();
+  segmented(['tr-recipe', 'tr-forward', 'tr-backward'], (id) => {
+    trainState.spec = id.replace('tr-', '');
+    trainCaption();
+    trainCharts.forEach((c) => c && c.render(true));
+    const gem = charts.find((c) => c.host && c.host.id === 'train-gemma');
+    if (gem) gem.render(true);
+  });
+
+  // final results table (paper Table 3, parsed), held-out or training view, Gemma-3-1B pending
+  const ftState = { mode: 'heldout' };
+  const MODEL_HEAD = [['Qwen3.5-0.8B', '15.0B tokens'], ['Llama-3.2-1B', '24.7B tokens'], ['Gemma-3-1B', 'pending']];
+  function renderFinal() {
+    const t = document.getElementById('table-final');
+    if (!t) return;
+    const held = ftState.mode === 'heldout', span = held ? 3 : 2;
+    const sub = held ? ['Loss', 'Gap', 'vs. base'] : ['Gap', 'vs. base'];
+    t.querySelector('thead').innerHTML = `<tr><th rowspan="2"></th><th class="n" rowspan="2">NVFP4 GEMMs</th>` +
+      MODEL_HEAD.map(([m, tok]) => `<th class="c" colspan="${span}">${m} <span class="faint">· ${tok}</span></th>`).join('') + '</tr>' +
+      `<tr>${MODEL_HEAD.map(() => sub.map((c) => `<th class="n">${c}</th>`).join('')).join('')}</tr>`;
+    const P = { text: '—', bold: false, pending: true };
+    const pick = (c) => {
+      const q = held ? c.slice(2, 5) : c.slice(5, 7), l = held ? c.slice(7, 10) : c.slice(10, 12);
+      return [c[0], c[1], ...q, ...l, ...Array(span).fill(P)];
+    };
+    t.querySelector('tbody').innerHTML = bodyRows(D.tables.final, 2 + 3 * span, pick);
+  }
+  renderFinal();
+  segmented(['ft-heldout', 'ft-train'], (id) => { ftState.mode = id === 'ft-train' ? 'train' : 'heldout'; renderFinal(); });
+
+  // warm-up
+  const WU = D.warmup;
+  legend('warmup-legend', [{ k: 'morse4', label: 'NVFP4 from the start' }, { k: 'morse4', label: 'BF16 warm-up first', style: 'tint' },
+    { k: 'morse4', label: 'MXFP8 warm-up first', style: 'dash' }]);
+  chart('warmup', (host, w) => {
+    const h = clamp(w * 0.5, 240, 320);
+    const f = frame(host, w, h, { t: 30, r: 14, b: 48, l: 50 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, WU.xmax]).range([0, iw]);
+    const y = d3.scaleLinear().domain([-0.005, 0.12]).range([ih, 0]);
+    g.append('rect').attr('class', 'band').attr('x', 0).attr('width', x(WU.switch)).attr('height', ih);
+    g.append('text').attr('class', 'faint italic').attr('x', x(WU.switch) - 6).attr('y', 14).attr('text-anchor', 'end').text('warm-up');
+    yAxis(f, y, [0, 0.04, 0.08, 0.12], (v) => (v === 0 ? '0' : v.toFixed(2)), 'training cross-entropy minus BF16');
+    xAxis(f, x, [0, 0.2, 0.4, 0.6, 0.8], (v) => gfmt(v), 'tokens per parameter');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    const series = [];
+    [['morse_branch', 'tint', 'BF16 warm-up first'], ['morse_mxfp8', 'dash', 'MXFP8 warm-up first'], ['morse_scratch', '', 'NVFP4 from the start']].forEach(([arm, style, label]) => {
+      const s = WU[arm];
+      g.append('path').attr('class', `line k-morse4 thin ${style}`).style('stroke-width', 2)
+        .attr('d', d3.line().x((d, i) => x(s.x[i])).y((d) => y(d))(s.y));
+      series.push({ k: 'morse4', label, xs: s.x, ys: s.y, fmt: (v) => sg(v, 4) });
+    });
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter · update ${Math.round((xv / 20) * 7176)}`);
+  });
+
+  // ================================================================ 7: speed
+  const SP = D.speed;
+  const SPK = { mxfp8: 'mxfp8', nvfp4: 'slate', nvfp4_bf16last: 'mixed', quartet2: 'mseden', morse_4d: 'morse4' };
+  legend('speed-legend', SP.arms.map((a) => ({ k: SPK[a.key], label: a.name, type: 'bar' })));
+  chart('speed', (host, w) => {
+    const narrow = w < 600;
+    const h = clamp(w * 0.38, 280, 380);
+    const f = frame(host, w, h, { t: 30, r: 10, b: 58, l: 44 });
+    const { g, iw, ih } = f;
+    const x0 = d3.scaleBand().domain(SP.models.map((m) => m.key)).range([0, iw]).paddingInner(0.22).paddingOuter(0.06);
+    const x1 = d3.scaleBand().domain(SP.arms.map((a) => a.key)).range([0, x0.bandwidth()]).paddingInner(0.12);
+    const y = d3.scaleLinear().domain([0, 4]).range([ih, 0]);
+    yAxis(f, y, [0, 1, 2, 3, 4], (v) => `${v}×`, 'speedup over BF16', 'higher');
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(10)
+      .tickFormat((k) => SP.models.find((m) => m.key === k).name)).select('.domain').attr('class', 'domain');
+    if (!narrow) g.selectAll(null).data(SP.models).join('text').attr('class', 'faint').attr('x', (m) => x0(m.key) + x0.bandwidth() / 2)
+      .attr('y', ih + 40).attr('text-anchor', 'middle').text((m) => `hidden × MLP: ${m.shape}`);
+    SP.models.forEach((m, mi) => {
+      SP.arms.forEach((a) => {
+        const v = a.mean[mi], s = a.spread[mi], bx = x0(m.key) + x1(a.key), bw = x1.bandwidth();
+        const k = SPK[a.key];
+        g.append('rect').attr('class', `bar k-${k}`).attr('x', bx).attr('width', bw).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 2)
+          .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name} · ${m.shape}</div>${row(k, a.name, `${v.toFixed(2)}× ± ${s.toFixed(2)}`)}`, ev))
+          .on('pointerleave', hideTip);
+        if (s > 0.004) g.append('line').attr('class', 'hair').style('stroke', 'var(--ink)').attr('x1', bx + bw / 2).attr('x2', bx + bw / 2).attr('y1', y(v + s)).attr('y2', y(Math.max(0, v - s)));
+        if (a.key === 'morse_4d' || (!narrow && a.key === 'nvfp4_bf16last')) {
+          g.append('text').attr('class', 'num').attr('x', bx + bw / 2).attr('y', y(v + s) - 6).attr('text-anchor', 'middle')
+            .style('font-weight', a.key === 'morse_4d' ? 600 : 400).text(`${v.toFixed(narrow ? 1 : 2)}×`);
+        }
+      });
+    });
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(1)).attr('y2', y(1));
+  });
+
+  // compute (fig_compute.py)
+  const CP = D.compute;
+  legend('compute-legend', [{ k: 'bf16', label: 'BF16', style: 'thin', marker: true }, { k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', marker: true },
+    { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', marker: true }]);
+  chart('compute-a', (host, w) => {
+    const h = clamp(w * 0.66, 260, 340);
+    const f = frame(host, w, h, { t: 30, r: 12, b: 48, l: 50 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLog().domain([16.5, 84]).range([0, iw]);
+    const y = d3.scaleLinear().domain([2.674, 2.92]).range([ih, 0]);
+    yAxis(f, y, [2.7, 2.75, 2.8, 2.85, 2.9], (v) => v.toFixed(2), 'held-out cross-entropy');
+    xAxis(f, x, CP.arms.bf16.points_x, (v) => `${Math.round(v)}B`, 'training tokens');
+    const target = CP.target_loss, start = CP.target_tokens_b;
+    g.append('line').attr('class', 'bound').attr('x1', 0).attr('x2', iw).attr('y1', y(target)).attr('y2', y(target));
+    g.append('text').attr('class', 'muted').attr('x', 4).attr('y', y(target) + 14).text(`BF16's loss after ${Math.round(start)}B tokens`);
+    const series = [];
+    [['bf16', 'bf16', 'BF16'], ['mixed', 'mixed', 'NVIDIA mixed'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+      const A = CP.arms[arm];
+      g.append('path').attr('class', `line k-${k}`).attr('d', d3.line().x((d, i) => x(A.curve_x[i])).y((d) => y(d))(A.curve_y));
+      A.points_x.forEach((px, i) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(px)).attr('cy', y(A.points_y[i])).attr('r', 4.2)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${[25, 50, 100][i]} tokens per parameter · ${px.toFixed(1)}B tokens</div>${row(k, name, A.points_y[i].toFixed(4))}`, ev))
+        .on('pointerleave', hideTip));
+    });
+    const LEVEL = { mixed: 2.703, morse: 2.686 };
+    g.append('line').attr('class', 'cross').attr('x1', x(start)).attr('x2', x(start)).attr('y1', y(target)).attr('y2', y(LEVEL.morse - 0.004));
+    [['mixed', 'mixed'], ['morse', 'morse4']].forEach(([arm, k]) => {
+      const A = CP.arms[arm], end = A.reach_tokens_b;
+      g.append('line').attr('class', 'cross').style('stroke', 'var(--c)').attr('class', `cross k-${k}`).style('stroke', 'var(--c)')
+        .attr('x1', x(end)).attr('x2', x(end)).attr('y1', y(target)).attr('y2', y(LEVEL[arm] - 0.004));
+      g.append('circle').attr('class', `mark-open k-${k}`).attr('cx', x(end)).attr('cy', y(target)).attr('r', 4.5);
+      hArrow(g, x(start), x(end), y(LEVEL[arm]), k);
+      const lab = g.append('text').attr('class', `label-strong k-${k} tc`).attr('x', x(end) + 6).attr('y', y(LEVEL[arm])).attr('dy', '0.35em')
+        .text(`+${A.extra_tokens_b.toFixed(1)}B tokens (+${Math.round(A.extra_pct)}%)`);
+      // On narrow screens the label would run past the plot: put it above the arrow's end instead.
+      if (x(end) + 6 + lab.node().getComputedTextLength() > iw + 8) lab.attr('x', x(end)).attr('text-anchor', 'end').attr('dy', '-0.7em');
+    });
+  });
+  chart('compute-b', (host, w) => {
+    const h = clamp(w * 0.72, 260, 340);
+    const f = frame(host, w, h, { t: 30, r: 8, b: 48, l: 44 });
+    const { g, iw, ih } = f;
+    const x0 = d3.scaleBand().domain(SP.models.map((m) => m.key)).range([0, iw]).paddingInner(0.28).paddingOuter(0.45);
+    const x1 = d3.scaleBand().domain(['mixed', 'morse']).range([0, x0.bandwidth()]).paddingInner(0.1);
+    const y = d3.scaleLinear().domain([0, 2.9]).range([ih, 0]);
+    yAxis(f, y, [0, 1, 2], (v) => `${v}×`, 'speedup over BF16 at equal loss', 'higher');
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(10)
+      .tickFormat((k) => SP.models.find((m) => m.key === k).name.replace('Llama-3.1 ', '')));
+    g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 38).attr('text-anchor', 'middle').text('Llama-3.1 block shape');
+    SP.models.forEach((m, mi) => [['mixed', 'mixed', 'NVIDIA mixed'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+      const v = CP.equal_loss[arm][mi], bx = x0(m.key) + x1(arm), bw = x1.bandwidth();
+      g.append('rect').attr('class', `bar k-${k}`).attr('x', bx).attr('width', bw).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 2)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name}</div>${row(k, name, `${v.toFixed(2)}×`)}${row(k, 'layer speedup', `${CP.raw_speed[arm][mi].toFixed(2)}×`)}${row(k, 'extra tokens', `+${Math.round(CP.arms[arm].extra_pct)}%`)}`, ev))
+        .on('pointerleave', hideTip);
+      g.append('text').attr('class', 'num').attr('x', bx + bw / 2).attr('y', y(v) - 6).attr('text-anchor', 'middle')
+        .style('font-weight', arm === 'morse' ? 600 : 400).text(`${v.toFixed(w < 420 ? 1 : 2)}×`);
+    }));
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(1)).attr('y2', y(1));
+    g.append('text').attr('class', 'label').attr('x', 2).attr('y', y(1) - 5).text('BF16');
+  });
+
+  // ================================================================ 8: design choices
+  const BR = D.bridge;
+  const BRK = [['mseden', ''], ['mseden', 'tint'], ['morse4', 'tint'], ['morse4', '']];
+  const BRL = [['MS-EDEN'], ['+ one', 'constant c'], ['+ dense', 'rotation'], ['+ best of 4', '(Morse-4d)']];
+  [['bridge-a', 'error', (v) => `×${v.toFixed(2)}`, 'error relative to MS-EDEN', 1.18], ['bridge-b', 'bias', (v) => `${v.toFixed(2)}%`, 'worst bias', 4]]
+    .forEach(([id, key, fmt, label, top]) => chart(id, (host, w) => {
+      const h = clamp(w * 0.56, 230, 290);
+      const f = frame(host, w, h, { t: 30, r: 8, b: 52, l: 44 });
+      const { g, iw, ih } = f;
+      const x = d3.scaleBand().domain(d3.range(4)).range([0, iw]).paddingInner(0.3).paddingOuter(0.1);
+      const y = d3.scaleLinear().domain([0, top]).range([ih, 0]);
+      yAxis(f, y, key === 'error' ? [0, 0.5, 1] : [0, 1, 2, 3, 4], key === 'error' ? (v) => `${v}` : (v) => `${v}%`, label);
+      BR.forEach((b, i) => {
+        const v = b[key], [k, style] = BRK[i];
+        g.append('rect').attr('class', `bar k-${k} ${style}`).attr('x', x(i)).attr('width', x.bandwidth()).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 2)
+          .on('pointermove', (ev) => showTip(`<div class="t-head">${b.label}</div>${row(k, label, fmt(v))}`, ev)).on('pointerleave', hideTip);
+        g.append('text').attr('class', 'num').attr('x', x(i) + x.bandwidth() / 2).attr('y', y(v) - 6).attr('text-anchor', 'middle').text(fmt(v));
+        g.append('text').attr('class', 'label').attr('x', x(i) + x.bandwidth() / 2).attr('y', ih + 16).attr('text-anchor', 'middle')
+          .selectAll('tspan').data(BRL[i]).join('tspan').attr('x', x(i) + x.bandwidth() / 2).attr('dy', (d, j) => (j ? 13 : 0)).text((d) => d);
+      });
+      g.append('line').attr('class', 'domain').attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih).style('stroke', 'var(--rule-strong)');
+    }));
+
+  const SC = D.scales;
+  chart('scales-a', (host, w) => {
+    const h = clamp(w * 0.62, 240, 310);
+    const f = frame(host, w, h, { t: 30, r: 16, b: 48, l: 44 });
+    const { g, iw, ih } = f;
+    const tmax = d3.max(SC.points, (p) => p[1]) * 1.25;
+    const x = d3.scaleLinear().domain([0, tmax]).range([0, iw]);
+    const y = d3.scaleLinear().domain([-2, 40]).range([ih, 0]);
+    yAxis(f, y, [0, 10, 20, 30, 40], (v) => `${v}%`, 'error above the best microscale');
+    xAxis(f, x, x.ticks(5), (v) => gfmt(v), 'encode time (ms)', 'lower');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    g.append('path').attr('class', 'line k-slate').attr('d', d3.line().x((p) => x(p[1])).y((p) => y(p[2]))(SC.points));
+    SC.points.forEach(([n, t, e]) => {
+      const k = n === 4 ? 'morse4' : 'slate';
+      g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(t)).attr('cy', y(e)).attr('r', n === 4 ? 6 : 4)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${n === 9 ? '9 microscales (ScaleSearch)' : `${n} microscale${n > 1 ? 's' : ''}`}</div>${row(k, 'error above best', `${e.toFixed(2)}%`)}${row(k, 'encode time', `${t.toFixed(3)} ms`)}`, ev))
+        .on('pointerleave', hideTip);
+      g.append('text').attr('class', n === 4 ? 'label-strong k-morse4 tc' : 'faint').attr('x', x(t) + (n === 4 ? 9 : 6)).attr('y', y(e) - (n === 4 ? 9 : 7))
+        .text(n === 4 ? '4 · Morse-4d' : n === 9 ? '9 · ScaleSearch' : `${n}`);
+    });
+  });
+  chart('scales-b', (host, w) => {
+    const L = SC.layouts;
+    const LK = { thread_per_group: ['morse4', '', '1 thread per group'], lanes2: ['morse2', 'dash', '2 threads per group'], lanes4: ['slate', 'dot', '4 threads per group'],
+      lanes16: ['mseden', 'dashdot', '16 threads per group'], lane_per_candidate: ['bound', 'dash', '1 thread per candidate'] };
+    const lg = document.createElement('div');
+    lg.className = 'legend';
+    host.appendChild(lg);
+    legend(lg, Object.values(LK).map(([k, style, label]) => ({ k, style, label })));
+    const h = clamp(w * 0.52, 220, 280);
+    const f = frame(host, w, h, { t: 26, r: 12, b: 48, l: 44 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0.7, 9.3]).range([0, iw]);
+    const y = d3.scaleLog().domain([0.08, 12]).range([ih, 0]);
+    yAxis(f, y, [0.1, 1, 10], (v) => gfmt(v), 'encode time (ms)');
+    xAxis(f, x, [1, 2, 3, 4, 6, 8, 9], (v) => `${v}`, 'microscales searched per group');
+    const series = [];
+    Object.entries(LK).reverse().forEach(([layout, [k, style, label]]) => {
+      const pts = L[layout];
+      if (!pts || !pts.length) return;
+      g.append('path').attr('class', `line k-${k} ${style}`).attr('d', d3.line().x((p) => x(p[0])).y((p) => y(p[1]))(pts));
+      pts.forEach((p) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(p[0])).attr('cy', y(p[1])).attr('r', 2.8));
+      series.push({ k, label, xs: pts.map((p) => p[0]), ys: pts.map((p) => p[1]), fmt: (v) => `${v.toFixed(3)} ms` });
+    });
+    hover(f, x, y, series.reverse(), (n) => `${n} microscale${n > 1 ? 's' : ''} per group`);
+  });
+
+  const LS = D.ls;
+  chart('ls', (host, w) => {
+    const h = clamp(w * 0.72, 260, 340);
+    const f = frame(host, w, h, { t: 30, r: 12, b: 48, l: 44 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 2.05]).range([0, iw]);
+    const y = d3.scaleLinear().domain([-4.5, 40]).range([ih, 0]);
+    yAxis(f, y, [0, 10, 20, 30, 40], (v) => `${v}%`, 'error above the best E4M3 microscale');
+    xAxis(f, x, [0, 0.5, 1, 1.5, 2], (v) => gfmt(v), 'encode time (ms)', 'lower');
+    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+    g.append('path').attr('class', 'line k-bound').style('stroke', 'var(--faint)').attr('d', d3.line().x((p) => x(p[1])).y((p) => y(p[2]))(LS.search));
+    LS.search.forEach(([n, t, e]) => {
+      const k = n === 4 ? 'morse4' : 'bound';
+      g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(t)).attr('cy', y(e)).attr('r', n === 4 ? 6 : 3.6)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">search ${n} microscale${n > 1 ? 's' : ''}</div>${row(k, 'error above best', `${e.toFixed(2)}%`)}${row(k, 'encode time', `${t.toFixed(3)} ms`)}`, ev))
+        .on('pointerleave', hideTip);
+      if (n === 4) g.append('text').attr('class', 'label-strong k-morse4 tc').attr('x', x(t) - 10).attr('y', y(e)).attr('dy', '0.35em').attr('text-anchor', 'end').text('Morse-4d');
+      else if (n <= 3) g.append('text').attr('class', 'faint').attr('x', x(t) - 7).attr('y', y(e)).attr('dy', '0.35em').attr('text-anchor', 'end').text(n);
+      else g.append('text').attr('class', 'faint').attr('x', x(t)).attr('y', y(e) + 15).attr('text-anchor', 'middle').text(n);
+    });
+    g.append('text').attr('class', 'muted').attr('x', x(LS.search[0][1]) + 10).attr('y', y(LS.search[0][2])).attr('dy', '0.35em').text('microscales searched');
+    // least-squares variants: label positions in data units, as in the paper (fig_ls.py)
+    const POS = [[0.27, 18.5, 'start'], [0.45, 5.0, 'start'], [0.93, 10.0, 'middle'], [1.38, 4.5, 'middle'], [1.84, 12.0, 'middle']];
+    const LINES = [['round and refit'], ['least squares as', 'a 5th candidate'], ['exact least squares,', 'nearest E4M3'],
+      ['exact least squares,', 'better neighbor'], ['exact best', 'E4M3']];
+    LS.solve.forEach(([label, t, e], i) => {
+      const [lx, ly, anchor] = POS[i];
+      g.append('line').attr('class', 'hair').attr('x1', x(t)).attr('y1', y(e)).attr('x2', x(lx) + (anchor === 'start' ? -3 : 0)).attr('y2', y(ly) + 4);
+      g.append('path').attr('class', 'mark k-slate').attr('d', d3.symbol(d3.symbolDiamond, 60)).attr('transform', `translate(${x(t)},${y(e)})`)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${label}</div>${row('slate', 'error above best', `${e.toFixed(2)}%`)}${row('slate', 'encode time', `${t.toFixed(3)} ms`)}`, ev))
+        .on('pointerleave', hideTip);
+      const tx = g.append('text').attr('class', 'label').attr('text-anchor', anchor).attr('x', x(lx)).attr('y', y(ly) - (LINES[i].length - 1) * 13);
+      tx.selectAll('tspan').data(LINES[i]).join('tspan').attr('x', x(lx)).attr('dy', (d, j) => (j ? 13 : 0)).text((d) => d);
+    });
+  });
+
+  const NC = D.nonconvex;
+  chart('nonconvex', (host, w) => {
+    const h = clamp(w * 0.72, 260, 340);
+    const f = frame(host, w, h, { t: 30, r: 12, b: 48, l: 44 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0.29, 0.66]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, 0.6]).range([ih, 0]);
+    yAxis(f, y, [0, 0.2, 0.4, 0.6], (v) => gfmt(v), 'squared error of the group');
+    xAxis(f, x, [0.3, 0.4, 0.5, 0.6], (v) => gfmt(v), 'microscale');
+    const clip = `clip-nc-${Math.random().toString(36).slice(2, 7)}`;
+    f.svg.append('defs').append('clipPath').attr('id', clip).append('rect').attr('width', iw).attr('height', ih);
+    const pg = g.append('g').attr('clip-path', `url(#${clip})`);
+    NC.parabolas.forEach((p) => pg.append('path').attr('class', 'hair').style('stroke-width', 0.7)
+      .attr('d', d3.line().x((d, i) => x(NC.px[i])).y((d) => y(d))(p)));
+    pg.append('path').attr('class', 'line k-bf16').style('stroke-width', 2).attr('d', d3.line().x((d, i) => x(NC.x[i])).y((d) => y(d))(NC.y));
+    NC.grid.forEach(([s, e]) => g.append('circle').attr('class', 'mark k-bound').attr('cx', x(s)).attr('cy', y(e)).attr('r', 3.4)
+      .on('pointermove', (ev) => showTip(`<div class="t-head">E4M3 microscale ${s.toFixed(4)}</div>${row('bound', 'squared error', e.toFixed(4))}`, ev)).on('pointerleave', hideTip));
+    NC.neighbors.forEach(([s, e]) => g.append('circle').attr('class', 'mark k-mseden').attr('cx', x(s)).attr('cy', y(e)).attr('r', 5));
+    g.append('circle').attr('class', 'mark k-morse4').attr('cx', x(NC.winner[0])).attr('cy', y(NC.winner[1])).attr('r', 6);
+    g.append('path').attr('class', 'mark k-bf16').attr('d', d3.symbol(d3.symbolDiamond, 64)).attr('transform', `translate(${x(NC.optimum[0])},${y(NC.optimum[1])})`);
+    const note = (sx, sy, tx, ty, lines, k) => {
+      g.append('line').attr('class', 'hair').attr('x1', x(sx)).attr('y1', y(sy)).attr('x2', x(tx)).attr('y2', y(ty));
+      const t = g.append('text').attr('class', `label ${k ? `k-${k} tc` : ''}`).attr('x', x(tx) + 3).attr('y', y(ty) - (lines.length - 1) * 6.5);
+      t.selectAll('tspan').data(lines).join('tspan').attr('x', x(tx) + 3).attr('dy', (d, j) => (j ? 13 : 0)).attr('dominant-baseline', 'middle').text((d) => d);
+    };
+    note(NC.optimum[0], NC.optimum[1], 0.565, 0.035, ['continuous', 'optimum']);
+    note(NC.neighbors[1][0], NC.neighbors[1][1], 0.585, 0.17, ['its two E4M3', 'neighbors'], 'mseden');
+    note(NC.winner[0], NC.winner[1], 0.405, 0.035, ['best E4M3', 'value'], 'morse4');
+    const box = g.append('text').attr('class', 'muted').attr('x', x(0.3)).attr('y', 6).style('paint-order', 'stroke').style('stroke', 'var(--bg)').style('stroke-width', 5);
+    box.selectAll('tspan').data(['gray: fixed codes, one parabola each', 'black: their minimum, not convex'])
+      .join('tspan').attr('x', x(0.3)).attr('dy', (d, j) => (j ? 14 : 0)).text((d) => d);
+  });
+
+  const RT = D.rotation;
+  chart('rotation', (host, w) => {
+    const h = clamp(w * 0.46, 240, 300);
+    const f = frame(host, w, h, { t: 30, r: 20, b: 48, l: 50 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLog().base(2).domain([0.7, 6500]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0.83, 1.03]).range([ih, 0]);
+    yAxis(f, y, [0.85, 0.9, 0.95, 1], (v) => `${v}×`, 'error relative to Morse-4d');
+    xAxis(f, x, RT.rows, (v) => `${v}`, 'rows that share one rotation choice');
+    g.append('line').attr('class', 'line k-morse4').attr('x1', 0).attr('x2', iw).attr('y1', y(1)).attr('y2', y(1));
+    g.append('text').attr('class', 'label-strong k-morse4 tc').attr('x', 4).attr('y', y(1) - 7).text('Morse-4d: one random rotation, no search');
+    g.append('path').attr('class', 'line k-slate').attr('d', d3.line().x((d, i) => x(RT.rows[i])).y((d) => y(d))(RT.ratio));
+    RT.ratio.forEach((v, i) => {
+      g.append('circle').attr('class', 'mark k-slate').attr('cx', x(RT.rows[i])).attr('cy', y(v)).attr('r', 4.2);
+      g.append('text').attr('class', 'num').attr('x', x(RT.rows[i])).attr('y', y(v) + 18).attr('text-anchor', 'middle').text(`×${v.toFixed(2)}`);
+    });
+    g.append('text').attr('class', 'muted').attr('x', x(RT.rows[0]) + 10).attr('y', y(RT.ratio[0])).attr('dy', '0.35em').text('each row picks its best of 8: not possible in one GEMM');
+    g.append('text').attr('class', 'muted').attr('x', x(4096)).attr('y', y(0.955)).attr('text-anchor', 'end').text('a GEMM shares one choice across all rows');
+  });
+
+  // ================================================================ speed against quality (poster fig_pareto.py)
+  const PA = D.pareto;
+  chart('pareto', (host, w) => {
+    const h = clamp(w * 0.7, 300, 420);
+    const f = frame(host, w, h, { t: 30, r: 24, b: 50, l: 60 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0.7, 3.55]).range([0, iw]);
+    const y = d3.scaleLinear().domain([-0.003, 0.05]).range([ih, 0]);
+    const byKey = new Map(PA.points.map((p) => [p.key, p]));
+    const ours = byKey.get('morse_full');
+    g.append('rect').attr('class', 'region-ours').attr('x', 0).attr('y', 0).attr('width', x(ours.x)).attr('height', y(ours.y));
+    g.append('text').attr('class', 'muted').attr('x', 8).attr('y', 14).text('slower and worse than Morse-4d');
+    yAxis(f, y, [0, 0.01, 0.02, 0.03, 0.04, 0.05], (v) => (v === 0 ? '0' : v.toFixed(2)), 'held-out loss minus BF16');
+    xAxis(f, x, [1, 1.5, 2, 2.5, 3, 3.5], (v) => `${v}×`, 'linear-layer speedup over BF16', 'higher');
+    const fr = PA.frontier.map((k) => byKey.get(k));
+    g.append('path').attr('class', 'frontier').attr('d', d3.line().x((p) => x(p.x)).y((p) => y(p.y))(fr));
+    const fl = [fr[0], fr[1]];
+    g.append('text').attr('class', 'muted').attr('x', x(fl[0].x + 0.55 * (fl[1].x - fl[0].x)) + 6).attr('y', y(fl[0].y + 0.55 * (fl[1].y - fl[0].y)) + 16).text('Pareto frontier');
+    const LAB = { bf16: ['start', 10, -12], nv25_bf16last: ['end', -11, 0], quartet2: ['end', -11, 0], nv25: ['end', -11, 0], morse_full: ['start', 12, 4] };
+    PA.points.forEach((p) => {
+      const big = p.key === 'morse_full';
+      const sym = p.key === 'bf16' ? d3.symbolSquare : p.key === 'quartet2' ? d3.symbolTriangle : p.key === 'nv25' ? d3.symbolDiamond : d3.symbolCircle;
+      g.append('path').attr('class', `mark k-${p.k}`).attr('d', d3.symbol(sym, big ? 150 : 85)).attr('transform', `translate(${x(p.x)},${y(p.y)})`)
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${p.label}</div>${row(p.k, 'speedup', `${p.x.toFixed(2)}×`)}${row(p.k, 'gap to BF16', p.y === 0 ? '0' : sg(p.y, 4))}`, ev))
+        .on('pointerleave', hideTip);
+      const [anchor, dx, dy] = LAB[p.key];
+      g.append('text').attr('class', big ? 'label-strong' : 'label').attr('x', x(p.x) + dx).attr('y', y(p.y) + dy).attr('dy', '0.35em')
+        .attr('text-anchor', anchor).text(p.label);
+    });
+  });
+
+  // ================================================================ animation and illustration modules (anim/*.js)
+  document.querySelectorAll('[data-viz]').forEach((el) => {
+    const mount = window.MorseViz && window.MorseViz[el.dataset.viz];
+    if (!mount) return;
+    try { mount(el); } catch (err) { console.error(`MorseViz.${el.dataset.viz}`, err); }
+  });
+
+  // ================================================================ figure and table numbers, in reading order
+  (() => {
+    let nf = 0, nt = 0;
+    const mark = (el, word, n) => {
+      if (!el || el.querySelector('.fig-no')) return;
+      el.insertAdjacentHTML('afterbegin', `<span class="fig-no">${word} ${n}</span>`);
+    };
+    document.querySelectorAll('.page > figure, .page > .table-wrap').forEach((el) => {
+      const isTable = el.matches('.table-wrap') || (el.querySelector('table') && !el.querySelector('.chart, .viz, .diagram'));
+      const title = el.querySelector('.fig-head .fig-title, .table-head .table-title, table > caption');
+      if (!title) return;
+      if (isTable) mark(title, 'Table', ++nt); else mark(title, 'Figure', ++nf);
+    });
+  })();
+
+  // ================================================================ citations: number by first use, order the list to match
+  (() => {
+    const cites = [...document.querySelectorAll('a.cite')];
+    const order = [];
+    cites.forEach((a) => { const id = a.getAttribute('href').slice(1); if (!order.includes(id)) order.push(id); });
+    const list = document.getElementById('refs');
+    if (list) order.forEach((id) => { const li = document.getElementById(id); if (li && li.parentNode === list) list.appendChild(li); });
+    const items = list ? [...list.children] : [];
+    if (list) items.filter((li) => !order.includes(li.id)).forEach((li) => list.appendChild(li));
+    const num = new Map((list ? [...list.children] : []).map((li, k) => [li.id, k + 1]));
+    cites.forEach((a) => { const n = num.get(a.getAttribute('href').slice(1)); a.textContent = n ? `[${n}]` : '[?]'; });
+  })();
+
+  // ================================================================ contents rail: highlight the section in view
+  (() => {
+    const links = [...document.querySelectorAll('.toc a')];
+    const map = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { links.forEach((a) => a.classList.remove('on')); const a = map.get(e.target.id); if (a) a.classList.add('on'); }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    map.forEach((a, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  })();
+})();
