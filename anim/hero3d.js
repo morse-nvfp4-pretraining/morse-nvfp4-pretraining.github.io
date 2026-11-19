@@ -299,34 +299,34 @@
 .${P}spk .${P}sl { font-family: var(--font-ui); font-size: 11.5px; fill: var(--muted); }
 .${P}spk .${P}sv { font-family: var(--font-mono); font-size: 12px; fill: var(--ink); }
 .${P}spk .${P}mi { font-family: var(--font-math, var(--font-display)); font-style: italic; font-size: 13px; fill: var(--muted); }
-.${P}line { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; align-items: baseline; gap: 3px 16px; margin: 0 auto 6px;
+.${P}line { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; align-items: baseline; gap: 4px 18px; margin: 20px auto 8px;
   max-width: 760px; text-align: center; line-height: 1.35; transition: opacity 0.24s ease; }
 .${P}line.${P}out { opacity: 0; }
 .${P}br { flex-basis: 100%; height: 0; }
-.${P}nm { font-size: 14px; font-weight: 600; color: var(--ink); }
-.${P}eq { font-family: var(--font-math, var(--font-display)); font-size: 18px; color: var(--ink); }
+.${P}nm { font-size: 16px; font-weight: 600; color: var(--ink); }
+.${P}eq { font-family: var(--font-math, var(--font-display)); font-size: 22px; color: var(--ink); }
 .${P}eq i, .${P}x i, .${P}tl i { font-family: var(--font-math, var(--font-display)); font-style: italic; }
 .${P}eq sup { font-size: 0.7em; line-height: 0; }
 .${P}up { font-style: normal; }
 .${P}hat { position: relative; display: inline-block; }
 .${P}hat > span { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-style: normal; line-height: inherit;
   transform: translateX(0.12em); pointer-events: none; }
-.${P}x { font-size: 13px; color: var(--muted); }
-.${P}x i { font-size: 15px; }
-.${P}eq .${P}tx { font-family: var(--font-ui); font-size: 14px; }
+.${P}x { font-size: 14.5px; color: var(--muted); }
+.${P}x i { font-size: 17px; }
+.${P}eq .${P}tx { font-family: var(--font-ui); font-size: 16px; }
 .${P}x b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .${P}x b.${P}nv { display: inline-block; text-align: left; }
 .${P}tbl { display: inline-grid; grid-template-columns: auto repeat(4, auto); align-items: baseline; margin-top: 3px; }
-.${P}tl { font-size: 12px; color: var(--muted); text-align: right; padding-right: 10px; white-space: nowrap; }
-.${P}tl i { font-size: 14px; }
-.${P}tv { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); text-align: right; min-width: 6ch; padding: 1px 7px;
+.${P}tl { font-size: 13.5px; color: var(--muted); text-align: right; padding-right: 10px; white-space: nowrap; }
+.${P}tl i { font-size: 16px; }
+.${P}tv { font-family: var(--font-mono); font-size: 14px; color: var(--ink); text-align: right; min-width: 6ch; padding: 1px 7px;
   font-variant-numeric: tabular-nums; white-space: nowrap; box-sizing: content-box; }
 .${P}ts { border-radius: 3px 3px 0 0; padding-top: 2px; }
 .${P}te { border-radius: 0 0 3px 3px; padding-bottom: 2px; }
 .${P}tv.${P}em, .${P}tv.${P}off { color: var(--faint); }
 .${P}tv.${P}cur { background: var(--surface-2); }
 .${P}tv.${P}pk { background: var(--surface-2); color: var(--morse4); font-weight: 600; }
-.${P}tt { font-size: 11.5px; line-height: 1.3; color: var(--faint); text-align: right; padding: 1px 7px 0; min-height: 1.3em; white-space: nowrap; }
+.${P}tt { font-size: 12.5px; line-height: 1.3; color: var(--faint); text-align: right; padding: 1px 7px 0; min-height: 1.3em; white-space: nowrap; }
 .${P}tt.${P}pk { color: var(--morse4); font-weight: 600; }
 .${P}legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12px; color: var(--muted); margin-top: 12px; align-items: center; }
 .${P}legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
@@ -344,12 +344,13 @@
 .${P}compact .${P}cap .${P}sh { display: inline; }
 .${P}compact .${P}chk { padding: 6px 11px; }
 .${P}compact .${P}play { position: static; flex: none; }
-.${P}compact .${P}line { gap: 3px 12px; }
-.${P}compact .${P}nm { font-size: 13.5px; }
-.${P}compact .${P}eq { font-size: 17px; }
-.${P}compact .${P}eq .${P}tx { font-size: 13.5px; }
-.${P}compact .${P}x { font-size: 12.5px; }
-.${P}compact .${P}tl { font-size: 11.5px; padding-right: 6px; }
+.${P}compact .${P}line { gap: 3px 12px; margin-top: 16px; }
+.${P}compact .${P}nm { font-size: 15px; }
+.${P}compact .${P}eq { font-size: 20px; }
+.${P}compact .${P}eq .${P}tx { font-size: 15px; }
+.${P}compact .${P}x { font-size: 13.5px; }
+.${P}compact .${P}tl { font-size: 12.5px; padding-right: 6px; }
+.${P}compact .${P}tv { font-size: 12.5px; padding: 1px 5px; }
 .${P}compact .${P}tv { font-size: 12px; padding: 1px 5px; }
 .${P}compact .${P}tt { font-size: 11px; padding: 1px 5px 0; }
 .${P}compact .${P}cap { justify-content: center; }
@@ -396,14 +397,14 @@
       const cells = (cls) => [0, 1, 2, 3].map((k) => `<span class="${cls}" data-k="${k}"></span>`).join('');
       return nm('Round') + eq(`${HAT('y')}<span class="${P}tx">: best of 4 microscales</span>`) + `<span class="${P}br"></span>` +
         `<span class="${P}tbl">` +
-        `<span class="${P}tl">${compact ? '' : `group ${S.hg + 1} `}microscale ${I('s')}</span>${cells(`${P}tv ${P}ts`)}` +
+        `<span class="${P}tl">microscale ${I('s')} (E4M3)</span>${cells(`${P}tv ${P}ts`)}` +
         `<span class="${P}tl">squared error</span>${cells(`${P}tv ${P}te`)}` +
         `<span></span>${cells(`${P}tt`)}</span>`;
     }
     if (p === 3) return nm('Rotate back') + eq(`${HAT('z')} = 2<sup>${I('u')}</sup>&thinsp;${HAT('y')}&thinsp;${I('R')}<sup class="${P}up">T</sup> / ${I('c')}`);
     return nm('Unbiasedness') + eq(`<span class="${P}tx">average of </span>${I('N')}<span class="${P}tx"> encodings</span>`) +
       `<span class="${P}x">${I('N')} = <b class="${P}nv"></b></span>` +
-      `<span class="${P}br"></span><span class="${P}x">Each draw: fresh ${I('R')} and ${I('u')}, same input ${I('z')}. The average converges to ${I('z')}.</span>`;
+      `<span class="${P}br"></span><span class="${P}x">Each draw: fresh ${I('R')} and ${I('u')}, same input ${I('z')}.</span>`;
   }
 
   // ================================================================ mount
@@ -536,7 +537,7 @@
     sparkBox.appendChild(sparkSvg);
     const line = h('div', P + 'line');
     const legend = h('div', P + 'legend',
-      `<span><i style="--c:var(--bf16)"></i>input, BF16</span>` +
+      `<span><i style="--c:var(--bf16)"></i>input</span>` +
       `<span><i style="--c:var(--muted)"></i>rotated</span>` +
       `<span><i style="--c:var(--morse4)"></i>Morse-4d</span>` +
       `<span><i class="${P}ln" style="--c:var(--muted)"></i>FP4 levels × <em>s</em></span>` +
