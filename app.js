@@ -192,7 +192,7 @@
         .style('stroke', 'var(--accent-soft)').style('stroke-width', 7).style('stroke-linecap', 'round');
       [['mixed', v.mixed, 'NVIDIA mixed NVFP4'], ['morse4', v.morse, 'Morse-4d']].forEach(([k, val, name]) => {
         g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(val)).attr('cy', cy).attr('r', k === 'morse4' ? 7 : 6)
-          .on('pointermove', (ev) => showTip(`<div class="t-head">${t} tokens per parameter · ${phase} LR decay · ${v.tokens.toFixed(1)}B tokens</div>` +
+          .on('pointermove', (ev) => showTip(`<div class="t-head">${t} tokens per parameter, ${phase} LR decay, ${v.tokens.toFixed(1)}B tokens</div>` +
             row(k, name, sg(val, 4)), ev))
           .on('pointerleave', hideTip);
       });
@@ -224,8 +224,8 @@
   const lrState = { mode: 'train' };
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
   const LR_SETUP = {
-    train: 'Training loss minus that of a BF16 run of the same length · 5-update means, rolling mean over 20 updates · arrows: mean gap over the last 250 updates · shaded: learning-rate decay',
-    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length · 256 sequences every 100 updates, rolling mean over 1,100 updates (decay branches: 500) · dots and arrows: final 1,024-sequence evaluation · shaded: learning-rate decay',
+    train: 'Training loss minus that of a BF16 run of the same length. 5-update means, rolling mean over 20 updates. Arrows: mean gap over the last 250 updates. Shaded: learning-rate decay.',
+    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length. 256 sequences every 100 updates, rolling mean over 1,100 updates (decay branches: 500). Dots and arrows: final 1,024-sequence evaluation. Shaded: learning-rate decay.',
   };
   legend('lr-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]);
   const lrCharts = ['25', '50', '100'].map((t) => chart(`lr-${t}`, (host, w) => {
@@ -254,7 +254,7 @@
     g.append('circle').attr('class', 'mark k-mixed').attr('cx', iw).attr('cy', y(ya)).attr('r', 4.2);
     g.append('circle').attr('class', 'mark k-morse4').attr('cx', iw).attr('cy', y(yb)).attr('r', 4.2);
     vArrow(g, iw + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
-    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(1)}B tokens · ${(xv / R.stop * Number(t)).toFixed(1)} tokens per parameter`);
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(1)}B tokens, ${(xv / R.stop * Number(t)).toFixed(1)} tokens per parameter`);
   }));
   segmented(['lr-train', 'lr-heldout'], (id) => {
     lrState.mode = id === 'lr-heldout' ? 'heldout' : 'train';
@@ -387,7 +387,7 @@
         .attr('rx', 1);
     });
     g.selectAll(null).data(layers).join('rect').attr('class', 'hit').attr('x', (l) => x(l)).attr('width', x.bandwidth()).attr('y', 0).attr('height', ih)
-      .on('pointermove', (ev, l) => showTip(`<div class="t-head">layer ${l}${l >= 20 ? ' · BF16 in NVIDIA mixed' : ''}</div>` +
+      .on('pointermove', (ev, l) => showTip(`<div class="t-head">layer ${l}${l >= 20 ? ', BF16 in NVIDIA mixed' : ''}</div>` +
         row('mixed', 'NVIDIA mixed', `${HL.layers.mixed[l].toFixed(2)}%`) + row('morse4', 'Morse-4d', `${HL.layers.morse[l].toFixed(2)}%`), ev))
       .on('pointerleave', hideTip);
   });
@@ -460,7 +460,8 @@
         .text(`+${Math.round((mse / F.floor - 1) * 100)}%`);
     });
     g.append('line').attr('class', 'bound').attr('x1', x(F.floor)).attr('x2', x(F.floor)).attr('y1', -8).attr('y2', ih);
-    g.append('text').attr('class', 'label').attr('x', x(F.floor) + 6).attr('y', -12).text('lowest error for NVFP4 rounding');
+    const lowLab = g.append('text').attr('class', 'label').attr('x', x(F.floor) + 6).attr('y', -12).text('lowest error for NVFP4 rounding');
+    if (x(F.floor) + 6 + lowLab.node().getComputedTextLength() > iw) lowLab.attr('x', iw).attr('text-anchor', 'end');
   });
 
   chart('real', (host, w) => {
@@ -487,32 +488,6 @@
       g.append('text').attr('class', 'num').attr('x', x(hi) + 10).attr('y', cy).attr('dy', '0.35em')
         .text(lo.toFixed(1) === hi.toFixed(1) ? `${hi.toFixed(1)}×` : `${lo.toFixed(1)}–${hi.toFixed(1)}×`);
     });
-  });
-
-  chart('average', (host, w) => {
-    const A = D.average, narrow = w < 560;
-    const h = clamp(w * 0.38, 250, 340);
-    const f = frame(host, w, h, { t: 30, r: narrow ? 70 : 110, b: 48, l: 52 });
-    const { g, iw, ih } = f;
-    const x = d3.scaleLog().base(2).domain([0.85, 150]).range([0, iw]);
-    const ymin = A.morse_4d[A.morse_4d.length - 1] * 0.45;
-    const y = d3.scaleLog().domain([ymin, 2.4]).range([ih, 0]);
-    const yt = [0.01, 0.1, 1].filter((v) => v >= ymin);
-    yAxis(f, y, yt, (v) => gfmt(v), 'error of the average');
-    xAxis(f, x, [1, 4, 16, 64], (v) => `${v}`, 'encodings averaged, N');
-    const series = [];
-    [['nvidia', 'slate', 'SR', 'dot'], ['ms_eden', 'mseden', 'Quartet II', 'dashdot'], ['morse_4d', 'morse4', 'Morse-4d', '']].forEach(([arm, k, name, style]) => {
-      const ys = A[arm];
-      g.append('path').attr('class', `line k-${k} ${style}`).attr('d', d3.line().x((d, i) => x(A.N[i])).y((d) => y(d))(ys));
-      g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(A.N[A.N.length - 1])).attr('cy', y(ys[ys.length - 1])).attr('r', 4);
-      const times = ys[ys.length - 1] / A.morse_4d[A.morse_4d.length - 1];
-      g.append('text').attr('class', `label-strong k-${k} tc`).attr('x', x(128) + 8).attr('y', y(ys[ys.length - 1]) + (arm === 'ms_eden' ? -6 : arm === 'morse_4d' ? 8 : 0))
-        .attr('dy', '0.35em').text(arm === 'morse_4d' ? name : `${name} ${times < 10 ? times.toFixed(1) : Math.round(times)}×`);
-      series.push({ k, label: name, xs: A.N, ys, fmt: (v) => v.toPrecision(3) });
-    });
-    g.append('text').attr('class', 'muted').attr('x', x(6)).attr('y', y(A.nvidia[5] * 1.7)).text('biased: stops falling');
-    g.append('text').attr('class', 'muted').attr('x', x(1.6)).attr('y', y(A.morse_4d[4])).attr('dy', '0.35em').text('unbiased: falls as 1/N');
-    hover(f, x, y, series, (n) => `average of ${n} encoding${n > 1 ? 's' : ''}`);
   });
 
   // headroom panels
@@ -632,7 +607,7 @@
     const held = ftState.mode === 'heldout', span = held ? 3 : 2;
     const sub = held ? ['Loss', 'Gap', 'vs. base'] : ['Gap', 'vs. base'];
     t.querySelector('thead').innerHTML = `<tr><th rowspan="2"></th><th class="n" rowspan="2">NVFP4 GEMMs</th>` +
-      MODEL_HEAD.map(([m, tok]) => `<th class="c" colspan="${span}">${m} <span class="faint">· ${tok}</span></th>`).join('') + '</tr>' +
+      MODEL_HEAD.map(([m, tok]) => `<th class="c" colspan="${span}">${m} <span class="faint">${tok}</span></th>`).join('') + '</tr>' +
       `<tr>${MODEL_HEAD.map(() => sub.map((c) => `<th class="n">${c}</th>`).join('')).join('')}</tr>`;
     const P = { text: '—', bold: false, pending: true };
     const pick = (c) => {
@@ -666,7 +641,7 @@
         .attr('d', d3.line().x((d, i) => x(s.x[i])).y((d) => y(d))(s.y));
       series.push({ k: 'morse4', label, xs: s.x, ys: s.y, fmt: (v) => sg(v, 4) });
     });
-    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter · update ${Math.round((xv / 20) * 7176)}`);
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter, update ${Math.round((xv / 20) * 7176)}`);
   });
 
   // ================================================================ 7: speed
@@ -691,7 +666,7 @@
         const v = a.mean[mi], s = a.spread[mi], bx = x0(m.key) + x1(a.key), bw = x1.bandwidth();
         const k = SPK[a.key];
         g.append('rect').attr('class', `bar k-${k}`).attr('x', bx).attr('width', bw).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 2)
-          .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name} · ${m.shape}</div>${row(k, a.name, `${v.toFixed(2)}× ± ${s.toFixed(2)}`)}`, ev))
+          .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name}, ${m.shape}</div>${row(k, a.name, `${v.toFixed(2)}× ± ${s.toFixed(2)}`)}`, ev))
           .on('pointerleave', hideTip);
         if (s > 0.004) g.append('line').attr('class', 'hair').style('stroke', 'var(--ink)').attr('x1', bx + bw / 2).attr('x2', bx + bw / 2).attr('y1', y(v + s)).attr('y2', y(Math.max(0, v - s)));
         if (a.key === 'morse_4d' || (!narrow && a.key === 'nvfp4_bf16last')) {
@@ -723,7 +698,7 @@
       const A = CP.arms[arm];
       g.append('path').attr('class', `line k-${k}`).attr('d', d3.line().x((d, i) => x(A.curve_x[i])).y((d) => y(d))(A.curve_y));
       A.points_x.forEach((px, i) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(px)).attr('cy', y(A.points_y[i])).attr('r', 4.2)
-        .on('pointermove', (ev) => showTip(`<div class="t-head">${[25, 50, 100][i]} tokens per parameter · ${px.toFixed(1)}B tokens</div>${row(k, name, A.points_y[i].toFixed(4))}`, ev))
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${[25, 50, 100][i]} tokens per parameter, ${px.toFixed(1)}B tokens</div>${row(k, name, A.points_y[i].toFixed(4))}`, ev))
         .on('pointerleave', hideTip));
     });
     const LEVEL = { mixed: 2.703, morse: 2.686 };
@@ -804,7 +779,7 @@
         .on('pointermove', (ev) => showTip(`<div class="t-head">${n === 9 ? '9 microscales (ScaleSearch)' : `${n} microscale${n > 1 ? 's' : ''}`}</div>${row(k, 'error above best', `${e.toFixed(2)}%`)}${row(k, 'encode time', `${t.toFixed(3)} ms`)}`, ev))
         .on('pointerleave', hideTip);
       g.append('text').attr('class', n === 4 ? 'label-strong k-morse4 tc' : 'faint').attr('x', x(t) + (n === 4 ? 9 : 6)).attr('y', y(e) - (n === 4 ? 9 : 7))
-        .text(n === 4 ? '4 · Morse-4d' : n === 9 ? '9 · ScaleSearch' : `${n}`);
+        .text(n === 4 ? '4, Morse-4d' : n === 9 ? '9, ScaleSearch' : `${n}`);
     });
   });
   chart('scales-b', (host, w) => {

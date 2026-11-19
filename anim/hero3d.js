@@ -1,8 +1,9 @@
 /* Morse blog, hero: one block of an actual gradient through the Morse-4d backward encoder, in 3D (three.js r128).
    Mount: MorseViz.hero3d(el[, { time, autoplay }]). Values come from MORSE_DATA.actualGroup.block64 (64 BF16 values,
-   4 groups of 16) and are shown divided by the block RMS. The encoder below mirrors nvfp4_benchmark/morse.py
-   (quantize, _steps, _round_m3): Haar(64) rotation, scale dither 2^-u, best of four E4M3 microscales per group,
-   E2M1 round-to-nearest (ties to the even code, saturating at 6), decode 2^u / c and the inverse rotation. */
+   4 groups of 16) and are drawn divided by the block RMS (the axis reads "value"). One encoding runs in four steps;
+   the averaging of many encodings afterwards is a separate check, not part of the encoder. The encoder below mirrors
+   nvfp4_benchmark/morse.py (quantize, _steps, _round_m3): Haar(64) rotation, scale dither 2^-u, best of four E4M3
+   microscales per group, E2M1 round-to-nearest (ties to the even code, saturating at 6), decode 2^u / c and the inverse rotation. */
 (function () {
   'use strict';
   const MV = (window.MorseViz = window.MorseViz || {});
@@ -187,26 +188,35 @@
     let mz = 0, my = 0;
     for (let i = 0; i < n; i++) { mz = Math.max(mz, Math.abs(S.z[i])); my = Math.max(my, Math.abs(S.y[i])); }
     S.maxZ = mz; S.maxY = my;
+    // error of this encoding, ||z_hat - z|| / ||z||: the number the Round step shows, and the check's N = 1
     S.drawRel = Math.sqrt(S.drawErr2[0]);
     return S;
   }
 
   // ================================================================ timeline (seconds)
-  const LOOP = 18.2;
-  const PH = [0, 3.0, 4.6, 9.8, 13.0, LOOP]; // phase starts
-  const REP = [2.75, 4.45, 9.55, 12.75, 17.3]; // representative still frame of each step
-  const CAND_AT = [4.9, 5.7, 6.5, 7.3], MOVE = 0.32, BEST_AT = 8.5, SNAP0 = 8.6, SNAP1 = 9.25;
+  // Phases 0-3 are one Morse-4d encoding; phase 4, after a dimmed break, is the check (running mean of encodings).
+  // Round holds about 3 s after the snap, so the error of this encoding can be read
+  const LOOP = 45.2;
+  const PH = [0, 6.6, 10.6, 24.2, 31.0, LOOP]; // phase starts
+  const REP = [5.9, 9.9, 23.6, 30.4, 43.2]; // representative still frame of each phase
+  const ROT_IN = [1.6, 5.2], STRETCH = [7.1, 9.2];
+  const CAND_AT = [11.6, 13.4, 15.2, 17.0], MOVE = 0.6, BEST_AT = 19.2;
+  const SNAP0 = 19.5, SNAP_COL = 0.04, SNAP_DUR = 0.8, SNAP1 = SNAP0 + 15 * SNAP_COL + SNAP_DUR;
+  const BACK_SCALE = [24.6, 25.8], GHOST_IN = [25.6, 26.5], ROT_OUT = [26.2, 29.4];
+  const DIP = [31.0, 31.55, 31.95, 32.6], AVG = [32.8, 40.8], RESET = [43.9, 44.9];
+  const SWAY_PERIOD = 56;
   const STEPS = [
     { short: 'Rotate', label: 'Rotate' },
     { short: 'Stretch', label: 'Stretch' },
     { short: 'Round', label: 'Round: best of 4 microscales' },
     { short: 'Rotate back', label: 'Rotate back' },
-    { short: 'Average', label: 'Average draws' },
+    { short: 'Average', label: 'Check, not part of Morse: average many encodings' },
   ];
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const ease = (v) => { v = clamp01(v); return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
   const seg = (t, a, b) => ease((t - a) / (b - a));
   const phaseOf = (t) => { for (let p = 4; p >= 0; p--) if (t >= PH[p]) return p; return 0; };
+  const dimAt = (t) => (t < DIP[0] || t >= DIP[3] ? 0 : t < DIP[1] ? seg(t, DIP[0], DIP[1]) : t < DIP[2] ? 1 : 1 - seg(t, DIP[2], DIP[3]));
 
   function slerp(a, b, t, out) {
     let ab = 0, aa = 0, bb = 0;
@@ -225,80 +235,93 @@
     st.id = 'mv-style-hero3d';
     st.textContent = `
 .${P}root { font-family: var(--font-ui); color: var(--ink); width: 100%; min-width: 0; }
-.${P}bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
-.${P}seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 7px; overflow: hidden; background: var(--bg); max-width: 100%; }
-.${P}seg button { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: var(--font-ui);
-  font-size: 12.5px; padding: 6px 12px; cursor: pointer; line-height: 1.2; min-height: 32px; display: inline-flex;
-  align-items: center; gap: 6px; white-space: nowrap; }
+.${P}nav { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 0 0 8px; }
+.${P}groups { display: flex; align-items: flex-end; gap: 0 30px; min-width: 0; }
+.${P}grp { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.${P}cap { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.2; color: var(--faint); white-space: nowrap; }
+.${P}cap::before, .${P}cap::after { content: ""; flex: 1 1 0; min-width: 6px; border-top: 1px solid var(--rule-strong); }
+.${P}cg .${P}cap { justify-content: center; }
+.${P}cg .${P}cap::before, .${P}cg .${P}cap::after { content: none; }
+.${P}cap .${P}sh { display: none; }
+.${P}seg { display: inline-flex; align-self: center; border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; background: var(--bg); }
+.${P}seg button, .${P}chk, .${P}play { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: var(--font-ui);
+  font-size: 12.5px; line-height: 1.2; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.${P}seg button { padding: 6px 12px; }
 .${P}seg button + button { border-left: 1px solid var(--rule-strong); }
-.${P}seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.${P}seg button:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
-.${P}seg .${P}no { font-family: var(--font-mono); font-size: 11.5px; opacity: 0.72; }
-.${P}play { padding: 6px 11px; }
+.${P}seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.${P}seg button:hover:not([aria-pressed="true"]), .${P}chk:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
+.${P}seg .${P}no { font-family: var(--font-mono); font-size: 11.5px; color: var(--faint); }
+.${P}seg button[aria-pressed="true"] .${P}no { color: var(--muted); }
+.${P}chk { align-self: center; padding: 6px 14px; border: 1px dashed var(--rule-strong); border-radius: 4px; }
+.${P}chk[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.${P}play { position: absolute; right: 0; bottom: 0; justify-content: center; width: 32px; padding: 0; border: 1px solid transparent;
+  border-radius: 4px; color: var(--faint); }
+.${P}play:hover { color: var(--ink); border-color: var(--rule-strong); }
 .${P}play svg { width: 10px; height: 10px; display: block; fill: currentColor; }
-.${P}body { display: grid; grid-template-columns: minmax(0, 1fr) 244px; gap: 0 22px; }
-.${P}stage { position: relative; height: 360px; min-width: 0; touch-action: pan-y; cursor: grab; outline-offset: 2px; }
+.${P}stage { position: relative; height: 390px; min-width: 0; touch-action: pan-y; cursor: grab; outline-offset: 2px; }
 .${P}stage.${P}drag { cursor: grabbing; }
 .${P}stage canvas { display: block; width: 100%; height: 100%; }
 .${P}labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .${P}lab { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--font-mono); font-size: 11px;
   line-height: 1; color: var(--faint); will-change: transform; }
 .${P}lab.${P}ui { font-family: var(--font-ui); font-size: 11.5px; color: var(--muted); }
-.${P}read { min-width: 0; border-left: 1px solid var(--rule); padding: 2px 0 0 20px; display: flex; flex-direction: column; }
-.${P}h { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
-.${P}h span { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--faint); }
-.${P}f { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink); margin: 0 0 4px; line-height: 1.35; }
-.${P}f sup { font-size: 0.72em; }
-.${P}f sub { font-size: 0.66em; font-style: normal; font-family: var(--font-ui); }
-.${P}f .${P}up { font-style: normal; }
-.${P}sub { font-size: 12px; color: var(--muted); margin: 0 0 12px; line-height: 1.4; }
-.${P}kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; margin: 0 0 12px; align-items: baseline; }
-.${P}kv dt { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.${P}kv dd { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.${P}kv dd i { font-style: normal; color: var(--faint); }
-.${P}t { border-collapse: collapse; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; margin: 0 0 6px; }
-.${P}t col.${P}c0 { width: 54px; }
-.${P}t th, .${P}t td { padding: 3px 0 3px 4px; border-bottom: 1px solid var(--rule); text-align: right; font-weight: 400; }
-.${P}t thead th { font-family: var(--font-mono); font-size: 11px; color: var(--faint); border-bottom-color: var(--rule-strong); }
-.${P}t thead th:first-child { text-align: left; font-family: var(--font-ui); padding-left: 0; }
-.${P}t tbody th { text-align: left; font-size: 12px; color: var(--muted); padding-left: 0; white-space: nowrap; }
-.${P}t td { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
-.${P}t td.${P}cur, .${P}t th.${P}cur { background: var(--surface); }
-.${P}t td, .${P}t thead th { padding-right: 2px; }
-.${P}t td.${P}best { color: var(--ink); font-weight: 500; }
-.${P}t td.${P}best::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 1px;
-  background: var(--morse4); margin-right: 4px; vertical-align: 1px; }
-.${P}note { font-size: 11px; color: var(--faint); line-height: 1.4; margin: 0; }
-.${P}spark { display: block; width: 100%; overflow: visible; margin-top: 2px; }
-.${P}spark text { font-family: var(--font-mono); font-size: 11px; fill: var(--faint); }
-.${P}spark .${P}sl { fill: var(--muted); font-family: var(--font-ui); font-size: 11px; }
-.${P}spark .${P}slm { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
-.${P}legend .${P}src { margin-left: auto; font-size: 11px; color: var(--faint); white-space: normal; min-width: 0; }
-.${P}fallback .${P}legend .${P}src { margin-left: 0; }
-.${P}legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); margin-top: 10px; align-items: center; }
+.${P}line { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: baseline; gap: 4px 16px; margin: 8px auto 0;
+  max-width: 760px; text-align: center; line-height: 1.35; transition: opacity 0.24s ease; }
+.${P}line.${P}out { opacity: 0; }
+.${P}br { flex-basis: 100%; height: 0; }
+.${P}nm { font-size: 14px; font-weight: 600; color: var(--ink); }
+.${P}eq { font-family: var(--font-math, var(--font-display)); font-size: 18px; color: var(--ink); }
+.${P}eq i, .${P}x i { font-family: var(--font-math, var(--font-display)); font-style: italic; }
+.${P}eq sup { font-size: 0.7em; line-height: 0; }
+.${P}up { font-style: normal; }
+.${P}hat { position: relative; display: inline-block; }
+.${P}hat > span { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-style: normal; line-height: inherit;
+  transform: translateX(0.12em); pointer-events: none; }
+.${P}x { font-size: 13px; color: var(--muted); transition: opacity 0.4s ease; }
+.${P}x b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.${P}x.${P}hide { opacity: 0; }
+.${P}x .${P}f { color: var(--faint); }
+.${P}eq .${P}tx { font-family: var(--font-ui); font-size: 14px; }
+.${P}x b.${P}nv, .${P}x b.${P}ev { display: inline-block; text-align: left; }
+.${P}x b.${P}ev { text-align: right; }
+.${P}x i { font-size: 15px; }
+.${P}chkline .${P}nm { font-weight: 500; color: var(--muted); }
+.${P}chkline .${P}eq { font-family: var(--font-ui); font-size: 14px; color: var(--muted); }
+.${P}chkline .${P}eq i { font-size: 15.5px; }
+.${P}legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12px; color: var(--muted); margin-top: 12px; align-items: center; }
 .${P}legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .${P}legend i { display: inline-block; width: 10px; height: 10px; border-radius: 1px; background: var(--c); }
 .${P}legend i.${P}o { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
 .${P}legend i.${P}ln { height: 0; width: 16px; border-top: 1.5px solid var(--c); border-radius: 0; background: none; }
-.${P}narrow .${P}body { grid-template-columns: minmax(0, 1fr); }
-.${P}narrow .${P}stage { margin-bottom: 6px; }
-.${P}narrow .${P}read { border-left: 0; border-top: 1px solid var(--rule); padding: 12px 0 0; }
-.${P}narrow .${P}read > * { max-width: 520px; }
-.${P}narrow .${P}legend .${P}src { margin-left: 0; }
-.${P}compact .${P}sub { display: none; }
+.${P}legend em { font-family: var(--font-math, var(--font-display)); font-size: 14px; }
+.${P}compact .${P}nav { gap: 8px; }
+.${P}compact .${P}groups { gap: 0 14px; }
 .${P}compact .${P}seg button { padding: 6px 11px; }
 .${P}compact .${P}seg .${P}lbl { display: none; }
-.${P}compact .${P}seg .${P}no { opacity: 1; }
+.${P}compact .${P}seg .${P}no { color: var(--muted); }
+.${P}compact .${P}seg button[aria-pressed="true"] .${P}no { color: var(--ink); }
+.${P}compact .${P}cap .${P}lg { display: none; }
+.${P}compact .${P}cap .${P}sh { display: inline; }
+.${P}compact .${P}chk { padding: 6px 11px; }
+.${P}compact .${P}play { position: static; flex: none; }
+.${P}compact .${P}nm { font-size: 13.5px; }
+.${P}compact .${P}eq { font-size: 17px; }
+.${P}compact .${P}eq .${P}tx { font-size: 13.5px; }
+.${P}compact .${P}cap { justify-content: center; }
+.${P}compact .${P}cap::before, .${P}compact .${P}cap::after { content: none; }
+.${P}compact .${P}chkline .${P}eq { font-size: 13.5px; }
+.${P}compact .${P}legend { gap: 5px 14px; }
 .${P}fallback svg { display: block; width: 100%; height: auto; overflow: visible; }
 .${P}fallback text { font-family: var(--font-ui); font-size: 11.5px; fill: var(--muted); }
 .${P}fallback .${P}num { font-family: var(--font-mono); font-size: 11px; fill: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .${P}line, .${P}x { transition: none; } }
 `;
     document.head.appendChild(st);
   }
 
   // ================================================================ helpers
   const fmt = (v, d) => (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
-  const pct = (v, d) => (100 * v).toFixed(d) + '%';
+  const pct = (v) => (100 * v).toPrecision(2) + '%';
   function h(tag, cls, html) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -315,10 +338,18 @@
       bf16: get('--bf16', '#0b0b0b'),
     };
   }
-  function sourceText(AG) {
-    const m = /layers\.(\d+)\.self_attention\.linear_proj/.exec(AG.module || '');
-    const where = m ? `layer ${m[1]} attention output projection` : AG.module || '';
-    return `Actual output gradient, Qwen3.5-0.8B, ${where}${AG.update != null ? `, update ${AG.update}` : ''}`;
+  // math typography for the step line: italic letters, hats, upright transpose
+  const I = (s) => `<i>${s}</i>`;
+  const HAT = (s) => `<span class="${P}hat"><i>${s}</i><span aria-hidden="true">ˆ</span></span>`;
+  function lineHTML(p) {
+    const eq = (s) => `<span class="${P}eq">${s}</span>`, nm = (s) => `<span class="${P}nm">${s}</span>`;
+    if (p === 0) return nm('Rotate') + eq(`${I('y')} = ${I('z')}${I('R')}`);
+    if (p === 1) return nm('Stretch') + eq(`${I('y')} ← 2<sup>${MINUS}${I('u')}</sup>&thinsp;${I('y')}`);
+    if (p === 2) return nm('Round') + eq(`${HAT('y')}<span class="${P}tx">: best of 4 microscales</span>`) + `<span class="${P}x ${P}err">error <b></b></span>`;
+    if (p === 3) return nm('Rotate back') + eq(`${HAT('z')} = 2<sup>${I('u')}</sup>&thinsp;${HAT('y')}&thinsp;${I('R')}<sup class="${P}up">T</sup> / ${I('c')}`);
+    return nm('Check, not part of Morse') + eq(`average of ${I('N')} encodings, each with a fresh ${I('R')} and ${I('u')}`) +
+      `<span class="${P}br"></span><span class="${P}x">${I('N')} = <b class="${P}nv"></b></span>` +
+      `<span class="${P}x">error of the average <b class="${P}ev"></b><span class="${P}f">, falls as 1/√${I('N')}</span></span>`;
   }
 
   // ================================================================ mount
@@ -335,35 +366,38 @@
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const root = h('div', P + 'root');
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Morse-4d on one block of an actual gradient: rotate, stretch, round with the best of four microscales, rotate back, and average independent draws');
+    root.setAttribute('aria-label', 'One Morse-4d encoding of a block of an actual gradient: rotate, stretch, round with the best of four microscales, rotate back; then a separate check that averages many encodings');
     el.appendChild(root);
 
     let webgl = false;
     if (window.THREE) {
       try {
-        const c = document.createElement('canvas');
-        webgl = !!(c.getContext('webgl') || c.getContext('experimental-webgl'));
+        const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+        webgl = !!gl;
+        // release the probe context at once (browsers cap live WebGL contexts per page)
+        const lose = gl && gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
       } catch (e) { webgl = false; }
     }
-    if (!webgl) return fallback(root, S, AG);
+    if (!webgl) return fallback(root, S);
     try {
-      return scene3d(root, S, AG, opts, reduced);
+      return scene3d(root, S, opts, reduced);
     } catch (e) {
       // a context that cannot be created after all (blocked GPU, context limit): the static frame instead
       root.textContent = '';
-      return fallback(root, S, AG);
+      return fallback(root, S);
     }
   };
 
-  // ================================================================ static fallback: the step-4 comparison frame
-  function fallback(root, S, AG) {
+  // ================================================================ static fallback: one encoding against the input
+  function fallback(root, S) {
     root.classList.add(P + 'fallback');
     const NS = 'http://www.w3.org/2000/svg';
     const wrap = h('div');
     wrap.setAttribute('role', 'img');
-    wrap.setAttribute('aria-label', 'One Morse-4d draw of an actual gradient block, decoded, against the input values, value / RMS');
+    wrap.setAttribute('aria-label', 'One Morse-4d encoding of an actual gradient block, decoded, against the input values');
     root.appendChild(wrap);
-    const legend = h('div', P + 'legend', `<span><i style="--c:var(--morse4)"></i>Morse-4d, one draw</span><span><i class="${P}o" style="--c:var(--bf16)"></i>input</span><span class="${P}src">${sourceText(AG)}</span>`);
+    const legend = h('div', P + 'legend', `<span><i style="--c:var(--morse4)"></i>Morse-4d, one encoding</span><span><i class="${P}o" style="--c:var(--bf16)"></i>input</span>`);
     root.appendChild(legend);
     const draw = () => {
       const w = Math.max(300, Math.floor(root.getBoundingClientRect().width));
@@ -372,7 +406,7 @@
       const svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
       const add = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
-      add('text', { x: 0, y: 11 }, 'value / RMS');
+      add('text', { x: 0, y: 11 }, 'value');
       const pitch = iw / 16, bw = Math.max(3, Math.min(22, pitch * 0.42));
       for (let r = 0; r < 4; r++) {
         const y0 = top + r * (rowH + gap), yz = y0 + rowH / 2, k = rowH / 2 / lim;
@@ -398,51 +432,57 @@
   }
 
   // ================================================================ the 3D scene
-  function scene3d(root, S, AG, opts, reduced) {
+  function scene3d(root, S, opts, reduced) {
     const T3 = window.THREE;
     const N = 64, PITCH = 1, ROW = 1.45, BAR = 0.44;
-    let HS = 1; // world height per unit of value / RMS (taller on phones, where the field is narrow)
+    let HS = 1; // world height per unit of value (taller on phones, where the field is narrow)
     const colX = (c) => (c - 7.5) * PITCH, rowZ = (r) => (r - 1.5) * ROW;
     const LEVELS = [-6, -4, -3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4, 6];
 
     // ---------------------------------------------------------------- DOM
-    const bar = h('div', P + 'bar');
+    // step indicator: the four encoder steps grouped as one encoding, the check set apart with its own style
+    const nav = h('div', P + 'nav');
+    const groups = h('div', P + 'groups');
+    const encGrp = h('div', P + 'grp', `<div class="${P}cap"><span class="${P}lg">One Morse-4d encoding</span><span class="${P}sh">Morse-4d encoding</span></div>`);
     const steps = h('div', P + 'seg');
     steps.setAttribute('role', 'group');
-    steps.setAttribute('aria-label', 'Steps of the encoder');
-    const stepBtns = STEPS.map((s, i) => {
+    steps.setAttribute('aria-label', 'Steps of one Morse-4d encoding');
+    const stepBtns = STEPS.slice(0, 4).map((s, i) => {
       const b = h('button', null, `<span class="${P}no">${i + 1}</span><span class="${P}lbl">${s.short}</span>`);
       b.type = 'button';
       b.setAttribute('aria-label', `Step ${i + 1}: ${s.label}`);
-      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => jump(i));
       steps.appendChild(b);
       return b;
     });
-    const playSeg = h('div', P + 'seg');
+    encGrp.appendChild(steps);
+    const chkGrp = h('div', P + 'grp ' + P + 'cg', `<div class="${P}cap"><span class="${P}lg">Check, not part of Morse</span><span class="${P}sh">Not part of Morse</span></div>`);
+    const chkBtn = h('button', P + 'chk', STEPS[4].short);
+    chkBtn.type = 'button';
+    chkBtn.setAttribute('aria-label', STEPS[4].label);
+    chkBtn.addEventListener('click', () => jump(4));
+    chkGrp.appendChild(chkBtn);
+    stepBtns.push(chkBtn);
+    stepBtns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    groups.append(encGrp, chkGrp);
     const playBtn = h('button', P + 'play');
     playBtn.type = 'button';
-    playSeg.appendChild(playBtn);
-    bar.append(steps, playSeg);
+    nav.append(groups, playBtn);
 
-    const body = h('div', P + 'body');
     const stage = h('div', P + 'stage');
     stage.tabIndex = 0;
     stage.setAttribute('role', 'img');
-    stage.setAttribute('aria-label', 'Bars of the 64 values, four rows of 16 that each share one microscale, height value / RMS; drag or use the arrow keys to turn the view');
+    stage.setAttribute('aria-label', 'Bars of the 64 values, four rows of 16 that each share one microscale; drag or use the arrow keys to turn the view');
     const labels = h('div', P + 'labels');
     labels.setAttribute('aria-hidden', 'true');
-    const read = h('div', P + 'read');
-    body.append(stage, read);
+    const line = h('div', P + 'line');
     const legend = h('div', P + 'legend',
       `<span><i style="--c:var(--bf16)"></i>input, BF16</span>` +
       `<span><i style="--c:var(--muted)"></i>rotated</span>` +
       `<span><i style="--c:var(--morse4)"></i>Morse-4d</span>` +
-      `<span><i class="${P}ln" style="--c:var(--muted)"></i>FP4 levels × s</span>` +
-      `<span><i class="${P}o" style="--c:var(--morse4)"></i>rounds to</span>` +
-      `<span><i class="${P}o" style="--c:var(--bf16)"></i>input outline</span>` +
-      `<span class="${P}src">${sourceText(AG)}</span>`);
-    root.append(bar, body, legend);
+      `<span><i class="${P}ln" style="--c:var(--muted)"></i>FP4 levels × <em>s</em></span>` +
+      `<span><i class="${P}o" style="--c:var(--morse4)"></i>rounds to</span>`);
+    root.append(nav, stage, line, legend);
 
     // ---------------------------------------------------------------- renderer, camera
     const renderer = new T3.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -539,7 +579,6 @@ void main() {
     // translucent level planes
     const floorMat = new T3.MeshBasicMaterial({ depthWrite: false, side: T3.DoubleSide });
     disposables.push(floorMat);
-    const floors = [];
     for (let r = 0; r < 4; r++) {
       const g = new T3.PlaneGeometry(16 * PITCH, 1);
       g.rotateX(-Math.PI / 2);
@@ -548,7 +587,6 @@ void main() {
       m.position.set(0, 0, rowZ(r));
       m.renderOrder = -2;
       scene.add(m);
-      floors.push(m);
     }
     const planeMat = new T3.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.05, side: T3.DoubleSide });
     disposables.push(planeMat);
@@ -599,7 +637,7 @@ void main() {
     // HTML labels projected from 3D
     const tickLabs = TICKS.map((v) => { const s = h('span', P + 'lab'); s.textContent = fmt(v, 0); labels.appendChild(s); return s; });
     const axisTitle = h('span', P + 'lab ' + P + 'ui');
-    axisTitle.textContent = 'value / RMS';
+    axisTitle.textContent = 'value';
     labels.appendChild(axisTitle);
     const groupLabs = [0, 1, 2, 3].map((r) => { const s = h('span', P + 'lab ' + P + 'ui'); s.textContent = `group ${r + 1}`; labels.appendChild(s); return s; });
 
@@ -626,7 +664,7 @@ void main() {
     const H = new Float64Array(N), tmp = new Float64Array(N);
     const capY = new Float64Array(N), mix1 = new Float64Array(N), mix2 = new Float64Array(N);
     const rowScale = new Float64Array(4);
-    const st = { phase: 0, cand: -1, revealed: 0, bestShown: false, capOp: 0, planeOp: 0, levelMix: 0, ghostOp: 0, Nf: 1 };
+    const st = { phase: 0, capOp: 0, planeOp: 0, levelMix: 0, ghostOp: 0, errShown: false, Nf: 1, dim: 0 };
 
     function candAt(t) {
       // which candidate the planes show, as (from, to, e)
@@ -639,24 +677,22 @@ void main() {
     function compute(t) {
       const p = phaseOf(t);
       st.phase = p;
-      st.capOp = 0; st.planeOp = 0; st.ghostOp = 0; st.levelMix = 0; st.revealed = 0; st.cand = -1; st.bestShown = false;
+      st.capOp = 0; st.planeOp = 0; st.ghostOp = 0; st.levelMix = 0; st.errShown = false; st.dim = 0; st.Nf = 1;
       mix1.fill(0); mix2.fill(0);
       if (p === 0) {
-        const e = seg(t, 0.9, 2.6);
+        const e = seg(t, ROT_IN[0], ROT_IN[1]);
         slerp(S.z, S.y, e, H);
         mix1.fill(e);
       } else if (p === 1) {
-        const e = seg(t, 3.1, 4.1), k = 1 + (S.invBase - 1) * e;
+        const e = seg(t, STRETCH[0], STRETCH[1]), k = 1 + (S.invBase - 1) * e;
         for (let i = 0; i < N; i++) H[i] = S.y[i] * k;
         mix1.fill(1);
       } else if (p === 2) {
         mix1.fill(1);
         const [a, b, e] = candAt(t);
-        st.planeOp = seg(t, PH[2], PH[2] + 0.35);
-        st.capOp = st.planeOp * (1 - seg(t, SNAP1 - 0.1, SNAP1 + 0.25));
-        st.revealed = CAND_AT.filter((x) => t >= x).length;
-        st.cand = b === 'best' ? -1 : (e > 0.5 ? b : a);
-        st.bestShown = t >= BEST_AT;
+        st.planeOp = seg(t, PH[2], PH[2] + 0.7);
+        st.capOp = st.planeOp * (1 - seg(t, SNAP1 - 0.1, SNAP1 + 0.4));
+        st.errShown = t >= SNAP1;
         st.levelMix = b === 'best' ? e : 0;
         for (let r = 0; r < 4; r++) {
           const G = S.groups[r], bi = b === 'best' ? G.best : b;
@@ -666,29 +702,30 @@ void main() {
             const qa = G.q[a][c], qb = G.q[bi][c];
             capY[i] = rowScale[r] * (qa + (qb - qa) * e);
             // snap: a left-to-right wave
-            const es = seg(t, SNAP0 + c * 0.018, SNAP0 + c * 0.018 + 0.42);
+            const es = seg(t, SNAP0 + c * SNAP_COL, SNAP0 + c * SNAP_COL + SNAP_DUR);
             H[i] = S.yS[i] + (S.yhatS[i] - S.yS[i]) * es;
             mix2[i] = es;
           }
         }
       } else if (p === 3) {
         mix1.fill(1); mix2.fill(1);
-        st.planeOp = 1 - seg(t, PH[3], PH[3] + 0.35);
+        st.planeOp = 1 - seg(t, PH[3], PH[3] + 0.6);
         st.levelMix = 1;
         for (let r = 0; r < 4; r++) rowScale[r] = S.groups[r].s[S.groups[r].best];
-        const e1 = seg(t, 9.9, 10.5);
+        const e1 = seg(t, BACK_SCALE[0], BACK_SCALE[1]);
         const k = 1 + (S.base / S.c - 1) * e1;
         for (let i = 0; i < N; i++) tmp[i] = S.yhatS[i] * k;
-        const e2 = seg(t, 10.65, 12.3);
+        const e2 = seg(t, ROT_OUT[0], ROT_OUT[1]);
         if (e2 > 0) slerp(S.v, S.zhat, e2, H); else H.set(tmp);
-        st.ghostOp = seg(t, 10.3, 10.85);
+        st.ghostOp = seg(t, GHOST_IN[0], GHOST_IN[1]);
       } else {
+        // the check: a break (the stage dims and returns), then the running mean of independent encodings
         mix1.fill(1); mix2.fill(1);
         st.ghostOp = 1;
-        const e = seg(t, 13.35, 16.9);
-        let Nf = Math.pow(2, 8 * e);
-        const have = S.ready;
-        Nf = Math.min(Nf, have);
+        st.dim = dimAt(t);
+        // N doubles at a steady pace that eases off toward the last draws
+        const e = 1 - Math.pow(1 - clamp01((t - AVG[0]) / (AVG[1] - AVG[0])), 1.6);
+        const have = S.ready, Nf = Math.min(Math.pow(2, 8 * e), have);
         st.Nf = Nf;
         const n0 = Math.max(1, Math.floor(Nf)), fr = Nf - n0, n1 = Math.min(n0 + 1, have);
         for (let i = 0; i < N; i++) {
@@ -696,7 +733,7 @@ void main() {
           H[i] = a + (b - a) * fr;
         }
         // back to the input to start the next loop
-        const er = seg(t, 17.55, 18.15);
+        const er = seg(t, RESET[0], RESET[1]);
         if (er > 0) {
           for (let i = 0; i < N; i++) H[i] += (S.z[i] - H[i]) * er;
           mix1.fill(1 - er); mix2.fill(1 - er);
@@ -756,11 +793,13 @@ void main() {
         cTmp.copy(C.faint).lerp(C.morse4, st.levelMix);
         levels.mat.uniforms.uColor.value.copy(C.bg).lerp(cTmp, (dark ? 0.55 : 0.46) * st.planeOp);
       }
+      stage.style.opacity = st.dim > 0.001 ? (1 - 0.78 * st.dim).toFixed(3) : '';
     }
 
     // ---------------------------------------------------------------- camera fit and labels
-    const BASE_AZ = 0.40, BASE_EL = 0.46, SWAY = 0.08, AZ_RANGE = 0.7, EL_MIN = 0.2, EL_MAX = 0.95; // radians
-    const baseEl = () => (narrow ? 0.5 : BASE_EL);
+    // default view: low and a little to the side, more side-on than top-down; drag to turn it
+    const BASE_AZ = 0.40, BASE_EL = 0.34, NARROW_EL = 0.38, SWAY = 0.08, AZ_RANGE = 0.7, EL_MIN = 0.12, EL_MAX = 0.95; // radians
+    const baseEl = () => (narrow ? NARROW_EL : BASE_EL);
     let az = BASE_AZ, el = BASE_EL, userAz = 0, userEl = 0, swayT = 0;
     let W = 1, Hh = 1, pxWorld = 0.03, baseScale = 0, narrow = false, compact = false, extraR = 0;
     const center = new T3.Vector3(0, 0, 0);
@@ -772,7 +811,7 @@ void main() {
       const take = (a) => { for (let i = 0; i < N; i++) { hi[i] = Math.max(hi[i], a[i]); lo[i] = Math.min(lo[i], a[i]); } };
       [S.z, S.y, S.yS, S.yhatS, S.v, S.zhat].forEach(take);
       const pts = [];
-      for (let k = 0; k <= 32; k++) { const tt = PH[0] + (PH[1] - PH[0]) * k / 32; take(slerp(S.z, S.y, ease((tt - 0.9) / 1.7), new Float64Array(N))); }
+      for (let k = 0; k <= 32; k++) take(slerp(S.z, S.y, k / 32, new Float64Array(N)));
       for (let k = 0; k <= 32; k++) take(slerp(S.v, S.zhat, k / 32, new Float64Array(N)));
       for (let r = 0; r < 4; r++) {
         const G = S.groups[r], top = 6 * Math.max(...G.s);
@@ -857,6 +896,8 @@ void main() {
       });
       const [tx, ty] = project(AX, TICKS[TICKS.length - 1] * HS, AZ);
       axisTitle.style.transform = `translate(${Math.max(0, tx - 20).toFixed(1)}px, ${(ty - 12).toFixed(1)}px) translate(0, -100%)`;
+      // phones: no group labels (the four row ends sit a few pixels apart, so bare numbers there read as exponents)
+      if (compact) { groupLabs.forEach((s) => { s.style.visibility = 'hidden'; }); return; }
       // group labels right of each row, pushed out until clear of every bar's reach over the loop
       const rects = [];
       for (let i = 0; i < N; i++) {
@@ -874,9 +915,7 @@ void main() {
       // one common offset from the row ends (the smallest that clears every row's bars), so the labels line up
       let D = 0.35;
       groupLabs.forEach((s, r) => {
-        const text = compact ? `${r + 1}` : `group ${r + 1}`;
-        if (s.textContent !== text) { s.textContent = text; labW[r] = 0; }
-        if (!labW[r]) labW[r] = s.offsetWidth || text.length * 6.5;
+        if (!labW[r]) labW[r] = s.offsetWidth || s.textContent.length * 6.5;
         let d = 0.35;
         while (d < 4 && hit(boxAt(r, d))) d += 0.2;
         if (d < 4) D = Math.max(D, d);
@@ -913,94 +952,67 @@ void main() {
       }
     }
 
-    // ---------------------------------------------------------------- readout panel
-    let readKey = '';
-    const sup = (s) => `<sup>${s}</sup>`;
-    function renderRead() {
-      const p = st.phase, s = STEPS[p];
-      let key = `${p}|${narrow}`;
-      if (p === 2) key += `|${st.revealed}|${st.cand}|${st.bestShown}`;
-      if (p === 4) key += `|${Math.floor(st.Nf)}`;
-      if (key === readKey) return;
-      const full = !readKey.startsWith(`${p}|${narrow}`) || p !== 4;
-      readKey = key;
-      const head = `<p class="${P}h"><span>${p + 1}</span>${s.label}</p>`;
-      if (p === 0) {
-        read.innerHTML = head +
-          `<p class="${P}f">y = z R</p><p class="${P}sub">R Haar-random orthogonal, 64 × 64; keeps ‖z‖</p>` +
-          `<dl class="${P}kv"><dt>largest |value| / RMS, input</dt><dd>${S.maxZ.toFixed(2)}</dd>` +
-          `<dt>rotated</dt><dd>${S.maxY.toFixed(2)}</dd></dl>`
-      } else if (p === 1) {
-        read.innerHTML = head +
-          `<p class="${P}f">y ← 2${sup(`${MINUS}u`)} y</p><p class="${P}sub">one dither u ~ U[0, 1) per encode</p>` +
-          `<dl class="${P}kv"><dt>u</dt><dd>${S.u.toFixed(3)}</dd><dt>2<sup>${MINUS}u</sup></dt><dd>${S.invBase.toFixed(3)}</dd></dl>`
-      } else if (p === 2) {
-        const cols = ['−1', '0', '+4', '+5'];
-        let rows = '';
-        S.groups.forEach((G, r) => {
-          rows += `<tr><th>group ${r + 1}</th>` + G.rel.map((e, k) => {
-            const shown = k < st.revealed;
-            const cls = [st.cand === k ? P + 'cur' : '', st.bestShown && G.best === k ? P + 'best' : ''].join(' ').trim();
-            return `<td class="${cls}">${shown ? (100 * e).toFixed(2) : '·'}</td>`;
-          }).join('') + '</tr>';
-        });
-        read.innerHTML = head +
-          `<p class="${P}f">ŷ = s q,&ensp;q = round<sub>FP4</sub>(g / s)</p><p class="${P}sub">s: round(amax / 6) moved −1, 0, +4, +5 E4M3 steps; lowest error kept</p>` +
-          `<table class="${P}t"><colgroup><col class="${P}c0"><col><col><col><col></colgroup><thead><tr><th>step</th>${cols.map((c, k) => `<th class="${st.cand === k ? P + 'cur' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` +
-          `<p class="${P}note">error ‖g − s q‖² / ‖g‖², %</p>`
-      } else if (p === 3) {
-        read.innerHTML = head +
-          `<p class="${P}f">ẑ = 2${sup('u')} ŷ R${sup('<span class="' + P + 'up">T</span>')} / c</p><p class="${P}sub">c = E⟨ŷ, y⟩ / E‖y‖², measured once</p>` +
-          `<dl class="${P}kv"><dt>c</dt><dd>${S.c.toFixed(5)}</dd><dt>‖ẑ − z‖ / ‖z‖, this draw</dt><dd>${pct(S.drawRel, 1)}</dd></dl>`
-      } else {
+    // ---------------------------------------------------------------- step line: name and equation, fading per step
+    let lineP = -1, lineShown = -1, fadeTimer = 0;
+    const numW = { nv: 0, ev: 0 }; // widths of the widest counter and error texts, so the centred row never shifts
+    function fillLine(p) {
+      line.innerHTML = lineHTML(p);
+      line.classList.toggle(P + 'chkline', p === 4);
+      if (p === 4) for (const k of ['nv', 'ev']) line.querySelector('.' + P + k).style.minWidth = numW[k] ? `${numW[k]}px` : '';
+      lineShown = p;
+      lineDyn();
+    }
+    function lineDyn() {
+      if (lineShown === 2) {
+        const e = line.querySelector('.' + P + 'err');
+        e.querySelector('b').textContent = pct(S.drawRel);
+        e.classList.toggle(P + 'hide', !(st.phase === 2 && st.errShown));
+      } else if (lineShown === 4) {
         const n = Math.max(1, Math.floor(st.Nf));
-        if (full || !read.querySelector('.' + P + 'spark')) {
-          read.innerHTML = head +
-            `<p class="${P}sub">fresh R and u for every draw</p>` +
-            `<dl class="${P}kv"><dt>draws averaged, N</dt><dd class="${P}nv"></dd><dt>‖mean − z‖ / ‖z‖</dt><dd class="${P}ev"></dd></dl>` +
-            `<svg class="${P}spark" role="img" aria-label="Error of the mean against N, log scales, with a 1 over square root of N reference"></svg>`
-        }
-        read.querySelector('.' + P + 'nv').textContent = String(n);
-        read.querySelector('.' + P + 'ev').textContent = pct(S.relErr[n - 1], 2);
-        drawSpark(read.querySelector('.' + P + 'spark'), n);
+        line.querySelector('.' + P + 'nv').textContent = String(n);
+        line.querySelector('.' + P + 'ev').textContent = pct(S.relErr[n - 1]);
       }
     }
-    function measureRead() {
-      read.style.minHeight = '';
-      if (!narrow) return;
+    function renderLine(instant) {
+      const p = st.phase;
+      if (p !== lineP) {
+        lineP = p;
+        if (instant || reduced) {
+          clearTimeout(fadeTimer); fadeTimer = 0;
+          line.classList.remove(P + 'out');
+          fillLine(p);
+        } else if (!fadeTimer) {
+          // fade out, swap to the latest step, fade in
+          line.classList.add(P + 'out');
+          fadeTimer = setTimeout(() => { fadeTimer = 0; if (destroyed) return; fillLine(lineP); line.classList.remove(P + 'out'); }, 240);
+        }
+      }
+      if (lineShown === p) lineDyn();
+    }
+    // the line keeps the height of its tallest step at this width, so nothing below it moves
+    function measureLine() {
+      line.style.minHeight = '';
       const keep = Object.assign({}, st);
       let m = 0;
       for (let p = 0; p < 5; p++) {
-        Object.assign(st, { phase: p, revealed: 4, cand: 1, bestShown: true, Nf: S.ready });
-        readKey = '';
-        renderRead();
-        m = Math.max(m, read.offsetHeight);
+        Object.assign(st, { phase: p, errShown: true, Nf: S.ready });
+        fillLine(p);
+        if (p === 4) {
+          // widest texts: three tabular digits for N, "0.00%" for the error (it stays between 0.1% and 10%)
+          const texts = { nv: '0'.repeat(String(DRAWS).length), ev: '0.00%' };
+          for (const k of ['nv', 'ev']) {
+            const e = line.querySelector('.' + P + k);
+            e.style.minWidth = '';
+            e.textContent = texts[k];
+            numW[k] = Math.ceil(e.getBoundingClientRect().width);
+            e.style.minWidth = `${numW[k]}px`;
+          }
+        }
+        m = Math.max(m, Math.ceil(line.getBoundingClientRect().height));
       }
       Object.assign(st, keep);
-      readKey = '';
-      read.style.minHeight = `${m}px`;
-    }
-    function drawSpark(svg, n) {
-      const w = Math.max(180, Math.floor(read.getBoundingClientRect().width) - (narrow ? 0 : 20)), hgt = compact ? 104 : 118;
-      const l = 32, r = 8, t = 26, b = 18, iw = w - l - r, ih = hgt - t - b;
-      const lx = (v) => l + (Math.log2(v) / 8) * iw;
-      const e1 = Math.sqrt(S.drawErr2.slice(0, S.ready).reduce((a, v) => a + v, 0) / S.ready);
-      const lo = Math.log10(Math.min(e1 / 16, S.relErr[S.ready - 1]) * 0.75), hi = Math.log10(Math.max(e1, S.relErr[0]) * 1.25);
-      const ly = (v) => t + ih * (1 - (Math.log10(v) - lo) / (hi - lo));
-      let d = '';
-      for (let k = 1; k <= n; k++) d += `${k === 1 ? 'M' : 'L'}${lx(k).toFixed(1)},${ly(S.relErr[k - 1]).toFixed(1)}`;
-      const ref = `M${lx(1)},${ly(e1).toFixed(1)}L${lx(256)},${ly(e1 / 16).toFixed(1)}`;
-      const yt = [0.01, 0.1].filter((v) => Math.log10(v) > lo && Math.log10(v) < hi);
-      svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
-      svg.setAttribute('height', hgt);
-      svg.innerHTML =
-        `<line x1="0" x2="16" y1="7" y2="7" style="stroke:var(--morse4);stroke-width:2;stroke-linecap:round"/><text class="${P}sl" x="22" y="10.5">Morse-4d</text>` +
-        `<line x1="88" x2="104" y1="7" y2="7" style="stroke:var(--bound);stroke-width:1.1;stroke-dasharray:4 3"/><text class="${P}slm" x="110" y="10.5">∝ 1/√N</text>` +
-        yt.map((v) => `<line x1="${l}" x2="${l + iw}" y1="${ly(v).toFixed(1)}" y2="${ly(v).toFixed(1)}" style="stroke:var(--rule)"/><text x="${l - 6}" y="${(ly(v) + 3.5).toFixed(1)}" text-anchor="end">${v * 100}%</text>`).join('') +
-        [1, 16, 256].map((v, k) => `<text x="${lx(v)}" y="${hgt - 3}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${v}</text>`).join('') +
-        `<path d="${ref}" style="fill:none;stroke:var(--bound);stroke-width:1.1;stroke-dasharray:4 3"/>` +
-        `<path d="${d}" style="fill:none;stroke:var(--morse4);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>` +
-        `<circle cx="${lx(n).toFixed(1)}" cy="${ly(S.relErr[n - 1]).toFixed(1)}" r="3.5" style="fill:var(--morse4);stroke:var(--bg);stroke-width:1.5"/>`;
+      line.style.minHeight = `${m}px`;
+      fillLine(lineP < 0 ? st.phase : lineP);
     }
 
     // ---------------------------------------------------------------- loop, controls
@@ -1010,9 +1022,10 @@ void main() {
 
     function setPlayIcon() {
       playBtn.innerHTML = playing
-        ? `<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="0.5" width="2.8" height="9" rx="0.5"/><rect x="6.2" y="0.5" width="2.8" height="9" rx="0.5"/></svg><span class="${P}lbl">Pause</span>`
-        : `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 0.6 L9.2 5 L1.5 9.4 Z"/></svg><span class="${P}lbl">Play</span>`;
+        ? `<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.2" y="0.8" width="2.6" height="8.4" rx="0.4"/><rect x="6.2" y="0.8" width="2.6" height="8.4" rx="0.4"/></svg>`
+        : `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 0.8 L9 5 L2 9.2 Z"/></svg>`;
       playBtn.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+      playBtn.title = playing ? 'Pause' : 'Play';
     }
     playBtn.addEventListener('click', () => { playing = !playing; setPlayIcon(); kick(); });
     function jump(i) {
@@ -1021,15 +1034,15 @@ void main() {
       kick();
     }
 
-    function render() {
-      az = BASE_AZ + userAz + (reduced ? 0 : SWAY * Math.sin((2 * Math.PI * swayT) / 28));
+    function render(instant) {
+      az = BASE_AZ + userAz + (reduced ? 0 : SWAY * Math.sin((2 * Math.PI * swayT) / SWAY_PERIOD));
       el = Math.max(EL_MIN, Math.min(EL_MAX, baseEl() + userEl));
       compute(t);
       apply();
       placeCamera();
       placeLabels();
       stepBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === st.phase)));
-      renderRead();
+      renderLine(instant);
       renderer.render(scene, camera);
       dirty = false;
     }
@@ -1071,6 +1084,7 @@ void main() {
       const k = e.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight') userAz = Math.max(-AZ_RANGE, Math.min(AZ_RANGE, userAz + (k === 'ArrowLeft' ? 0.08 : -0.08)));
       else if (k === 'ArrowUp' || k === 'ArrowDown') userEl = Math.max(EL_MIN - baseEl(), Math.min(EL_MAX - baseEl(), userEl + (k === 'ArrowUp' ? 0.06 : -0.06)));
+      else if (k === ' ' || k === 'k') { playing = !playing; setPlayIcon(); }
       else return;
       e.preventDefault();
       settleLabels();
@@ -1083,25 +1097,24 @@ void main() {
       const w = Math.floor(root.getBoundingClientRect().width);
       if (!w || w === lastW) return;
       lastW = w;
-      // stacked below 860px (readout under the stage); compact below 560px (numbered steps, short labels)
+      // narrow below 860px (taller bars, a slightly higher view); compact below 560px (numbered steps, short labels)
       narrow = w < 860;
       compact = w < 560;
       root.classList.toggle(P + 'narrow', narrow);
       root.classList.toggle(P + 'compact', compact);
       const hs = narrow ? Math.max(1.3, Math.min(1.9, 1.9 - (w - 343) * 0.0012)) : 1;
       if (hs !== HS) { HS = hs; buildFrame(); buildGhost(); buildCorners(); lastPx = 0; }
-      stage.style.height = narrow ? `${Math.round(Math.max(250, Math.min(380, w * 0.6)))}px` : '';
+      stage.style.height = `${Math.round(narrow ? Math.max(260, Math.min(380, w * 0.8)) : Math.max(340, Math.min(420, w * 0.36)))}px`;
       extraR = 0;
-      measureRead();
+      measureLine();
       const r = stage.getBoundingClientRect();
       W = Math.max(1, Math.floor(r.width)); Hh = Math.max(1, Math.floor(r.height));
       renderer.setSize(W, Hh, false);
       labW.fill(0);
       computeBaseScale();
       settleLabels();
-      readKey = '';
       dirty = true;
-      render();
+      render(true);
     }
     setPlayIcon();
     readColors();
@@ -1119,19 +1132,21 @@ void main() {
     const mo = new MutationObserver(onTheme);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     resize();
+    // text widths (line height, number boxes, group labels) change once the web fonts arrive: measure again then
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!destroyed) { lastW = -1; resize(); } });
     // the remaining averaging draws, off the critical path (about 0.5 ms each)
     const fill = () => { if (destroyed) return; if (!S.more(6)) fillTimer = setTimeout(fill, 4); else if (st.phase === 4) { dirty = true; render(); } };
     let fillTimer = setTimeout(fill, 30);
 
-
     return {
-      seek(time) { t = ((time % LOOP) + LOOP) % LOOP; dirty = true; kick(); render(); },
+      seek(time) { t = ((time % LOOP) + LOOP) % LOOP; dirty = true; kick(); render(true); },
       play() { playing = true; setPlayIcon(); kick(); },
       pause() { playing = false; setPlayIcon(); },
       destroy() {
         destroyed = true;
         if (raf) cancelAnimationFrame(raf);
         clearTimeout(fillTimer);
+        clearTimeout(fadeTimer);
         cancelAnimationFrame(pendingResize);
         ro.disconnect(); io.disconnect(); mo.disconnect();
         if (mq) (mq.removeEventListener ? mq.removeEventListener('change', onTheme) : mq.removeListener(onTheme));
@@ -1145,4 +1160,5 @@ void main() {
 
   // the pure encoder, for tests
   MV.hero3d.core = { roundM3, gridStep, fp4, encodeGroup, encodeBlock, haar, gaussian, mulberry32, prepare, CONSTANTS, OFFSETS_4D };
+  MV.hero3d.timeline = { LOOP, PH, REP };
 })();

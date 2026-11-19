@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Morse: 4-bit Pretraining</title>
+<title>Morse: NVFP4 Pretraining</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Morse: a more precise backward pass for 4-bit pretraining, with every linear layer in NVFP4.">
+<meta name="description" content="Morse: a better unbiased backward pass for NVFP4 pretraining, with every linear layer in NVFP4.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500&text=THINKGMACHES&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -30,8 +30,8 @@
     <li><a href="#controlled"><span>4</span>Controlled ablations</a></li>
     <li><a href="#cost"><span>5</span>Speed</a></li>
     <li><a href="#lessons"><span>6</span>What we learned</a></li>
-    <li><a href="#release"><span>7</span>Use it</a></li>
-    <li><a href="#limits"><span>8</span>Limits and next</a></li>
+    <li><a href="#release"><span>7</span>What we release</a></li>
+    <li><a href="#limits"><span>8</span>Limitations</a></li>
     <li><a href="#appendix"><span>A</span>Appendix</a></li>
     <li><a href="#references"><span></span>References</a></li>
   </ol>
@@ -39,7 +39,7 @@
 
 <!-- ============================================================ HEADER -->
 <header class="hero wide" id="top">
-  <h1>Morse: a more precise backward pass for 4&#8209;bit pretraining</h1>
+  <h1>Morse: A Better Unbiased Backward Pass for NVFP4&nbsp;Pretraining</h1>
   <div class="byline">
     <p class="names"><span>Vincent&nbsp;Counathe<sup>1</sup></span><span>David&nbsp;Hartmann<sup>2</sup></span><span>Chuan&nbsp;Li<sup>2</sup></span><span>Christopher&nbsp;De&nbsp;Sa<sup>1</sup></span></p>
     <div class="orgs">
@@ -47,102 +47,83 @@
       <span class="org"><sup>2</sup><img class="logo" src="assets/logos/lambda.svg" alt="Lambda" height="19"></span>
     </div>
   </div>
-  <p class="links"><a class="pill" href="#references">Paper <span>arXiv, soon</span></a><a class="pill" href="#release">Code <span>GitHub, soon</span></a><a class="pill" href="#top">Lambda blog <span>soon</span></a></p>
+  <p class="links"><a href="#references">Paper<span>arXiv, soon</span></a><a href="#release">Code<span>GitHub, soon</span></a><a href="#top">Lambda blog<span>soon</span></a></p>
 </header>
 
-<div class="wide hero-viz" data-viz="hero3d" aria-label="Animation: Morse encodes one block of an actual gradient"></div>
+<div class="wide hero-viz" data-viz="hero3d" aria-label="Animation: one Morse-4d encoding of a block of an actual gradient, then a separate averaging check"></div>
 
-<div class="wide">
-  <div class="tiles">
-    <div class="tile"><div class="n">45<small>%</small><span class="arrow" aria-hidden="true">→</span>36<small>%</small></div><div class="l">smaller held-out gap to BF16 than NVIDIA mixed NVFP4, before → after the learning-rate decay</div><div class="s">Qwen3.5-0.8B · 100 tokens per parameter</div></div>
-    <div class="tile"><div class="n">100<small>%</small></div><div class="l">of linear-layer GEMMs in NVFP4, forward and backward</div><div class="s">NVIDIA mixed NVFP4: 83%</div></div>
-    <div class="tile"><div class="n">4<small>%</small></div><div class="l">above the lowest error for NVFP4 rounding, with no bias</div><div class="s">Quartet II: 42%</div></div>
-    <div class="tile"><div class="n">0.5<small>%</small></div><div class="l">backward-pass bias at the end of the 100-tpp run</div><div class="s">NVIDIA mixed NVFP4: 10.4%</div></div>
+<div class="wide numbers" aria-label="Headline numbers">
+  <div class="ngroup">
+    <p class="ng-label"><a href="#method">The algorithm</a></p>
+    <div class="stats">
+      <div class="stat"><p class="n">4<small>%</small></p><p class="l">above the lowest error for NVFP4 rounding</p><p class="s">Quartet II: 42%</p></div>
+      <div class="stat"><p class="n">11<small>×</small></p><p class="l">closer to that lowest error than Quartet II</p></div>
+    </div>
+  </div>
+  <div class="ngroup">
+    <p class="ng-label"><a href="#long-bias">The training recipe</a></p>
+    <div class="stats">
+      <div class="stat"><p class="n">100<small>%</small></p><p class="l">of linear-layer GEMMs in NVFP4</p><p class="s">NVIDIA mixed NVFP4: 83%</p></div>
+      <div class="stat"><p class="n">0.5<small>%</small></p><p class="l">bias of the backward pass at the end of training</p><p class="s">NVIDIA mixed NVFP4: 10.4%</p></div>
+    </div>
+  </div>
+  <div class="ngroup">
+    <p class="ng-label"><a href="#long">Long runs</a></p>
+    <div class="stats">
+      <div class="stat"><p class="n">45<small>%</small></p><p class="l">smaller gap to BF16 than NVIDIA mixed NVFP4, before the learning-rate decay</p></div>
+      <div class="stat"><p class="n">36<small>%</small></p><p class="l">smaller gap, after the decay</p></div>
+    </div>
+    <p class="ng-note">Qwen3.5-0.8B, 100 tokens per parameter</p>
   </div>
 </div>
-
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">Gap to BF16 at the end of each run, before and after the learning-rate decay</p></div>
-  <div class="legend" id="hero-legend"></div>
-  <div class="panels">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>before LR decay</p><div class="chart" id="hero-before"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>after LR decay</p><div class="chart" id="hero-after"></div></div>
-  </div>
-  <figcaption><span class="take">Morse-4d's gap to BF16 is 38–45% smaller before the learning-rate decay and 36–38% smaller after it.</span>
-    <span class="setup">Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a> · held-out cross-entropy minus BF16, 1,024 held-out sequences, BF16 forward pass · before decay: the 100-tpp run's checkpoint where each shorter run branches off · NVIDIA mixed NVFP4 keeps 4 of 24 layers in BF16</span></figcaption>
-</figure>
 
 <!-- ============================================================ INTRODUCTION -->
-<section id="intro" class="intro">
-<div class="notes" data-label="Text">
-  <ul>
-    <li><b>Fewer bits, faster training:</b> 16 bits (BF16, Google Brain, 2017) <a class="cite" href="#ref-bf16"></a>, 8 bits (FP8, 2022) <a class="cite" href="#ref-fp8"></a>, 4 bits (NVFP4, NVIDIA Blackwell, 2025) <a class="cite" href="#ref-nvfp4"></a></li>
-    <li>NVFP4 matrix multiplications run up to 6× faster than BF16 on GB300 <a class="cite" href="#ref-tm4bit"></a></li>
-    <li><b>The trade-off:</b> the forward pass computes a coarser function; the backward pass gets noisier gradients</li>
-    <li>At best, training is less precise; at worst, it is unstable</li>
-  </ul>
-</div>
+<section id="intro" class="intro prose">
+  <p>Can you pretrain an LLM with every linear layer in 4 bits, forward and backward? Training went from 16 bits (BF16, from Google Brain, on TPU v2 in 2017) <a class="cite" href="#ref-bf16"></a> to 8 bits (FP8, 2022) <a class="cite" href="#ref-fp8"></a> to 4 bits (NVFP4, NVIDIA Blackwell, 2025) <a class="cite" href="#ref-nvfp4"></a>. In NVFP4, 16 values share one 8-bit scale, and matrix multiplies run up to 6× faster than in BF16 on a GB300, at dense peak <a class="cite" href="#ref-bwultra"></a>.</p>
 </section>
 
 <figure class="wide">
-  <div class="fig-head"><p class="fig-title">Four number formats for training</p></div>
+  <div class="fig-head"><p class="fig-title">Evolution of number formats</p></div>
   <div class="viz" data-viz="formats"></div>
-  <figcaption><span class="take">NVFP4 stores 4.5 bits per value and runs 6× faster than BF16.</span>
-    <span class="setup">Bits per value include the shared scales · peak dense matrix throughput on GB300, as reported by Thinking Machines <a class="cite" href="#ref-tm4bit"></a></span></figcaption>
+  <figcaption><span class="setup">Bits per value include the shared scales. Peak dense matrix throughput per GB300 GPU, from NVIDIA’s Blackwell Ultra datasheet <a class="cite" href="#ref-bwultra"></a>.</span></figcaption>
 </figure>
 
-<div class="notes" data-label="Text">
-  <ul>
-    <li><b>Making NVFP4 train today:</b> stochastic rounding <a class="cite" href="#ref-gupta2015"></a> <a class="cite" href="#ref-tseng2025"></a>, random Hadamard transforms <a class="cite" href="#ref-tseng2025"></a>, 2D weight scales and ~15% of layers kept in BF16 <a class="cite" href="#ref-nvidia2025"></a></li>
-    <li>Each fix costs speed or simplicity; with this much compute at stake, labs adopt 4&#8209;bit training slowly</li>
-  </ul>
+<div class="prose">
+  <p>The catch: the forward pass computes a coarser function, and the backward pass gets noisier, sometimes biased gradients. At best, training is less precise; at worst, it is unstable. We focus on the backward pass, and ask a simple question: how close can an unbiased 4-bit gradient get to the lowest error any NVFP4 rounding can reach?</p>
+  <p>Today’s fixes come piece by piece: stochastic rounding <a class="cite" href="#ref-gupta2015"></a>, random Hadamard transforms <a class="cite" href="#ref-tseng2025"></a>, 2D weight scales with about 16% of linear layers kept in BF16 <a class="cite" href="#ref-nvidia2025"></a>, and unbiased estimators like Quartet II’s <a class="cite" href="#ref-quartet2"></a>. Each costs speed or simplicity, the unbiased ones stay far from that lowest error, and with this much compute at stake, labs move slowly.</p>
 </div>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">How low-precision training got to 4 bits</p></div>
   <div class="viz" data-viz="timeline"></div>
+  <figcaption><span class="setup">Entries are in date order; the spacing is not to scale.</span></figcaption>
 </figure>
 
-<div class="wide contrib" aria-label="What we do">
-  <div class="c">
-    <p class="c-no">1</p><p class="c-head">A new algorithm</p>
-    <ul>
-      <li><b>Morse:</b> an unbiased NVFP4 backward pass</li>
-      <li>Within 4% of the lowest error for NVFP4 rounding</li>
-      <li>Every linear-layer GEMM in NVFP4; no layers in BF16</li>
-      <li>Drop-in for Transformer Engine <a class="cite" href="#ref-te"></a>; no new hyperparameters</li>
-    </ul>
-  </div>
-  <div class="c">
-    <p class="c-no">2</p><p class="c-head">Tested at every level</p>
-    <ul class="checks">
-      <li>3 model families: Qwen3.5, Llama&#8209;3.2, Gemma&#8209;3</li>
-      <li>Backward-only ablations, forward fixed in BF16</li>
-      <li>Forward-only ablations, backward fixed to Morse&#8209;4d</li>
-      <li>Full recipe vs NVIDIA NVFP4 and Quartet II</li>
-      <li>Long runs at 25, 50 and 100 tokens per parameter, before and after the LR decay</li>
-      <li>Error and bias on synthetic inputs and 24 actual gradient GEMMs</li>
-      <li>Speed on Llama-3.1-405B-size layers</li>
-    </ul>
-  </div>
-  <div class="c">
-    <p class="c-no">3</p><p class="c-head">Released</p>
-    <ul>
-      <li>Code and CUDA kernels</li>
-      <li>Transformer Engine integration</li>
-      <li>Configs for every run in this post</li>
-    </ul>
-  </div>
+<div class="prose">
+  <p>Morse closes most of that distance. On Qwen3.5-0.8B trained for 100 tokens per parameter, its gap to BF16 is 45% smaller than NVIDIA mixed NVFP4’s before the learning-rate decay, and 36% smaller after it. At the end of the run, its backward pass is biased by 0.5% of the gradient, against 10.4% for NVIDIA mixed NVFP4. In short:</p>
 </div>
+
+<ol class="contrib">
+  <li><p><b>We introduce Morse</b> (Mean-corrected, Orthogonally Rotated, Scale-dithered Encoding), a better unbiased NVFP4 backward pass. The idea is short: rotate each block of gradient values with a random rotation and stretch it by a random power of two; round every 16-value group with the best of four scales; then divide by one known constant, so that the average of many encodings is exactly the gradient.</p>
+    <p>Its error is only 4% above the lowest any NVFP4 rounding can reach, against 42% for Quartet II and 186% for stochastic rounding: about 11× closer than Quartet II. With Morse, training stays stable with every linear layer in NVFP4, forward and backward, and no layer left in BF16. It is also easy to adopt: it only replaces the gradient encoder, keeps Transformer Engine’s stock NVFP4 matrix multiplies <a class="cite" href="#ref-te"></a>, and adds no hyperparameters.</p></li>
+  <li><p><b>We test it during pretraining</b>, in the following ways:</p>
+    <ul>
+      <li>three model families: Qwen3.5-0.8B, Llama&#8209;3.2&#8209;1B and Gemma&#8209;3&#8209;1B;</li>
+      <li>backward-only ablations, with the forward pass fixed in BF16;</li>
+      <li>forward-only ablations, with the backward pass fixed to Morse (the forward pass uses Morse’s deterministic version);</li>
+      <li>the full recipe against NVIDIA’s NVFP4 recipe, full and mixed, and Quartet II;</li>
+      <li>long runs at 25, 50 and 100 tokens per parameter (up to 75B tokens), before and after the learning-rate decay;</li>
+      <li>error and bias on synthetic inputs and on 24 actual gradient matrix multiplies;</li>
+      <li>speed on Llama-3.1-405B-size layers on B200.</li>
+    </ul></li>
+  <li><p><b>We release</b> the code and CUDA kernels, a Transformer Engine integration, and the configs for every run in this post, so you can reproduce them on Lambda.</p></li>
+</ol>
 
 <!-- ============================================================ 1 INDUSTRY -->
 <section id="landscape">
   <div class="sec-head"><span class="sec-no">1</span><h2>The status of native 4&#8209;bit training in industry</h2></div>
-<div class="notes" data-label="Text">
-  <ul>
-    <li>Frontier models are served in 4 bits by default</li>
-    <li>What each release discloses about training in 4 bits:</li>
-  </ul>
+<div class="prose">
+  <p>Frontier models are already served in 4 bits by default. Pretraining in 4 bits is rarer, and where it happens, it is partial. Thinking Machines’ Inkling 2 Small, for example, runs NVFP4 only in the forward pass of its expert layers, with an MXFP8 backward pass and the last 16.6% of layers in MXFP8 <a class="cite" href="#ref-tm4bit"></a>. The table lists what each release discloses about which parts of training run in 4 bits.</p>
 </div>
 </section>
 
@@ -157,7 +138,11 @@
       <tbody>
         <tr>
           <td><img class="lab-logo" src="assets/logos/nvidia.svg" alt="NVIDIA" title="NVIDIA" height="19"><span class="sub">NVFP4 recipe <a class="cite" href="#ref-nvidia2025"></a></span></td>
-          <td class="date">Sep 2025</td><td>12B hybrid, 10T tokens</td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td><td class="c"><span class="yn n" title="~15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: ~15% of layers in BF16</span></span></td><td class="c"><span class="yn y" title="NVFP4 with stochastic rounding"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 with stochastic rounding</span></span></td><td class="c"><span class="yn n" title="~15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: ~15% of layers in BF16</span></span></td>
+          <td class="date">Sep 2025</td><td>12B hybrid, 10T tokens</td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td><td class="c"><span class="yn n" title="~16% of linear layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: ~16% of linear layers in BF16</span></span></td><td class="c"><span class="yn y" title="NVFP4 with stochastic rounding"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 with stochastic rounding</span></span></td><td class="c"><span class="yn n" title="~16% of linear layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: ~16% of linear layers in BF16</span></span></td>
+        </tr>
+        <tr>
+          <td><img class="lab-logo" src="assets/logos/nvidia.svg" alt="NVIDIA" title="NVIDIA" height="19"><span class="sub">Nemotron 3 Super and Ultra <a class="cite" href="#ref-nemotron3super"></a> <a class="cite" href="#ref-nemotron3ultra"></a></span></td>
+          <td class="date">Mar 2026</td><td>120B and 550B MoE, 20–25T tokens</td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4 in most linear layers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in most linear layers</span></span></td><td class="c"><span class="yn n" title="attention projections and the last 15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention projections and the last 15% of layers in BF16</span></span></td><td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td><td class="c"><span class="yn n" title="attention projections and the last 15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention projections and the last 15% of layers in BF16</span></span></td>
         </tr>
         <tr>
           <td><img class="lab-logo" src="assets/logos/deepseek.svg" alt="DeepSeek" title="DeepSeek" height="17"><span class="sub">DeepSeek-V4 <a class="cite" href="#ref-deepseekv4"></a></span></td>
@@ -172,55 +157,57 @@
           <td class="date">Oct 2026</td><td>501B MoE</td><td class="c"><span class="yn n" title="pretrained in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: pretrained in BF16</span></span></td><td class="c"><span class="yn n" title="BF16; NVFP4 only to serve"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: BF16; NVFP4 only to serve</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td><td class="c"><span class="yn n" title="BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: BF16</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
         </tr>
         <tr>
-          <td><span class="lab-logo tm" role="img" aria-label="Thinking Machines" title="Thinking Machines">THINKING MACHINES</span><span class="sub">Inkling 2 Small <a class="cite" href="#ref-tm4bit"></a></span></td>
+          <td><span class="lab-logo tm" role="img" aria-label="Thinking Machines" title="Thinking Machines">THINKING MACHINES</span><span class="sub">Inkling 2 Small <a class="cite" href="#ref-inkling2"></a> <a class="cite" href="#ref-tm4bit"></a></span></td>
           <td class="date">Nov 2026</td><td>594B MoE, 17B active</td><td class="c"><span class="yn y" title="pretraining and RL"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining and RL</span></span></td><td class="c"><span class="yn y" title="NVFP4 in the expert layers only"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in the expert layers only</span></span></td><td class="c"><span class="yn n" title="only the expert layers; the last 16.6% of layers in MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: only the expert layers; the last 16.6% of layers in MXFP8</span></span></td><td class="c"><span class="yn n" title="MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: MXFP8</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
-        </tr>
-        <tr class="us">
-          <td><span class="lab">Morse</span><span class="sub">this work</span></td>
-          <td class="date">Nov 2026</td><td></td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4, unbiased"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4, unbiased</span></span></td><td class="c"><span class="yn y" title="every layer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: every layer</span></span></td><td class="c"><span class="yn y" title="NVFP4, unbiased"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4, unbiased</span></span></td><td class="c"><span class="yn y" title="every layer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: every layer</span></span></td>
         </tr>
       </tbody>
     </table>
   </div>
-  <figcaption><span class="take">Morse is the only recipe with every linear-layer GEMM in NVFP4, forward and backward.</span>
-    <span class="setup">From each primary source, ordered by release date · releases that do not state their training precision are left out · hover a mark for details · logos belong to their owners</span></figcaption>
+  <figcaption><span class="setup">From each primary source, ordered by release date. Releases that do not state their training precision are left out. Hover a mark for details. Logos belong to their owners.</span></figcaption>
 </figure>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Which GEMMs run in 4 bits, recipe by recipe</p></div>
   <div class="viz" data-viz="coverage"></div>
-  <figcaption><span class="take">Every other recipe keeps part of the forward or backward pass out of NVFP4.</span>
-    <span class="setup">An illustrative 24-layer transformer; one cell per GEMM; recipes as disclosed in the table above</span></figcaption>
+  <figcaption><span class="setup">An illustrative 24-layer transformer, one cell per GEMM, all weighted equally. Each recipe as its source discloses it.</span></figcaption>
 </figure>
 
 <!-- ============================================================ 2 ALGORITHM -->
 <section id="method">
   <div class="sec-head"><span class="sec-no">2</span><h2>The algorithm: Morse</h2>
-    <p class="sec-kicker">Mean-corrected, Orthogonally Rotated, Scale-shifted Encoding</p></div>
+    <p class="sec-kicker">Mean-corrected, Orthogonally Rotated, Scale-dithered Encoding</p></div>
 </section>
 
+<dl class="terms">
+  <dt>Mean-corrected</dt><dd>one known constant fixes the average, so the average of many encodings equals the input</dd>
+  <dt>Orthogonally rotated</dt><dd>a random rotation makes that average point along the input and spreads outliers; it cancels inside the matrix multiply</dd>
+  <dt>Scale-dithered</dt><dd>a random power-of-two stretch makes the average shrink the same at every input size</dd>
+  <dt>Encoding</dt><dd>standard NVFP4 codes, each 16-value group with the best of four microscales</dd>
+</dl>
+
 <h3 class="sub" id="method-how"><span class="sub-no">2.1</span>How Morse works</h3>
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li><b>NVFP4:</b> 16 values share one E4M3 microscale; FP4 values <span class="num">0, 0.5, 1, 1.5, 2, 3, 4, 6</span> <a class="cite" href="#ref-nvidia2025"></a> <a class="cite" href="#ref-mx"></a></li>
-    <li>Rounding to the nearest value is biased; stochastic rounding is unbiased but noisy <a class="cite" href="#ref-gupta2015"></a> <a class="cite" href="#ref-tseng2025"></a>; Quartet II moves the randomness into the microscale <a class="cite" href="#ref-quartet2"></a> <a class="cite" href="#ref-eden"></a></li>
-    <li><b>Morse:</b> rotate · random power-of-two stretch · round with the best of 4 microscales · divide by one constant</li>
-    <li>Morse-2d tries 2 microscales (as in Four Over Six <a class="cite" href="#ref-fouroversix"></a>); Morse-4d tries 4 · the forward pass uses the same rounding, without randomness</li>
+    <li><b>Stochastic rounding</b>, as in NVIDIA’s recipe <a class="cite" href="#ref-nvidia2025"></a>: each 16-value group gets one microscale (amax/6, rounded to the nearest E4M3 value), and each value rounds up or down at random so that it is right on average <a class="cite" href="#ref-gupta2015"></a>. Two problems. Its error is high: the random up-or-down costs about twice the error of rounding to nearest, and one microscale is already 37% above the best, so it lands 186% above the lowest error. And it is biased: the rounded microscale can fall below amax/6, so the largest values clip, which shrinks the gradient.</li>
+    <li><b>Quartet II</b> <a class="cite" href="#ref-quartet2"></a> rotates every 128 values with a random-sign Hadamard transform, rounds each group to nearest, then corrects each group’s microscale so the group is right on average, rounding that corrected microscale at random <a class="cite" href="#ref-eden"></a>. Better, but still 42% above the lowest error, mostly because each group gets one microscale. And a Hadamard transform is a small, fixed set of rotations, so bias survives on structured inputs (1.6% on a sparse block).</li>
+    <li><b>Morse</b> keeps the rotation but makes it fully random, and replaces every per-group correction with one known constant for the whole tensor. One constant works because the random rotation makes the average output point along the input, and a random power-of-two stretch makes its shrink the same at every input size. With no randomness left in the microscale, each group simply tries four microscales and keeps the best.</li>
+    <li><b>The result is close to optimal:</b> Morse-4d is 4% above the lowest error any NVFP4 rounding can reach, and only 3% above the best any unbiased encoder can do. A perfect unbiased encoder would improve the final loss of Qwen3.5-0.8B by just 0.0003 (section 2.3).</li>
+    <li>Morse-2d tries 2 microscales, as in Four Over Six <a class="cite" href="#ref-fouroversix"></a>; Morse-4d tries 4. The forward pass uses the same rounding, without any randomness.</li>
   </ul>
 </div>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">One actual gradient group, four ways to round it</p></div>
+  <div class="viz" data-viz="compare"></div>
+  <figcaption><span class="take">Morse-4d has a fifth less error than rounding to nearest, and no bias.</span>
+    <span class="setup">16 values of an actual output gradient (rings) and what each encoder returns (dots), in the original basis; below, each value’s error magnified five times, with its expected size shaded. The number under each name is the expected squared error over the whole 128-value block, relative to round to nearest. New draw re-samples the random encoders.</span></figcaption>
+</figure>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">An actual gradient group, rounded to NVFP4</p></div>
   <div class="viz" data-viz="snap"></div>
   <figcaption><span class="take">Each candidate microscale stretches the FP4 grid; Morse keeps the one with the least error.</span>
-    <span class="setup">16 values of the output gradient of layer 11's attention projection, Qwen3.5-0.8B at update 6,000 · the rounding step alone, before the rotation · values divided by the RMS of their 64-value block</span></figcaption>
-</figure>
-
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">One gradient block through Morse-4d, step by step</p></div>
-  <div class="viz" data-viz="encoder"></div>
-  <figcaption><span class="take">Rotate, stretch, round with the best of 4 microscales, rotate back.</span>
-    <span class="setup">The same actual 64-value block · one Haar rotation and stretch per draw · New draw re-samples both</span></figcaption>
+    <span class="setup">16 values of an actual output gradient. The rounding step alone, before the rotation.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="method-layer"><span class="sub-no">2.2</span>Where Morse sits in a linear layer</h3>
@@ -292,10 +279,10 @@
   </svg>
   </div></div>
   <figcaption><span class="take">Three fused encode kernels in the backward pass; one rotation cancels inside each GEMM.</span>
-    <span class="setup">The backward kernel reads dY once and encodes both orientations; saved Ŵ and X̂ are re-encoded</span></figcaption>
+    <span class="setup">The backward kernel reads dY once and encodes both orientations; saved Ŵ and X̂ are re-encoded.</span></figcaption>
 </figure>
 
-<pre class="algo" aria-label="Algorithm: Morse in the backward pass of a linear layer"><span class="h">Algorithm 1 · Morse in the backward pass of a linear layer</span>
+<pre class="algo" aria-label="Algorithm: Morse in the backward pass of a linear layer"><span class="h">Algorithm 1. Morse in the backward pass of a linear layer</span>
 
 <span class="k">function</span> Morse(Z):
   Z ← Z · R                          <span class="c"># rotate: spread outliers</span>
@@ -316,18 +303,18 @@
     <p class="metrics-title">What we measure</p>
     <dl>
       <dt>Error per value</dt><dd><span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²], &nbsp;<span class="math">x</span> ~ <span class="math">N</span>(0, 1); <span class="math">Q</span> rounds <span class="math">x</span> to NVFP4 and back</dd>
-      <dt>Lowest error for NVFP4 rounding</dt><dd>nearest FP4 value with the best microscale; biased, so no unbiased encoder reaches it</dd>
+      <dt>Lowest error for NVFP4 rounding</dt><dd>nearest FP4 value with the best microscale; biased, so no unbiased encoder reaches it (the best unbiased one is 0.7% above)</dd>
       <dt>Error on actual gradients</dt><dd>‖<span class="math">Q</span>(<span class="math">A</span>)·<span class="math">Q</span>(<span class="math">B</span>) − <span class="math">AB</span>‖² for each backward GEMM, relative to Morse-4d</dd>
-      <dt>Bias</dt><dd>‖<span class="math">E</span>[<span class="math">Q</span>(<span class="math">X</span>)] − <span class="math">X</span>‖ / ‖<span class="math">X</span>‖, the expectation taken by averaging many encodings; 0 means below the noise</dd>
+      <dt>Bias</dt><dd>‖<span class="math">E</span>[<span class="math">Q</span>(<span class="math">X</span>)] − <span class="math">X</span>‖ / ‖<span class="math">X</span>‖, the expectation taken by averaging many encodings; values in gray are below the noise left after averaging</dd>
       <dt>Gap to BF16</dt><dd>loss of a recipe minus loss of BF16, on the same batches</dd>
     </dl>
   </div>
-  <div class="notes" data-label="Text">
+  <div class="notes">
     <ul>
-      <li>Two numbers per encoder: error of one encoding; bias left after averaging</li>
-      <li>Morse-4d <span class="num">+4%</span> above the lowest error; Quartet II <span class="num">+42%</span>; stochastic rounding <span class="num">+186%</span></li>
-      <li>Actual gradients: Morse-4d lowest on all 24 GEMMs; Quartet II 1.4×, SR 1.3–2.2×</li>
-      <li>SR as used is biased: microscale rounded to nearest (clips); activations rounded to nearest in the weight gradient</li>
+      <li>Two numbers per encoder: the error of one encoding, and the bias left after averaging many.</li>
+      <li>Gaussian values: Morse-4d is <span class="num">4%</span> above the lowest error, Quartet II <span class="num">42%</span>, stochastic rounding <span class="num">186%</span>.</li>
+      <li>Actual gradients: Morse-4d has the lowest error on all 24 backward matrix multiplies (6 layers, data and weight gradient, two checkpoints); Quartet II has 1.4× its error, stochastic rounding 1.3–2.2×.</li>
+      <li>Stochastic rounding as used in practice is biased: its microscale is rounded to nearest, so large values clip, and the weight gradient re-encodes activations with round-to-nearest.</li>
     </ul>
   </div>
 
@@ -338,21 +325,14 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>24 actual gradient GEMMs, relative to Morse-4d</p><div class="chart" id="real"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d is within 4% of the lowest error for NVFP4 rounding, and lowest on every actual gradient.</span>
-    <span class="setup">(a) <span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²] ×10³ on N(0, 1) · stochastic rounding: Transformer Engine's, as in NVIDIA's recipe · (b) one dot per GEMM, Qwen3.5-0.8B at updates 1,000 and 6,000</span></figcaption>
-</figure>
-
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">Average N encodings of the same gradient</p></div>
-  <div class="chart" id="average"></div>
-  <figcaption><span class="take">An unbiased encoder's error falls as 1/N; SR's stops falling.</span>
-    <span class="setup">‖(1/N)·Σ Q<sub>i</sub>(A)Q<sub>i</sub>(B) − AB‖², relative to one Morse-4d encoding · median over 24 actual gradient GEMMs</span></figcaption>
+    <span class="setup">(a) <span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²] ×10³ on N(0, 1). Stochastic rounding: Transformer Engine's, as in NVIDIA's recipe. (b) one dot per GEMM, Qwen3.5-0.8B at updates 1,000 and 6,000.</span></figcaption>
 </figure>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Average many encodings, live</p></div>
   <div class="viz" data-viz="averaging"></div>
   <figcaption><span class="take">Morse-4d's average converges to the input; stochastic rounding's stops at its bias.</span>
-    <span class="setup">Error of the mean of N independent encodings of the same input, relative to the input's norm</span></figcaption>
+    <span class="setup">Error of the mean of N independent encodings of the same input, relative to the input's norm.</span></figcaption>
 </figure>
 
 <div class="table-wrap">
@@ -360,36 +340,36 @@
     <caption>Bias on five input shapes (%)</caption>
     <thead><tr><th>Input</th><th>What it is</th><th>Why it matters</th><th class="n">Morse-4d</th><th class="n">Quartet II</th><th class="n">SR</th></tr></thead>
     <tbody>
-      <tr><td>Gaussian</td><td>128 normal values</td><td>Typical case</td><td class="n"><b>0</b></td><td class="n">0</td><td class="n">0.45</td></tr>
-      <tr><td>Heavy-tailed</td><td>Student-t, 3 d.o.f.</td><td>Gradients are heavy-tailed</td><td class="n"><b>0</b></td><td class="n">0</td><td class="n">1.04</td></tr>
-      <tr><td>One spike</td><td>One value at 40σ</td><td>Outlier features</td><td class="n"><b>0</b></td><td class="n">0.25</td><td class="n">0.24</td></tr>
-      <tr><td>4 nonzeros</td><td>124 zeros, 4 values</td><td>Sparse gradients, MoE</td><td class="n"><b>0</b></td><td class="n">1.61</td><td class="n">0.40</td></tr>
-      <tr><td>One-hot</td><td>One nonzero value</td><td>Most extreme sparse case</td><td class="n"><b>0</b></td><td class="n">0.13</td><td class="n">0</td></tr>
+      <tr><td>Gaussian</td><td>128 normal values</td><td>Typical case</td><td class="n noise">0.011</td><td class="n noise">0.033</td><td class="n">0.45</td></tr>
+      <tr><td>Heavy-tailed</td><td>Student-t, 3 d.o.f.</td><td>Gradients are heavy-tailed</td><td class="n noise">0.008</td><td class="n noise">0.069</td><td class="n">1.04</td></tr>
+      <tr><td>One spike</td><td>One value at 40σ</td><td>Outlier features</td><td class="n noise">0.016</td><td class="n">0.25</td><td class="n">0.24</td></tr>
+      <tr><td>4 nonzeros</td><td>124 zeros, 4 values</td><td>Sparse gradients</td><td class="n noise">0.014</td><td class="n">1.61</td><td class="n">0.40</td></tr>
+      <tr><td>One-hot</td><td>One nonzero value</td><td>Most extreme sparse case</td><td class="n noise">0.014</td><td class="n">0.13</td><td class="n">0.00</td></tr>
     </tbody>
   </table>
-  <p class="table-note">One block of 128 values per input · 0 = below the noise · Quartet II: its MS-EDEN gradient encoder <a class="cite" href="#ref-quartet2"></a></p>
+  <p class="table-note">One block of 128 values per input; bias of the average of 65,536 encodings (Quartet II: 16,384). Gray: below the noise left after averaging, about 0.03% (Quartet II: 0.07%). SR encodes the one-hot block exactly. Quartet II: its MS-EDEN gradient encoder <a class="cite" href="#ref-quartet2"></a>.</p>
 </div>
 
 <div class="table-wrap">
   <table>
     <caption>Remove one component at a time</caption>
-    <thead><tr><th></th><th class="n">Error, median</th><th class="n">Error, worst</th><th class="n">Bias, five inputs (%)</th><th class="n">Bias, rescaled inputs (%)</th></tr></thead>
+    <thead><tr><th></th><th class="n">Error, median</th><th class="n">Error, worst</th><th class="n">Bias, worst input (%)</th><th class="n">Shrink change across sizes (%)</th></tr></thead>
     <tbody>
-      <tr class="ours"><td>Morse-4d</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0.002</td></tr>
-      <tr><td>No rotation</td><td class="n">75</td><td class="n">90</td><td class="n">8.3</td><td class="n">0.002</td></tr>
-      <tr><td>Hadamard rotation</td><td class="n">1.03</td><td class="n">2.67</td><td class="n">2.2</td><td class="n">0.002</td></tr>
-      <tr><td>One microscale</td><td class="n">1.33</td><td class="n">1.35</td><td class="n">0</td><td class="n">0.003</td></tr>
-      <tr><td>No stretch</td><td class="n">1.00</td><td class="n">1.02</td><td class="n">0.06</td><td class="n">0.083</td></tr>
+      <tr class="ours"><td>Morse-4d</td><td class="n">1.000</td><td class="n">1.000</td><td class="n noise">0.016</td><td class="n noise">0.002</td></tr>
+      <tr><td>No rotation</td><td class="n">75</td><td class="n">90</td><td class="n">8.3</td><td class="n">0.002*</td></tr>
+      <tr><td>Hadamard rotation</td><td class="n">1.03</td><td class="n">2.67</td><td class="n">2.2</td><td class="n">0.002*</td></tr>
+      <tr><td>One microscale</td><td class="n">1.33</td><td class="n">1.35</td><td class="n noise">0.015</td><td class="n">0.003</td></tr>
+      <tr><td>No stretch</td><td class="n">1.004</td><td class="n">1.017</td><td class="n">0.06</td><td class="n">0.083</td></tr>
     </tbody>
   </table>
-  <p class="table-note">Errors relative to Morse-4d on actual gradients, 128 encodings</p>
+  <p class="table-note">Error of the average of 128 encodings on actual gradients, relative to Morse-4d. Bias: worst of the five inputs above. Shrink change: how much the average shrink varies across input sizes. Gray: below the noise. *Same as Morse-4d by construction: Gaussian blocks look the same under any rotation.</p>
 </div>
 
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Morse-4d: 0% bias on all five shapes, incl. outliers and MoE-like sparsity</li>
-    <li>Every component matters: no rotation, 75× the error; a Hadamard rotation leaves 2.2% bias</li>
-    <li>Headroom: the best possible unbiased encoder would gain only <span class="num">0.0003</span> (Qwen) / <span class="num">0.0001</span> (Llama)</li>
+    <li>Morse-4d has no bias we can measure on any of the five shapes, including outliers and sparse blocks.</li>
+    <li>Every component has a job: without the rotation, the average is 75× worse; a Hadamard rotation leaves 2.2% bias on sparse blocks; one microscale costs 33% more error; without the stretch, a small bias (0.06%) comes back.</li>
+    <li>Headroom: the best possible unbiased encoder would lower the final loss by only <span class="num">0.0003</span> on Qwen3.5 and <span class="num">0.0001</span> on Llama-3.2.</li>
   </ul>
 </div>
 
@@ -400,7 +380,7 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="headroom-llama"></div></div>
   </div>
   <figcaption><span class="take">Almost nothing: Morse-4d is within 0.0003 of the extrapolated best unbiased encoder.</span>
-    <span class="setup">Backward-only gap to BF16 (final held-out loss) against error per value on Gaussian data · line through Morse-2d and Morse-4d, extended to the lowest error an unbiased encoder can reach</span></figcaption>
+    <span class="setup">Backward-only gap to BF16 (final held-out loss) against error per value on Gaussian data. Line through Morse-2d and Morse-4d, extended to the lowest error an unbiased encoder can reach.</span></figcaption>
 </figure>
 
 <!-- ============================================================ 3 LONG RUNS -->
@@ -409,12 +389,16 @@
 </section>
 
 <h3 class="sub" id="long-setting"><span class="sub-no">3.1</span>Setting</h3>
-<div class="notes" data-label="Text">
+<div class="callout">
+  <p class="callout-title">Two losses, two questions</p>
+  <p><b>Training loss</b> is measured on each update’s batch with the recipe’s own forward pass, so for an NVFP4 recipe it also includes the error of its 4-bit forward pass. <b>Held-out loss</b> is measured on 1,024 unseen sequences with a BF16 forward pass for every recipe, so it compares only the weights each recipe learned. That is why training gaps are larger (Morse-4d at 20 tokens per parameter: 0.036 in training, 0.022 held out), and why held-out loss is the fairer comparison between recipes that keep different numbers of layers in BF16.</p>
+</div>
+<div class="notes">
   <ul>
-    <li><b>Setup:</b> Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>, Muon, DCLM <a class="cite" href="#ref-dclm"></a>; 25, 50 and 100 tokens per parameter (up to 75B tokens)</li>
-    <li>Same data and batch order for every arm, so every gap is paired</li>
-    <li>25- and 50-tpp runs branch off the 100-tpp run and decay their learning rate early</li>
-    <li>NVIDIA mixed keeps 4 of 24 layers in BF16 (83% of GEMMs in NVFP4); Morse-4d keeps none (100%)</li>
+    <li>Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a> trained with Muon <a class="cite" href="#ref-jordan2024muon"></a> on DCLM <a class="cite" href="#ref-dclm"></a>, for 25, 50 and 100 tokens per parameter (up to 75B tokens).</li>
+    <li>Every run sees the same data in the same order, so every gap is paired.</li>
+    <li>The 25- and 50-token runs branch off the 100-token run and decay their learning rate early.</li>
+    <li>NVIDIA mixed keeps 4 of 24 layers in BF16 (83% of GEMMs in NVFP4); Morse-4d keeps none (100%).</li>
   </ul>
 </div>
 
@@ -434,10 +418,21 @@
     <div class="panel"><p class="panel-tag"><b>(c)</b>100 tokens per parameter</p><div class="chart" id="lr-100"></div></div>
   </div>
   <figcaption><span class="take">With every layer in NVFP4, Morse-4d beats NVIDIA mixed NVFP4 at every training length.</span>
-    <span class="setup" id="lr-setup">Training loss minus that of a BF16 run of the same length · 5-update means, rolling mean over 20 updates · arrows: mean gap over the last 250 updates · shaded: learning-rate decay</span></figcaption>
+    <span class="setup" id="lr-setup">Training loss minus that of a BF16 run of the same length. 5-update means, rolling mean over 20 updates. Arrows: mean gap over the last 250 updates. Shaded: learning-rate decay.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-tables"><span class="sub-no">3.3</span>Final results</h3>
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Gap to BF16 at the end of each run, before and after the learning-rate decay</p></div>
+  <div class="legend" id="hero-legend"></div>
+  <div class="panels">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>before LR decay</p><div class="chart" id="hero-before"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>after LR decay</p><div class="chart" id="hero-after"></div></div>
+  </div>
+  <figcaption><span class="take">Morse-4d's gap to BF16 is 38–45% smaller before the learning-rate decay and 36–38% smaller after it.</span>
+    <span class="setup">Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>. Held-out cross-entropy minus BF16, 1,024 held-out sequences, BF16 forward pass. Before decay: the 100-tpp run's checkpoint where each shorter run branches off. NVIDIA mixed NVFP4 keeps 4 of 24 layers in BF16.</span></figcaption>
+</figure>
+
 <div class="wide table-wrap">
   <table class="data" id="table-long">
     <caption>Final results of the long runs, before and after the learning-rate decay</caption>
@@ -447,7 +442,7 @@
     </thead>
     <tbody></tbody>
   </table>
-  <p class="table-note">vs. base: against NVIDIA mixed NVFP4 · to match BF16: extra training tokens to reach the BF16 run's held-out loss at the same point, from a power law through each recipe's three points, and the linear-layer speedup over BF16 that remains at a hidden size of 16,384 and an MLP size of 53,248 · †keeps its last 4 of 24 layers in BF16 · ‡extrapolated beyond the measured points</p>
+  <p class="table-note">vs. base: against NVIDIA mixed NVFP4. To match BF16: extra training tokens to reach the BF16 run's held-out loss at the same point, from a power law through each recipe's three points, and the linear-layer speedup over BF16 that remains at a hidden size of 16,384 and an MLP size of 53,248. †keeps its last 4 of 24 layers in BF16. ‡extrapolated beyond the measured points.</p>
 </div>
 
 <h3 class="sub" id="long-bias"><span class="sub-no">3.4</span>Bias of the backward pass</h3>
@@ -459,14 +454,14 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>per layer, end of training</p><div class="chart" id="health-b"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d's backward pass stays nearly unbiased over the whole run, while NVIDIA mixed NVFP4's bias doubles to 10% of the gradient.</span>
-    <span class="setup">Bias = ‖E[ĝ] − g‖ / ‖g‖ · ĝ: each recipe's gradient on a held-out batch, averaged over 8 random rounding draws and noise-corrected; g: the exact gradient from a BF16 backward pass on the same forward · 17 checkpoints per recipe · NVIDIA mixed runs layers 20–23 in BF16, so their bias is zero</span></figcaption>
+    <span class="setup">Bias = ‖E[ĝ] − g‖ / ‖g‖. ĝ: each recipe's gradient on a held-out batch, averaged over 8 random rounding draws and noise-corrected; g: the exact gradient from a BF16 backward pass on the same forward. 17 checkpoints per recipe. NVIDIA mixed runs layers 20–23 in BF16, so their bias is zero.</span></figcaption>
 </figure>
 
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Why the gap grows: bias adds up over updates; noise averages out</li>
-    <li>NVIDIA mixed: <span class="num">5.1% → 10.4%</span> of the gradient norm; Morse-4d: <span class="num">0.3–0.7%</span></li>
-    <li>Every NVFP4 layer is biased in NVIDIA's recipe; its BF16 layers are exact</li>
+    <li>Why bias matters more than noise: noise averages out over updates, bias adds up.</li>
+    <li>NVIDIA mixed NVFP4’s bias doubles over the run, from <span class="num">5.1%</span> to <span class="num">10.4%</span> of the gradient; Morse-4d’s stays at <span class="num">0.3–0.7%</span>.</li>
+    <li>In NVIDIA’s recipe, every NVFP4 layer is biased; only its BF16 layers are exact.</li>
   </ul>
 </div>
 
@@ -479,7 +474,7 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>size of each spike</p><div class="chart" id="stab-b"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d has no more loss spikes than BF16: both runs have the same 9 spikes, so they come from the data, not from NVFP4.</span>
-    <span class="setup">Spike: an update whose loss is more than 6 robust standard deviations above the median of the previous 200 updates · loss shown as the range per 50 updates · no run skipped an update or had a non-finite loss</span></figcaption>
+    <span class="setup">Spike: an update whose loss is more than 6 robust standard deviations above the median of the previous 200 updates. Loss shown as the range per 50 updates. No run skipped an update or had a non-finite loss.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-zeroshot"><span class="sub-no">3.6</span>Zero-shot accuracy</h3>
@@ -491,12 +486,12 @@
     </thead>
     <tbody></tbody>
   </table>
-  <p class="table-note">ARC <a class="cite" href="#ref-arc"></a>, HellaSwag <a class="cite" href="#ref-hellaswag"></a>, LAMBADA <a class="cite" href="#ref-lambada"></a>, OpenBookQA <a class="cite" href="#ref-obqa"></a>, PIQA <a class="cite" href="#ref-piqa"></a>, SciQ <a class="cite" href="#ref-sciq"></a>, WinoGrande <a class="cite" href="#ref-winogrande"></a> · lm-evaluation-harness <a class="cite" href="#ref-lmeval"></a> · BF16 forward pass · †keeps its last 4 of 24 layers in BF16 · best NVFP4 value in bold</p>
+  <p class="table-note">ARC <a class="cite" href="#ref-arc"></a>, HellaSwag <a class="cite" href="#ref-hellaswag"></a>, LAMBADA <a class="cite" href="#ref-lambada"></a>, OpenBookQA <a class="cite" href="#ref-obqa"></a>, PIQA <a class="cite" href="#ref-piqa"></a>, SciQ <a class="cite" href="#ref-sciq"></a>, WinoGrande <a class="cite" href="#ref-winogrande"></a>. Lm-evaluation-harness <a class="cite" href="#ref-lmeval"></a>. BF16 forward pass. †keeps its last 4 of 24 layers in BF16. Best NVFP4 value in bold.</p>
 </div>
 
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Accuracy drop against BF16: Morse-4d about half of NVIDIA mixed’s at every length (−0.60 vs −1.25 points at 100 tpp)</li>
+    <li>Against BF16, Morse-4d loses about half as much accuracy as NVIDIA mixed NVFP4 at every length (−0.60 vs −1.25 points at 100 tokens per parameter).</li>
   </ul>
 </div>
 
@@ -506,13 +501,13 @@
 </section>
 
 <h3 class="sub" id="controlled-setting"><span class="sub-no">4.1</span>Setting</h3>
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>, Llama-3.2-1B <a class="cite" href="#ref-llama3"></a>, Gemma-3-1B <a class="cite" href="#ref-gemma3"></a>; 20 tokens per parameter; same batches across arms</li>
-    <li><b>Full recipe:</b> forward and backward both differ; baselines NVIDIA full and mixed NVFP4 <a class="cite" href="#ref-nvidia2025"></a>, Quartet II <a class="cite" href="#ref-quartet2"></a></li>
-    <li><b>Forward only:</b> Morse-4d backward in every run; baselines NVIDIA forward, QUASAR <a class="cite" href="#ref-quasar"></a></li>
-    <li><b>Backward only:</b> BF16 forward in every run; baseline Quartet II's MS-EDEN</li>
-    <li>Full recipe: 47–51% smaller held-out gap than NVIDIA full NVFP4; NVIDIA mixed 18–19%; Quartet II 42%</li>
+    <li>Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>, Llama-3.2-1B <a class="cite" href="#ref-llama3"></a> and Gemma-3-1B <a class="cite" href="#ref-gemma3"></a>, 20 tokens per parameter, the same batches in every run.</li>
+    <li><b>Full recipe:</b> forward and backward both change; baselines NVIDIA full and mixed NVFP4 <a class="cite" href="#ref-nvidia2025"></a> and Quartet II <a class="cite" href="#ref-quartet2"></a>.</li>
+    <li><b>Forward only:</b> every run uses the Morse-4d backward pass; baselines NVIDIA’s forward pass and QUASAR <a class="cite" href="#ref-quasar"></a>.</li>
+    <li><b>Backward only:</b> every run uses a BF16 forward pass; baseline Quartet II’s MS-EDEN.</li>
+    <li>Full recipe: Morse-4d’s held-out gap is 47–51% smaller than NVIDIA full NVFP4’s; NVIDIA mixed’s is 18–19% smaller, Quartet II’s 42%.</li>
   </ul>
 </div>
 
@@ -533,7 +528,7 @@
     <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span></p><div class="chart" id="train-gemma"></div></div>
   </div>
   <figcaption><span class="take" id="train-take">Morse-4d keeps training closest to BF16.</span>
-    <span class="setup">Training cross-entropy minus BF16 · 5-update means, rolling mean over 20 updates · arrow: Morse-4d's gap vs the baseline's over the last 250 updates</span></figcaption>
+    <span class="setup">Training cross-entropy minus BF16. 5-update means, rolling mean over 20 updates. Arrow: Morse-4d's gap vs the baseline's over the last 250 updates.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="controlled-tables"><span class="sub-no">4.3</span>Final results</h3>
@@ -546,80 +541,65 @@
     </div>
   </div>
   <table class="data" id="table-final"><thead></thead><tbody></tbody></table>
-  <p class="table-note" id="final-note">Held-out loss at the last update with a BF16 forward pass; training gap averaged over the last 250 updates · NVFP4 GEMMs: share of linear-layer GEMMs (forward and both backward) in NVFP4 · vs. base: change of the gap against the first method of its group · the Morse-4d full-recipe run appears in the last two groups · †keeps its last 4 of 24 (Qwen3.5-0.8B) or 3 of 16 (Llama-3.2-1B) layers in BF16 · best of each group in bold</p>
+  <p class="table-note" id="final-note">Held-out loss at the last update with a BF16 forward pass; training gap averaged over the last 250 updates. NVFP4 GEMMs: share of linear-layer GEMMs (forward and both backward) in NVFP4. vs. base: change of the gap against the first method of its group. The Morse-4d full-recipe run appears in the last two groups. †keeps its last 4 of 24 (Qwen3.5-0.8B) or 3 of 16 (Llama-3.2-1B) layers in BF16. Best of each group in bold.</p>
 </div>
 
 <!-- ============================================================ 5 SPEED -->
 <section id="cost">
   <div class="sec-head"><span class="sec-no">5</span><h2>Speed</h2></div>
-<div class="notes" data-label="Text">
-  <ul>
-    <li>Speed: forward + backward of one decoder block's linear layers, one B200 <a class="cite" href="#ref-llama3"></a></li>
-    <li>Morse-4d: 3.2× BF16 and 1.3× NVIDIA mixed at 405B shapes; about 5% behind NVIDIA full NVFP4, which trains to a worse loss</li>
-    <li>NVIDIA mixed loses speed to its BF16 layers</li>
-    <li>NVFP4 peak: up to 3× FP8 on Blackwell Ultra <a class="cite" href="#ref-nvblog"></a></li>
-  </ul>
-</div>
 </section>
 
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">Linear-layer speedup over BF16</p></div>
-  <div class="legend" id="speed-legend"></div>
-  <div class="chart" id="speed"></div>
-  <figcaption><span class="take">Morse-4d runs 3.2× faster than BF16 on a 405B block, and 1.3× faster than NVIDIA mixed NVFP4.</span>
-    <span class="setup">Llama-3.1 8B, 70B and 405B decoder blocks · 16,384 tokens per microbatch · whiskers: 2 standard deviations · NVIDIA mixed: 15% of layers in BF16, from measured block times</span></figcaption>
-</figure>
-
-<figure>
+<figure class="pareto-fig">
   <div class="fig-head"><p class="fig-title">Speed against quality, one point per recipe</p></div>
   <div class="chart" id="pareto"></div>
   <figcaption><span class="take">Morse-4d is on the Pareto frontier: no other recipe is both faster and closer to BF16.</span>
-    <span class="setup">x: forward + backward speedup over BF16 of one Llama-3.1-405B-size decoder block's linear layers, one B200 · y: final held-out loss gap to BF16, Qwen3.5-0.8B at 20 tokens per parameter · NVIDIA mixed: 4 of 24 layers in BF16, as in our runs</span></figcaption>
+    <span class="setup">x: forward + backward speedup over BF16 of one Llama-3.1-405B-size decoder block's linear layers, one B200. y: final held-out loss gap to BF16, Qwen3.5-0.8B at 20 tokens per parameter. NVIDIA mixed: 4 of 24 layers in BF16, as in our runs.</span></figcaption>
 </figure>
 
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">Speedup once the extra tokens are paid for</p></div>
-  <div class="legend" id="compute-legend"></div>
-  <div class="panels r-11">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B: loss against tokens</p><div class="chart" id="compute-a"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>speedup over BF16 at equal loss</p><div class="chart" id="compute-b"></div></div>
-  </div>
-  <figcaption><span class="take">At equal loss, Morse-4d is 2.5× faster than BF16; NVIDIA mixed NVFP4 is 1.6× faster.</span>
-    <span class="setup">(a) final held-out loss of the 25-, 50- and 100-tpp runs, a power law through each recipe's three runs; open dots: where each reaches BF16's loss at 38B tokens · (b) speedups of the speed figure divided by the extra tokens in (a); learning measured at 0.8B, speed at larger shapes</span></figcaption>
-</figure>
+<div class="notes">
+  <ul>
+    <li>Speed is the forward and backward pass of one decoder block’s linear layers on one B200, at Llama-3.1 sizes <a class="cite" href="#ref-llama3"></a>.</li>
+    <li>At the 405B size, Morse-4d runs 3.2× faster than BF16 and 1.3× faster than NVIDIA mixed NVFP4, which loses speed to its BF16 layers. It is about 5% slower than NVIDIA full NVFP4, which trains to a much worse loss.</li>
+    <li>The speedup grows with layer size: 1.8× at 8B, 2.8× at 70B, 3.2× at 405B (Appendix A.5). NVFP4’s dense peak is 3× FP8 on Blackwell Ultra <a class="cite" href="#ref-nvblog"></a>.</li>
+  </ul>
+</div>
+
 
 <!-- ============================================================ 6-8 -->
 <section id="lessons">
   <div class="sec-head"><span class="sec-no">6</span><h2>What we learned running it</h2></div>
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Warm-up in BF16 or MXFP8: no lasting benefit (Appendix A)</li>
-    <li>Keeping the last layers in BF16 costs speed and leaves the other layers biased (sections 3.4 and 5)</li>
-    <li>NVFP4 does not add loss spikes: the same 9 spikes in BF16, NVIDIA mixed and Morse-4d (section 3.5)</li>
-    <li>Megatron-Core <a class="cite" href="#ref-megatron"></a> and Transformer Engine <a class="cite" href="#ref-te"></a> integration notes (TBD)</li>
+    <li><b>Judge a 4-bit recipe after the learning-rate decay.</b> Before the decay, the gap to BF16 barely grows with tokens; the decay multiplies it by 2.1–2.7× (Figure in section 3.3).</li>
+    <li><b>Say which loss you report.</b> Training and held-out loss rank recipes the same, but disagree 2–3× on how much a recipe helps: at 100 tokens per parameter, Morse closes 36% of NVIDIA mixed’s held-out gap but 16% of its training-loss gap.</li>
+    <li><b>Once the backward pass is unbiased, most of what is left is the forward pass:</b> about three quarters of Morse’s gap to BF16 (74% on Qwen3.5, 80% on Llama-3.2).</li>
+    <li><b>BF16 layers buy back about their share of the gap, and no more.</b> Keeping 4 of 24 layers in BF16 (17%) cuts NVIDIA’s gap by 18%; 3 of 16 (19%) cuts it by 19%.</li>
+    <li><b>Muon’s momentum averages out rounding noise, not bias.</b> Averaging 8 encodings cuts the error of Morse’s update 7.5×, but NVIDIA’s only 2.2× (pure noise would give 8×).</li>
+    <li><b>At 1B parameters, 4 bits barely speeds up training:</b> 6% end to end on Qwen3.5-0.8B. The linear-layer speedup grows with size, to 1.8× at 8B shapes and 3.2× at 405B.</li>
+    <li>A BF16 or MXFP8 warm-up gives no lasting benefit (Appendix A.1), and NVFP4 adds no loss spikes (section 3.5).</li>
   </ul>
 </div>
 </section>
 
 <section id="release">
-  <div class="sec-head"><span class="sec-no">7</span><h2>Use it</h2></div>
-  <div class="notes" data-label="Text">
+  <div class="sec-head"><span class="sec-no">7</span><h2>What we release</h2></div>
+  <div class="notes">
     <ul>
-      <li>Code: GitHub repository (link TBD); encoder kernels; configs for every run in this post</li>
-      <li>Integration: a Transformer Engine recipe; upstream pull request (proposed)</li>
-      <li>Reproduce on Lambda: one launcher, the configs, the expected curves</li>
-      <li>Paper: arXiv link (late November)</li>
+      <li><b>Code:</b> the GitHub repository (link soon), with the encoder kernels and the configs for every run in this post.</li>
+      <li><b>Integration:</b> a Transformer Engine recipe, and a proposed upstream pull request.</li>
+      <li><b>Reproduce on Lambda:</b> one launcher, the configs and the expected curves.</li>
+      <li><b>Paper:</b> on arXiv in late November.</li>
     </ul>
   </div>
 </section>
 
 <section id="limits">
-  <div class="sec-head"><span class="sec-no">8</span><h2>Limits and what’s next</h2></div>
-<div class="notes" data-label="Text">
+  <div class="sec-head"><span class="sec-no">8</span><h2>Limitations</h2></div>
+<div class="notes">
   <ul>
-    <li>Scale: dense models up to 1B parameters, up to 100 tokens per parameter</li>
-    <li>Hardware: B200 only; no GB300 or Rubin measurements</li>
-    <li>Next: MoE models; NVFP4 reinforcement learning; GB300</li>
+    <li><b>Scale:</b> dense models up to 1B parameters, trained for up to 100 tokens per parameter.</li>
+    <li><b>Hardware:</b> B200 only; no GB300 or Rubin measurements yet.</li>
+    <li><b>Next:</b> mixture-of-experts models, NVFP4 reinforcement learning, GB300.</li>
   </ul>
 </div>
 </section>
@@ -635,21 +615,28 @@
   <div class="legend" id="warmup-legend"></div>
   <div class="chart" id="warmup"></div>
   <figcaption><span class="take">No: a BF16 or MXFP8 warm-up gives only a temporary head start.</span>
-    <span class="setup">Qwen3.5-0.8B, Morse-4d full recipe · first 100 updates in BF16 or MXFP8 <a class="cite" href="#ref-mx"></a>, then NVFP4 · 20-update rolling mean</span></figcaption>
+    <span class="setup">Qwen3.5-0.8B, Morse-4d full recipe. First 100 updates in BF16 or MXFP8 <a class="cite" href="#ref-mx"></a>, then NVFP4. 20-update rolling mean.</span></figcaption>
 </figure>
 
-<div class="notes" data-label="Text">
+<div class="notes">
   <ul>
-    <li>Warm-up: all three runs show the same gap by about 0.7 tokens per parameter</li>
-    <li>Takeaway: train in NVFP4 from the first update</li>
+    <li>All three runs show the same gap by about 0.7 tokens per parameter, so train in NVFP4 from the first update.</li>
   </ul>
 </div>
 
-<h3 class="sub" id="design"><span class="sub-no">A.2</span>Design choices, one at a time</h3>
-<div class="notes" data-label="Text">
+<h3 class="sub" id="stepwise"><span class="sub-no">A.2</span>Morse, step by step</h3>
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">One gradient block through Morse-4d, step by step</p></div>
+  <div class="viz" data-viz="encoder"></div>
+  <figcaption><span class="take">Rotate, stretch, round with the best of 4 microscales, rotate back.</span>
+    <span class="setup">The same actual 64-value block. One Haar rotation and stretch per draw. New draw re-samples both.</span></figcaption>
+</figure>
+
+<h3 class="sub" id="design"><span class="sub-no">A.3</span>Design choices, one at a time</h3>
+<div class="notes">
   <ul>
-    <li>Path from MS-EDEN: one constant · dense rotation · best of 4 microscales</li>
-    <li>Rotation: one shared random rotation; searching rotations gains nothing a GEMM can use</li>
+    <li>From MS-EDEN to Morse-4d takes three changes: one constant, a dense random rotation, and the best of 4 microscales.</li>
+    <li>One shared random rotation is enough: searching over rotations gains nothing a matrix multiply can use.</li>
   </ul>
 </div>
 
@@ -660,21 +647,21 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>bias, worst of five inputs</p><div class="chart" id="bridge-b"></div></div>
   </div>
   <figcaption><span class="take">One constant removes part of the error, the dense rotation removes the bias, and 4 microscales remove most of the remaining error.</span>
-    <span class="setup">Each bar adds one change to the bar on its left · (a) error of the backward GEMM product relative to MS-EDEN, median over 24 GEMMs</span></figcaption>
+    <span class="setup">Each bar adds one change to the bar on its left. (a) error of the backward GEMM product relative to MS-EDEN, median over 24 GEMMs.</span></figcaption>
 </figure>
 
 <figure>
   <div class="fig-head"><p class="fig-title">Is one random rotation enough?</p></div>
   <div class="chart" id="rotation"></div>
   <figcaption><span class="take">Yes: the gain from picking the best of 8 rotations disappears once a GEMM's rows must share one choice.</span>
-    <span class="setup">Gaussian groups · error relative to Morse-4d · 32,768 rows share one rotation in our layers</span></figcaption>
+    <span class="setup">Gaussian groups. Error relative to Morse-4d. 32,768 rows share one rotation in our layers.</span></figcaption>
 </figure>
 
-<h3 class="sub" id="microscales"><span class="sub-no">A.3</span>Microscales</h3>
-<div class="notes" data-label="Text">
+<h3 class="sub" id="microscales"><span class="sub-no">A.4</span>Microscales</h3>
+<div class="notes">
   <ul>
-    <li>Microscales: 1 → 4 cuts the error above the best from 37% to 3%; 8 removes the rest at 1.8× the time; ScaleSearch searches 9 <a class="cite" href="#ref-scalesearch"></a></li>
-    <li>Least squares <a class="cite" href="#ref-idelbayev2021"></a> reproduced; exact best E4M3 found; slower at every error level</li>
+    <li>Going from 1 to 4 microscales cuts the error above the best from 37% to 3%; 8 removes the rest at 1.8× the time. ScaleSearch searches 9 <a class="cite" href="#ref-scalesearch"></a>.</li>
+    <li>Solving for the microscale by least squares <a class="cite" href="#ref-idelbayev2021"></a> works, and we found the exact best E4M3 value, but both are slower than search at every error level.</li>
   </ul>
 </div>
 
@@ -685,7 +672,7 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>encode time per thread layout</p><div class="chart" id="scales-b"></div></div>
   </div>
   <figcaption><span class="take">Four microscales is the knee; one GPU thread per group is fastest at every count.</span>
-    <span class="setup">BF16 to NVFP4, 32,768 × 8,192 tensor, one B200 · error above the best E4M3 microscale, Gaussian groups</span></figcaption>
+    <span class="setup">BF16 to NVFP4, 32,768 × 8,192 tensor, one B200. Error above the best E4M3 microscale, Gaussian groups.</span></figcaption>
 </figure>
 
 <figure class="wide">
@@ -695,14 +682,34 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>why solving misses: one group's error</p><div class="chart" id="nonconvex"></div></div>
   </div>
   <figcaption><span class="take">Searching E4M3 microscales beats solving for them; the error is not convex in the microscale.</span>
-    <span class="setup">(a) gray: searching 1 to 8 microscales; diamonds: least-squares variants as optimized kernels in the same benchmark · (b) gray: one parabola per code vector; black: their minimum, the error rounding actually gives</span></figcaption>
+    <span class="setup">(a) gray: searching 1 to 8 microscales; diamonds: least-squares variants as optimized kernels in the same benchmark. (b) gray: one parabola per code vector; black: their minimum, the error rounding actually gives.</span></figcaption>
 </figure>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Explore one group's error against the microscale</p></div>
   <div class="viz" data-viz="microscale"></div>
   <figcaption><span class="take">The error is not convex in the microscale: several basins, and the best microscale need not be an E4M3 value.</span>
-    <span class="setup">The actual gradient group of section 2.1 · drag the handle or use the buttons</span></figcaption>
+    <span class="setup">The actual gradient group of section 2.1. Drag the handle or use the buttons.</span></figcaption>
+</figure>
+
+<h3 class="sub" id="speed-detail"><span class="sub-no">A.5</span>Speed in detail</h3>
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Linear-layer speedup over BF16</p></div>
+  <div class="legend" id="speed-legend"></div>
+  <div class="chart" id="speed"></div>
+  <figcaption><span class="take">Morse-4d runs 3.2× faster than BF16 on a 405B block, and 1.3× faster than NVIDIA mixed NVFP4.</span>
+    <span class="setup">Llama-3.1 8B, 70B and 405B decoder blocks. 16,384 tokens per microbatch. Whiskers: 2 standard deviations. NVIDIA mixed: 4 of 24 layers (16.7%) in BF16, as in our runs, from measured block times.</span></figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Speedup once the extra tokens are paid for</p></div>
+  <div class="legend" id="compute-legend"></div>
+  <div class="panels r-11">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B: loss against tokens</p><div class="chart" id="compute-a"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>speedup over BF16 at equal loss</p><div class="chart" id="compute-b"></div></div>
+  </div>
+  <figcaption><span class="take">At equal loss, Morse-4d is 2.5× faster than BF16; NVIDIA mixed NVFP4 is 1.6× faster.</span>
+    <span class="setup">(a) final held-out loss of the 25-, 50- and 100-tpp runs, a power law through each recipe's three runs; open dots: where each reaches BF16's loss at 38B tokens. (b) speedups of the speed figure divided by the extra tokens in (a); learning measured at 0.8B, speed at larger shapes.</span></figcaption>
 </figure>
 
 <section id="references">
@@ -713,10 +720,12 @@
     <li id="ref-fp8">Micikevicius et al. FP8 Formats for Deep Learning. arXiv:2209.05433, 2022. <a href="https://arxiv.org/abs/2209.05433">arxiv.org/abs/2209.05433</a></li>
     <li id="ref-nvfp4">NVIDIA. Introducing NVFP4 for Efficient and Accurate Low-Precision Inference. NVIDIA Technical Blog, 2025. <a href="https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/">developer.nvidia.com</a></li>
     <li id="ref-deepseekv3">DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437, 2024. <a href="https://arxiv.org/abs/2412.19437">arxiv.org/abs/2412.19437</a></li>
+    <li id="ref-micikevicius2018">Micikevicius et al. Mixed Precision Training. ICLR, 2018. <a href="https://arxiv.org/abs/1710.03740">arxiv.org/abs/1710.03740</a></li>
+    <li id="ref-inflection2">Inflection AI. Inflection-2. 2023. Original page offline; reported by Maginative, Inflection Unveils Inflection-2, Claims New AI Model Outperforms Rivals, 22 Nov 2023. <a href="https://www.maginative.com/article/inflection-unveils-inflection-2-claims-new-ai-model-outperforms-rivals">maginative.com</a></li>
     <li id="ref-quartet">Castro et al. Quartet: Native FP4 Training Can Be Optimal for Large Language Models. NeurIPS, 2025. <a href="https://arxiv.org/abs/2505.14669">arxiv.org/abs/2505.14669</a></li>
     <li id="ref-nvidia2025">NVIDIA. Pretraining Large Language Models with NVFP4. arXiv:2509.25149, 2025. <a href="https://arxiv.org/abs/2509.25149">arxiv.org/abs/2509.25149</a></li>
-    <li id="ref-quartet2">Panferov, Schultheis, Tabesh, Alistarh. Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation. ICML, 2026. <a href="https://arxiv.org/abs/2601.22813">arxiv.org/abs/2601.22813</a></li>
-    <li id="ref-fouroversix">Cook, Guo, Xiao, Lin, Han. Four Over Six: More Accurate NVFP4 Quantization with Adaptive Block Scaling. arXiv:2512.02010, 2025. <a href="https://arxiv.org/abs/2512.02010">arxiv.org/abs/2512.02010</a></li>
+    <li id="ref-quartet2">Panferov, Schultheis, Tabesh, Alistarh. Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation. arXiv:2601.22813, 2026. <a href="https://arxiv.org/abs/2601.22813">arxiv.org/abs/2601.22813</a></li>
+    <li id="ref-fouroversix">Cook et al. Four Over Six: More Accurate NVFP4 Quantization with Adaptive Block Scaling. arXiv:2512.02010, 2025. <a href="https://arxiv.org/abs/2512.02010">arxiv.org/abs/2512.02010</a></li>
     <li id="ref-quasar">Counathe et al. QUASAR. arXiv, 2026.</li>
     <li id="ref-jordan2024muon">Jordan et al. Muon: An optimizer for hidden layers in neural networks. 2024. <a href="https://kellerjordan.github.io/posts/muon/">kellerjordan.github.io/posts/muon</a></li>
     <li id="ref-liu2025muon">Liu et al. Muon is Scalable for LLM Training. arXiv:2502.16982, 2025. <a href="https://arxiv.org/abs/2502.16982">arxiv.org/abs/2502.16982</a></li>
@@ -726,7 +735,10 @@
     <li id="ref-gemma3">Gemma Team. Gemma 3 Technical Report. arXiv:2503.19786, 2025. <a href="https://arxiv.org/abs/2503.19786">arxiv.org/abs/2503.19786</a></li>
     <li id="ref-megatron">Shoeybi et al. Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. arXiv:1909.08053, 2019. <a href="https://arxiv.org/abs/1909.08053">arxiv.org/abs/1909.08053</a></li>
     <li id="ref-te">NVIDIA. Transformer Engine. <a href="https://github.com/NVIDIA/TransformerEngine">github.com/NVIDIA/TransformerEngine</a></li>
-    <li id="ref-nvblog">NVIDIA. 3 Ways NVFP4 Accelerates AI Training and Inference. NVIDIA Technical Blog, 2026.</li>
+    <li id="ref-nvblog">Eassa. 3 Ways NVFP4 Accelerates AI Training and Inference. NVIDIA Technical Blog, 2026. <a href="https://developer.nvidia.com/blog/3-ways-nvfp4-accelerates-ai-training-and-inference">developer.nvidia.com</a></li>
+    <li id="ref-bwultra">NVIDIA. NVIDIA Blackwell Ultra Datasheet. 2025. <a href="https://resources.nvidia.com/en-us-blackwell-architecture/blackwell-ultra-datasheet">resources.nvidia.com</a></li>
+    <li id="ref-nemotron3super">NVIDIA. Nemotron 3 Super: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning. arXiv:2604.12374, 2026. <a href="https://arxiv.org/abs/2604.12374">arxiv.org/abs/2604.12374</a></li>
+    <li id="ref-nemotron3ultra">NVIDIA. Nemotron 3 Ultra Technical Report. 2026. <a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Ultra-Technical-Report.pdf">research.nvidia.com</a></li>
     <li id="ref-mx">Rouhani et al. Microscaling Data Formats for Deep Learning. arXiv:2310.10537, 2023. <a href="https://arxiv.org/abs/2310.10537">arxiv.org/abs/2310.10537</a></li>
     <li id="ref-chmiel2023">Chmiel et al. Accurate Neural Training with 4-bit Matrix Multiplications at Standard Formats. ICLR, 2023. <a href="https://arxiv.org/abs/2112.10769">arxiv.org/abs/2112.10769</a></li>
     <li id="ref-tseng2025">Tseng, Yu, Park. Training LLMs with MXFP4. AISTATS, 2025. <a href="https://arxiv.org/abs/2502.20586">arxiv.org/abs/2502.20586</a></li>
@@ -767,6 +779,7 @@
 <script src="anim/figures.js"></script>
 <script src="anim/encoder.js"></script>
 <script src="anim/bias.js"></script>
+<script src="anim/compare.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

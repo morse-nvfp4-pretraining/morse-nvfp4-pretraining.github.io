@@ -42,10 +42,10 @@
     { name: 'FP8', year: '2022', by: 'NVIDIA, Arm, Intel', fields: [1, 4, 3], note: 'E4M3', bpv: '8', pf: 5, x: '2×',
       aria: '1 sign, 4 exponent and 3 mantissa bits' },
     { name: 'MXFP8', year: '2023', by: 'OCP microscaling', fields: [1, 4, 3], scale: [0, 8, 0], per: 32,
-      note: 'E4M3 values · E8M0 scale', bpv: '8.25', pf: 5, x: '2×',
+      note: 'E4M3 values, E8M0 scale', bpv: '8.25', pf: 5, x: '2×',
       aria: '1 sign, 4 exponent and 3 mantissa bits, plus one 8-bit E8M0 scale per 32 values' },
     { name: 'NVFP4', year: '2025', by: 'NVIDIA Blackwell', fields: [1, 2, 1], scale: [1, 4, 3], per: 16, tensor: true,
-      note: 'E2M1 values · E4M3 scale · FP32 scale', bpv: '4.5', pf: 15, x: '6×', hi: true,
+      note: 'E2M1 values, E4M3 scale, FP32 scale', bpv: '4.5', pf: 15, x: '6×', hi: true,
       aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit E4M3 scale per 16 values and one FP32 scale per tensor' },
   ];
   const PF_MAX = 15;
@@ -58,7 +58,7 @@
 .mv-formats-row { display: grid; grid-template-columns: var(--mv-formats-cols); column-gap: 24px; align-items: center;
   padding: 11px 12px; border-bottom: 1px solid var(--rule); --h: var(--muted); }
 .mv-formats-head { padding-top: 0; padding-bottom: 7px; border-bottom-color: var(--rule-strong); }
-.mv-formats-th { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
+.mv-formats-th { font-size: 12px; font-weight: 600; color: var(--muted); }
 .mv-formats-row:not(.mv-formats-head):hover { background: var(--surface); }
 .mv-formats-row.mv-formats-is-hi, .mv-formats-row.mv-formats-is-hi:hover { background: var(--accent-soft); border-bottom-color: var(--accent); --h: var(--accent); }
 .mv-formats-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -76,7 +76,7 @@
 .mv-formats-unit { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .mv-formats-plus { font-family: var(--font-mono); font-size: 12px; color: var(--faint); }
 .mv-formats-scale, .mv-formats-tensor { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px 0 3px;
-  border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--bg); flex: none; }
+  border: 1px solid var(--rule-strong); border-radius: 4px; background: var(--bg); flex: none; }
 .mv-formats-tensor { padding: 0 8px; }
 .mv-formats-per, .mv-formats-tensor { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
 .mv-formats-note { font-family: var(--font-mono); font-size: 11px; color: var(--faint); line-height: 1.35; }
@@ -142,7 +142,7 @@
       const name = make('div', 'mv-formats-name', null, row);
       name.setAttribute('role', 'rowheader');
       make('b', null, f.name, name);
-      make('span', null, `${f.year} · ${f.by}`, name);
+      make('span', null, `${f.year}, ${f.by}`, name);
 
       const bits = make('div', 'mv-formats-bits', null, row);
       bits.setAttribute('role', 'cell');
@@ -256,16 +256,16 @@
   const SNAP_CSS = `
 .mv-snap { font-family: var(--font-ui); color: var(--ink); --mv-snap-c: var(--morse4); }
 .mv-snap-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 0 0 12px; }
-.mv-snap-seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 7px; overflow: hidden; background: var(--bg); }
+.mv-snap-seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; background: var(--bg); }
 .mv-snap-seg button, .mv-snap-btn { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: var(--font-ui);
   font-size: 12.5px; padding: 6px 12px; min-height: 32px; cursor: pointer; line-height: 1.2; margin: 0; }
 .mv-snap-seg button + button { border-left: 1px solid var(--rule-strong); }
 .mv-snap-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .mv-snap-seg button:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
-.mv-snap-btn { border: 1px solid var(--rule-strong); border-radius: 7px; background: var(--bg); display: inline-flex; align-items: center; gap: 7px; }
+.mv-snap-btn { border: 1px solid var(--rule-strong); border-radius: 4px; background: var(--bg); display: inline-flex; align-items: center; gap: 7px; min-width: 82px; justify-content: center; }
 .mv-snap-btn:hover { background: var(--surface); color: var(--ink); }
 .mv-snap-btn svg { width: 12px; height: 12px; display: block; }
-.mv-snap-btn svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mv-snap-btn svg path { fill: currentColor; stroke: none; }
 .mv-snap-body { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 18px 40px; align-items: start; }
 .mv-snap.mv-snap-is-narrow .mv-snap-body { grid-template-columns: minmax(0, 1fr); }
 .mv-snap.mv-snap-is-narrow .mv-snap-read { max-width: 520px; }
@@ -304,7 +304,7 @@
 .mv-snap-val { position: absolute; top: 0; line-height: 18px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mv-snap-row.mv-snap-is-best .mv-snap-val { color: var(--ink); font-weight: 500; }
-.mv-snap-foot { margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--faint); line-height: 1.5; }
+.mv-snap-foot { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 2px 16px; font-family: var(--font-mono); font-size: 11px; color: var(--faint); line-height: 1.5; }
 `;
 
   MV.snap = function (host, opts) {
@@ -342,11 +342,6 @@
     const MODE_COLOR = { morse: 'var(--morse4)', nearest: 'var(--bound)', sr: 'var(--slate)' };
     const MODE_KEY = { morse: `c${best}`, nearest: 'near', sr: 'sr' };
     const fmtS = (v) => String(+v.toPrecision(6));
-    // which 16-group of its 64-value block this is (the encoder figure names the same group)
-    let gIdx = -1;
-    for (let k = 0; k * N < AG.block64.length && gIdx < 0; k++) {
-      if (AG.group16.every((v, i) => v === AG.block64[k * N + i])) gIdx = k;
-    }
     MV.snap.check = { rms, x: X, amax, sixth, base, cands: cands.map((c) => ({ off: c.off, s: c.s, err: c.err })), best, nearErr: near.err, srErr };
 
     // ---------------------------------------------------------------- DOM
@@ -365,10 +360,25 @@
       b.addEventListener('click', () => pick(m));
       modeButtons[m] = b;
     });
-    const replay = make('button', 'mv-snap-btn', null, bar);
-    replay.type = 'button';
-    replay.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M10.2 6.6a4.2 4.2 0 1 1-1.3-3.6"/><path d="M9.4 0.9v2.5H6.9"/></svg>Replay';
-    replay.addEventListener('click', () => start(true));
+    // one Play / Pause toggle: Pause freezes the loop where it is, Play resumes it (or starts it over after a rule pick)
+    const toggle = make('button', 'mv-snap-btn', null, bar);
+    toggle.type = 'button';
+    const ICON_PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5h2.4v9H2.5zM7.1 1.5h2.4v9H7.1z"/></svg>';
+    const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.3l7.2 4.7L3 10.7z"/></svg>';
+    let shownPlaying = null;
+    function syncToggle() {
+      const on = playing && inLoop;
+      if (on === shownPlaying) return;
+      shownPlaying = on;
+      toggle.innerHTML = (on ? ICON_PAUSE : ICON_PLAY) + (on ? 'Pause' : 'Play');
+      toggle.setAttribute('aria-label', on ? 'Pause the animation' : 'Play the animation');
+    }
+    toggle.addEventListener('click', () => {
+      touched = true;
+      if (playing && inLoop) pause();
+      else if (inLoop && script.length) resume();
+      else start(true);
+    });
 
     const body = make('div', 'mv-snap-body', null, root);
     const plot = make('div', 'mv-snap-plot', null, body);
@@ -383,7 +393,7 @@
       sp.appendChild(document.createTextNode(t));
     });
     plot.setAttribute('role', 'img');
-    plot.setAttribute('aria-label', `Sixteen values of an actual output-gradient group, as value / RMS of their 64-value block, `
+    plot.setAttribute('aria-label', `Sixteen values of an actual output-gradient group, `
       + `rounded onto the FP4 grid of each candidate microscale. Morse-4d tries ${cands.map((c) => fmtS(c.s)).join(', ')} `
       + `and keeps ${fmtS(cands[best].s)}, squared error ${cands[best].err.toFixed(3)}; nearest rounding with the amax/6 scale `
       + `gives ${near.err.toFixed(3)}, stochastic rounding ${srErr.toFixed(3)} on average.`);
@@ -404,7 +414,8 @@
       rowEls[r.key] = { row, fill, val, r };
     });
     const foot = make('div', 'mv-snap-foot', null, read);
-    foot.textContent = `amax ${amax.toFixed(3)} · amax/6 ${sixth.toFixed(3)} → E4M3 ${fmtS(base)}`;
+    make('span', null, `amax ${amax.toFixed(3)}`, foot);
+    make('span', null, `amax/6 ${sixth.toFixed(3)} → E4M3 ${fmtS(base)}`, foot);
 
     const sv = svg('svg', { 'aria-hidden': 'true' }, plot);
     const DOM_Y = [-1.8, 5.05];
@@ -419,7 +430,7 @@
       root.classList.toggle('mv-snap-is-narrow', narrow);
       const pw = narrow ? W : W - 292 - 40;
       const H = narrow ? 268 : 312;
-      const m = { t: 30, r: 46, b: 28, l: 34 };
+      const m = { t: 30, r: 46, b: 12, l: 34 };
       const iw = pw - m.l - m.r, ih = H - m.t - m.b;
       sv.replaceChildren();
       sv.setAttribute('viewBox', `0 0 ${pw} ${H}`);
@@ -434,11 +445,8 @@
         svg('line', { x1: -5, x2: -1, y1: y(v), y2: y(v), class: 'mv-snap-stem' }, g);
         svg('text', { x: -9, y: y(v), dy: '0.35em', 'text-anchor': 'end', class: 'mv-snap-mono' }, g).textContent = (v < 0 ? MINUS : '') + Math.abs(v);
       });
-      svg('text', { x: -m.l, y: -14, class: 'mv-snap-axis' }, g).textContent = 'value / RMS';
+      svg('text', { x: -m.l, y: -14, class: 'mv-snap-axis' }, g).textContent = 'value';
       const status = svg('text', { x: iw + m.r, y: -14, 'text-anchor': 'end', class: 'mv-snap-status' }, g);
-      svg('text', { x: 0, y: ih + 20, class: 'mv-snap-faint' }, g).textContent = gIdx < 0
-        ? (narrow ? 'actual gradient, 16 values' : 'actual gradient · one group of 16 values')
-        : (narrow ? `actual gradient · group ${gIdx + 1} of 4` : `actual gradient · group ${gIdx + 1} of its 64-value block`);
       // FP4 grid lines s * q
       const gridG = svg('g', null, g);
       const lines = QS.map((q) => svg('line', { x1: -1, x2: iw + 2, class: `mv-snap-grid${q === 0 ? ' mv-snap-is-zero' : Math.abs(q) === 6 ? ' mv-snap-is-edge' : ''}` }, gridG));
@@ -585,7 +593,8 @@
 
     // ---------------------------------------------------------------- engine
     const reduce = reducedMotion();
-    let script = [], si = 0, sT = 0, looping = false, playing = false, visible = false, raf = 0, last = null, touched = false;
+    // inLoop: the main sequence is the current script (paused or running); a rule pick replaces it
+    let script = [], si = 0, sT = 0, looping = false, playing = false, inLoop = false, visible = false, raf = 0, last = null, touched = false;
     function advance(dt) {
       sT = Math.max(0, sT + dt);
       while (playing) {
@@ -596,7 +605,7 @@
         sT -= step.dur;
         si += 1;
         if (si >= script.length) {
-          if (looping) { script = loopSteps(); si = 0; } else { playing = false; sT = 0; }
+          if (looping) { script = loopSteps(); si = 0; } else { playing = false; inLoop = false; sT = 0; script = []; }
         }
       }
     }
@@ -605,30 +614,44 @@
       advance(last == null ? 0 : clamp(now - last, 0, 48));
       last = now;
       render();
+      syncToggle();
       if (playing && visible) raf = requestAnimationFrame(tick);
       else last = null;
     }
     function kick() {
       if (!raf && playing && visible) { last = null; raf = requestAnimationFrame(tick); }
     }
-    function run(steps, loop) {
-      script = steps; si = 0; sT = 0; looping = loop; playing = true;
+    function run(steps, loop, main) {
+      script = steps; si = 0; sT = 0; looping = loop; playing = true; inLoop = main;
       advance(0);
       render();
+      syncToggle();
       kick();
     }
     function start(user) {
       if (user) touched = true;
-      // with reduced motion Replay plays the sequence once and settles back on the Morse-4d result
-      run(reduce ? loopSteps().concat(modeSteps('morse', 1)) : loopSteps(), !reduce);
+      // with reduced motion Play runs the sequence once and settles back on the Morse-4d result
+      run(reduce ? loopSteps().concat(modeSteps('morse', 1)) : loopSteps(), !reduce, true);
+    }
+    function pause() {
+      playing = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      last = null;
+      syncToggle();
+    }
+    function resume() {
+      playing = true;
+      syncToggle();
+      kick();
     }
     function pick(m) {
       touched = true;
-      run(modeSteps(m, reduce ? 0 : 1), false);
+      run(modeSteps(m, reduce ? 0 : 1), false, false);
     }
 
     layout();
     render();
+    syncToggle();
     let fitFrame = 0;
     const ro = new ResizeObserver(() => {
       if (!fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; if (layout()) render(); });
@@ -648,10 +671,12 @@
       script = loopSteps(); si = 0; sT = 0; looping = true; playing = true;
       for (let t = 0; t < opts.at; t += 16) advance(Math.min(16, opts.at - t));
       playing = false;
+      inLoop = true;
       render();
+      syncToggle();
     } else if (opts.mode) {
       touched = true;
-      run(modeSteps(opts.mode, 0), false);
+      run(modeSteps(opts.mode, 0), false, false);
     }
 
     return {
@@ -667,121 +692,113 @@
   };
 
   // ================================================================ (c) timeline of low-precision training
-  const LANES = [['Formats', 'Format'], ['Techniques', 'Technique'], ['Training recipes', 'Recipe']];
+  // Three lanes. Each entry: a date, a name and one short line; citations are anchors the page numbers after mounting.
+  const LANES = ['Formats', 'Techniques', 'Training recipes'];
+  const mo = (y, m) => y + (m - 0.5) / 12; // the middle of month m
   const EVENTS = [
-    { d: 2015.5, date: '2015', lane: 1, text: 'Stochastic rounding for low-precision training', ref: 'gupta2015' },
-    { d: 2017.5, date: '2017', lane: 0, text: 'BF16, Google Brain', ref: 'bf16' },
-    { d: 2022.5, date: '2022', lane: 0, text: 'FP8 formats', ref: 'fp8' },
-    { d: 2023.5, date: '2023', lane: 0, text: 'MX formats, incl. MXFP4', ref: 'mx' },
-    { d: 2024 + 11.5 / 12, date: 'Dec 2024', lane: 2, text: 'DeepSeek-V3: FP8 pretraining at 671B', ref: 'deepseekv3' },
-    { d: 2025 + 1.5 / 12, date: 'Feb 2025', lane: 1, text: 'MXFP4 training: random Hadamard transform + SR in the backward pass', ref: 'tseng2025' },
-    { d: 2025 + 4.5 / 12, date: 'May 2025', lane: 2, text: 'Quartet: every linear layer in MXFP4', ref: 'quartet' },
-    { d: 2025 + 5.5 / 12, date: 'Jun 2025', lane: 0, text: 'NVFP4 on Blackwell', ref: 'nvfp4' },
-    { d: 2025 + 8.5 / 12, date: 'Sep 2025', lane: 2, text: 'NVIDIA NVFP4 recipe: RHT, SR, 2D weight scales, ~15% of layers in BF16', ref: 'nvidia2025' },
-    { d: 2025 + 11.5 / 12, date: 'Dec 2025', lane: 1, text: 'Four Over Six', ref: 'fouroversix' },
-    { d: 2026 + 0.5 / 12, date: 'Jan 2026', lane: 1, text: 'Quartet II: unbiased backward (MS\u2011EDEN)', ref: 'quartet2' },
-    { d: 2026 + 10.25 / 12, date: 'Nov 2026', lane: 2, text: 'Inkling 2 Small: NVFP4 forward in expert layers', ref: 'tm4bit' },
-    { d: 2026 + 10.75 / 12, date: 'Nov 2026', lane: 2, text: 'Morse: every linear layer in NVFP4, unbiased backward', ours: true },
+    { d: mo(2017, 6), date: '2017', lane: 0, name: 'BF16', text: 'Google Brain, TPU v2', ref: 'bf16' },
+    { d: mo(2022, 9), date: 'Sep 2022', lane: 0, name: 'FP8', text: 'E4M3 and E5M2', ref: 'fp8' },
+    { d: mo(2023, 10), date: 'Oct 2023', lane: 0, name: 'MX formats', text: 'MXFP8 and MXFP4, 32 values per scale', ref: 'mx' },
+    { d: mo(2025, 6), date: 'Jun 2025', lane: 0, name: 'NVFP4 described', text: '16 values per E4M3 scale', ref: 'nvfp4' },
+
+    { d: mo(2015, 2), date: 'Feb 2015', lane: 1, name: 'Stochastic rounding', text: 'unbiased on average', ref: 'gupta2015' },
+    { d: mo(2017, 10), date: 'Oct 2017', lane: 1, name: 'Loss scaling', text: 'FP16 with FP32 master weights', ref: 'micikevicius2018' },
+    { d: mo(2021, 8), date: 'Aug 2021', lane: 1, name: 'EDEN', text: 'random rotation, then an unbiased rescale', ref: 'eden' },
+    { d: mo(2021, 12), date: 'Dec 2021', lane: 1, name: 'LUQ', text: 'unbiased 4\u2011bit gradients', ref: 'chmiel2023' },
+    { d: mo(2022, 9), date: 'Sep 2022', lane: 1, name: 'Per-tensor scaling', text: 'one FP8 scale per tensor', ref: 'fp8' },
+    { d: mo(2024, 12), date: 'Dec 2024', lane: 1, name: 'Block scales', text: '1×128 and 128×128, FP32 accumulation', ref: 'deepseekv3' },
+    { d: mo(2025, 2), date: 'Feb 2025', lane: 1, name: 'Hadamard + SR', text: 'in the backward pass', ref: 'tseng2025' },
+    { d: mo(2025, 12), date: 'Dec 2025', lane: 1, name: 'Four Over Six', text: 'a max of 4 or 6 per block', ref: 'fouroversix' },
+    { d: mo(2026, 1), date: 'Jan 2026', lane: 1, name: 'MS‑EDEN', text: 'Quartet II’s unbiased microscales', ref: 'quartet2' },
+
+    { d: mo(2023, 11), date: 'Nov 2023', lane: 2, name: 'Inflection-2', text: 'first disclosed production FP8 pretraining', ref: 'inflection2' },
+    { d: mo(2024, 12), date: 'Dec 2024', lane: 2, name: 'DeepSeek-V3', text: 'first large open model in FP8, 671B', ref: 'deepseekv3' },
+    { d: mo(2025, 5), date: 'May 2025', lane: 2, name: 'Quartet', text: 'every linear layer in MXFP4', ref: 'quartet' },
+    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; 2D weight scales, 16% of layers in BF16', ref: 'nvidia2025' },
+    { d: mo(2026, 3), date: 'Mar 2026', lane: 2, name: 'Nemotron 3 Super, Ultra', text: 'first disclosed production NVFP4 pretraining', ref: ['nemotron3super', 'nemotron3ultra'] },
+    { d: mo(2026, 11) - 0.01, date: 'Nov 2026', lane: 2, name: 'Inkling 2 Small', text: 'NVFP4 forward in the expert layers', ref: 'tm4bit' },
+    { d: mo(2026, 11) + 0.01, date: 'Nov 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, unbiased backward', ours: true },
   ];
 
   const TIMELINE_CSS = `
 .mv-timeline { position: relative; font-family: var(--font-ui); color: var(--ink); }
 .mv-timeline-back, .mv-timeline-front { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .mv-timeline-front { z-index: 2; }
-.mv-timeline-items { position: relative; z-index: 1; }
-.mv-timeline-back text { font-family: var(--font-mono); font-size: 11px; fill: var(--faint); }
-.mv-timeline-yr { stroke: var(--rule); stroke-width: 1; }
-.mv-timeline-axis { stroke: var(--rule-strong); stroke-width: 1; }
 .mv-timeline-laneline { stroke: var(--rule-strong); stroke-width: 1; }
-.mv-timeline-sep { stroke: var(--rule); stroke-width: 1; }
+.mv-timeline-sep { stroke: var(--rule-strong); stroke-width: 1; }
 .mv-timeline-pole { stroke: var(--rule-strong); stroke-width: 1; }
 .mv-timeline-pole.mv-timeline-is-ours { stroke: var(--accent); stroke-width: 1.5; }
 .mv-timeline-mark { fill: var(--muted); stroke: var(--bg); stroke-width: 2; }
 .mv-timeline-mark.mv-timeline-is-ours { fill: var(--accent); }
-.mv-timeline-lanename { position: absolute; left: 0; transform: translateY(-50%); font-size: 11px; font-weight: 600; letter-spacing: .08em;
-  text-transform: uppercase; color: var(--muted); line-height: 1.3; }
-.mv-timeline-item { display: block; }
-.mv-timeline-wide .mv-timeline-item { position: absolute; left: 0; top: 0; width: max-content; background: var(--bg); padding: 0 0 0 8px; }
-.mv-timeline-wide .mv-timeline-item.mv-timeline-is-right { padding: 0 8px 0 0; text-align: right; }
-.mv-timeline-date { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 15px; color: var(--faint); }
-.mv-timeline-lane { display: none; }
-.mv-timeline-text { display: block; font-size: 12.5px; line-height: 1.38; color: var(--ink); }
-.mv-timeline-wide .mv-timeline-text { text-wrap: balance; }
-.mv-timeline-item.mv-timeline-is-ours .mv-timeline-text { color: var(--accent); font-weight: 600; }
-.mv-timeline-item.mv-timeline-is-ours .mv-timeline-date { color: var(--accent); }
-.mv-timeline-wide .mv-timeline-item.mv-timeline-is-ours { box-shadow: inset 0 0 0 999px var(--accent-soft); padding: 4px 8px 5px 9px; border-radius: 0 4px 4px 0; }
-.mv-timeline-wide .mv-timeline-item.mv-timeline-is-ours.mv-timeline-is-right { padding: 4px 9px 5px 8px; border-radius: 4px 0 0 4px; }
-.mv-timeline-narrow .mv-timeline-back, .mv-timeline-narrow .mv-timeline-front, .mv-timeline-narrow .mv-timeline-lanename { display: none; }
-.mv-timeline-narrow .mv-timeline-item { position: relative; display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 26px;
-  grid-template-areas: "date text" "lane text"; grid-template-rows: min-content 1fr; align-content: start; padding: 7px 0 9px; }
-.mv-timeline-narrow .mv-timeline-date { grid-area: date; line-height: 18px; }
-.mv-timeline-narrow .mv-timeline-lane { grid-area: lane; align-self: start; display: block; font-size: 11px; line-height: 15px; color: var(--faint); letter-spacing: .04em; }
-.mv-timeline-narrow .mv-timeline-text { grid-area: text; font-size: 13px; line-height: 18px; }
-.mv-timeline-narrow .mv-timeline-item::before { content: ""; position: absolute; left: 86.5px; top: 0; bottom: 0; width: 1px; background: var(--rule-strong); }
-.mv-timeline-narrow .mv-timeline-item:first-child::before { top: 16px; }
-.mv-timeline-narrow .mv-timeline-item:last-child::before { bottom: auto; height: 16px; }
-.mv-timeline-narrow .mv-timeline-item::after { content: ""; position: absolute; left: 83px; top: 12.5px; width: 8px; height: 8px; border-radius: 50%;
+.mv-timeline-lanename { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.mv-timeline-list { list-style: none; margin: 0; padding: 0; }
+.mv-timeline-item { display: block; line-height: 15px; }
+.mv-timeline-date { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 14px; color: var(--faint); }
+.mv-timeline-name { font-size: 12.5px; font-weight: 500; line-height: 16px; color: var(--ink); }
+.mv-timeline-text { font-size: 12px; line-height: 15px; color: var(--muted); }
+.mv-timeline-colon { display: none; }
+.mv-timeline-item.mv-timeline-is-ours .mv-timeline-name { font-weight: 600; }
+.mv-timeline-item.mv-timeline-is-ours .mv-timeline-text { color: var(--ink); }
+.mv-timeline-wide .mv-timeline-lanename { position: absolute; left: 0; transform: translateY(-50%); }
+.mv-timeline-wide .mv-timeline-item { position: absolute; left: 0; top: 0; width: max-content; background: var(--bg); padding: 0 4px 0 8px; }
+.mv-timeline-wide .mv-timeline-name, .mv-timeline-wide .mv-timeline-text { display: block; text-wrap: balance; }
+.mv-timeline-wide .mv-timeline-item.mv-timeline-is-ours { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
+  padding: 4px 8px 5px 9px; border-radius: 0 4px 4px 0; }
+.mv-timeline-narrow .mv-timeline-back, .mv-timeline-narrow .mv-timeline-front { display: none; }
+.mv-timeline-narrow .mv-timeline-group + .mv-timeline-group { border-top: 1px solid var(--rule-strong); margin-top: 6px; padding-top: 7px; }
+.mv-timeline-narrow .mv-timeline-lanename { margin: 0 0 3px; }
+.mv-timeline-narrow .mv-timeline-list { border-left: 1px solid var(--rule-strong); margin-left: 3px; }
+.mv-timeline-narrow .mv-timeline-item { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 8px; padding: 2px 0 2px 11px; }
+.mv-timeline-narrow .mv-timeline-item::after { content: ""; position: absolute; left: -4px; top: 7px; width: 7px; height: 7px; border-radius: 50%;
   background: var(--muted); box-shadow: 0 0 0 2px var(--bg); }
-.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours { background: var(--accent-soft); border-radius: 4px; }
-.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours::after { background: var(--accent); width: 10px; height: 10px; left: 82px; top: 11.5px; }
-.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours .mv-timeline-lane { color: var(--accent); }
+.mv-timeline-narrow .mv-timeline-date { font-size: 10.5px; line-height: 16px; }
+.mv-timeline-narrow .mv-timeline-body, .mv-timeline-narrow .mv-timeline-name, .mv-timeline-narrow .mv-timeline-text { font-size: 12.5px; line-height: 16px; }
+.mv-timeline-narrow .mv-timeline-colon { display: inline; color: var(--ink); }
+.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours { background: var(--accent-soft); border-radius: 0 4px 4px 0; }
+.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours::after { background: var(--accent); box-shadow: none; }
 `;
 
   MV.timeline = function (host) {
     addStyle('mv-style-timeline', TIMELINE_CSS);
     const root = make('div', 'mv-timeline', null, host);
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Timeline of low-precision training, 2015 to 2026, in three lanes: formats, techniques and training recipes');
+    root.setAttribute('aria-label', 'Timeline of low-precision training, 2015 to 2026: formats, techniques and training recipes');
     const back = svg('svg', { class: 'mv-timeline-back', 'aria-hidden': 'true' }, root);
-    const laneNames = LANES.map(([name]) => {
-      const n = make('div', 'mv-timeline-lanename', name, root);
-      n.setAttribute('aria-hidden', 'true');
-      return n;
-    });
-    const list = make('ol', 'mv-timeline-items', null, root);
-    list.style.listStyle = 'none';
-    list.style.margin = '0';
-    list.style.padding = '0';
-    const front = svg('svg', { class: 'mv-timeline-front', 'aria-hidden': 'true' }, root);
-
+    const uid = Math.random().toString(36).slice(2, 8);
     // Item elements are built once: the page numbers the citation anchors after mounting.
-    const items = EVENTS.map((ev) => {
-      const li = make('li', `mv-timeline-item${ev.ours ? ' mv-timeline-is-ours' : ''}`, null, list);
-      make('span', 'mv-timeline-date', ev.date, li);
-      make('span', 'mv-timeline-lane', LANES[ev.lane][1], li);
-      const t = make('span', 'mv-timeline-text', ev.text, li);
-      if (ev.ref) {
-        t.appendChild(document.createTextNode(' '));
-        const a = make('a', 'cite', null, t);
-        a.href = `#ref-${ev.ref}`;
-      }
-      return { ev, li };
+    const items = [];
+    const laneNames = LANES.map((name, lane) => {
+      const group = make('div', 'mv-timeline-group', null, root);
+      const head = make('p', 'mv-timeline-lanename', name, group);
+      head.id = `mv-timeline-${uid}-${lane}`;
+      const list = make('ol', 'mv-timeline-list', null, group);
+      list.setAttribute('aria-labelledby', head.id);
+      EVENTS.forEach((ev, i) => {
+        if (ev.lane !== lane) return;
+        const li = make('li', `mv-timeline-item${ev.ours ? ' mv-timeline-is-ours' : ''}`, null, list);
+        make('span', 'mv-timeline-date', ev.date, li);
+        const body = make('span', 'mv-timeline-body', null, li);
+        make('span', 'mv-timeline-name', ev.name, body);
+        make('span', 'mv-timeline-colon', ': ', body);
+        const t = make('span', 'mv-timeline-text', ev.text, body);
+        [].concat(ev.ref || []).forEach((key) => {
+          t.appendChild(document.createTextNode('\u00a0')); // the citation stays with the last word
+          make('a', 'cite', null, t).href = `#ref-${key}`;
+        });
+        items[i] = { ev, li };
+      });
+      return head;
     });
+    const front = svg('svg', { class: 'mv-timeline-front', 'aria-hidden': 'true' }, root);
+    const n = items.length;
+    const order = items.map((_, i) => i).sort((a, b) => EVENTS[a].d - EVENTS[b].d || a - b);
 
-    function layout() {
-      const W = Math.floor(root.getBoundingClientRect().width);
-      if (!W) return;
-      const narrow = W < 760;
-      root.classList.toggle('mv-timeline-narrow', narrow);
-      root.classList.toggle('mv-timeline-wide', !narrow);
-      if (narrow) {
-        items.forEach(({ li }) => { li.style.left = ''; li.style.top = ''; li.style.width = ''; li.style.maxWidth = ''; li.classList.remove('mv-timeline-is-right'); });
-        root.style.height = '';
-        return;
-      }
-      const leftCol = W >= 940 ? 112 : 96;
-      const pw = W - leftCol - 4;
-      // two linear scales joined at a visible break: 2015-2023 compressed, 2024 onwards wide; 2024 starts just after the break
-      const a = 0.27, gap = 14, brk = 12;
-      const c0 = 2014.7, c1 = 2024, e1 = 2027.05;
-      const xa = a * pw - gap / 2, xb = a * pw + gap / 2;
-      const X = (d) => (d < c1 ? (d - c0) / (c1 - c0) * xa : xb + brk + (d - c1) / (e1 - c1) * (pw - xb - brk));
-      const wl = Math.round(clamp(pw * 0.19, 128, 160));
-
-      // measure each label at the wrap width, then shrink it to its longest line
-      items.forEach(({ li }) => { li.classList.remove('mv-timeline-is-right'); li.style.width = ''; li.style.maxWidth = `${wl}px`; });
+    // label widths at a wrap width: each label shrinks to its longest line
+    function measure(wl) {
+      // our entry ends the figure, so it may run a little wider
+      items.forEach(({ ev, li }) => { li.style.width = ''; li.style.maxWidth = `${ev.ours ? wl + 28 : wl}px`; });
       const range = document.createRange();
-      const widths = items.map(({ li }) => {
+      const w = items.map(({ li }) => {
         const box = li.getBoundingClientRect();
         let r = box.left;
         const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
@@ -790,117 +807,128 @@
           Array.prototype.forEach.call(range.getClientRects(), (q) => { if (q.width) r = Math.max(r, q.right); });
         }
         const pad = parseFloat(getComputedStyle(li).paddingRight) || 0;
-        return Math.min(wl, Math.ceil(r - box.left + pad + 1));
+        return Math.min(box.width, Math.ceil(r - box.left + pad + 1));
       });
-      items.forEach(({ li }, i) => { li.style.width = `${widths[i]}px`; });
-      const sizes = items.map(({ li }) => [li.offsetWidth, li.offsetHeight]);
+      items.forEach(({ li }, i) => { li.style.width = `${w[i]}px`; });
+      return { w, h: items.map(({ li }) => li.offsetHeight) };
+    }
 
-      // place labels: flags hang below (or stand above) the lane line; outer levels may not cross inner flags
-      const SLOTS = [['b', 0], ['a', 0], ['b', 1], ['a', 1], ['b', 2], ['a', 2], ['b', 3]];
-      const GAP = 12, POLE = 5;
-      const placed = items.map(({ ev }, i) => {
-        const x = X(ev.d), [bw, bh] = sizes[i];
-        const right = x + bw > pw;
-        return { i, ev, x, bw, bh, right, x0: right ? x - bw : x, x1: right ? x : x + bw, side: 'b', level: 0 };
+    // x of every entry: entries keep their date order (across lanes too), labels on the same side of a lane never
+    // overlap, and the spare width follows time (a power of each gap, so long empty stretches shrink). Each label
+    // carries its date, so the scale need not be linear. With align, entries of the same date share one x.
+    const GAP = 14, POW = 0.7;
+    function place(alpha, side, w, align) {
+      const xs = new Array(n), right = {};
+      const keyOf = (i) => `${EVENTS[i].lane}${side[i]}`;
+      let px = 0, pd = EVENTS[order[0]].d, total = 0;
+      for (let a = 0; a < n;) {
+        const d = EVENTS[order[a]].d, keys = new Set([keyOf(order[a])]);
+        let b = a + 1;
+        while (align && b < n && EVENTS[order[b]].d === d && !keys.has(keyOf(order[b]))) keys.add(keyOf(order[b++]));
+        let x = px + alpha * Math.pow(Math.max(0, d - pd), POW);
+        for (let k = a; k < b; k++) { const r = right[keyOf(order[k])]; if (r != null) x = Math.max(x, r + GAP); }
+        for (let k = a; k < b; k++) {
+          const i = order[k];
+          xs[i] = x; right[keyOf(i)] = x + w[i];
+          total = Math.max(total, x + w[i]);
+        }
+        px = x; pd = d; a = b;
+      }
+      return { xs, total };
+    }
+    function widest(side, w, pw, align) {
+      if (place(0, side, w, align).total > pw) return -1;
+      let lo = 0, hi = 4000;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (place(mid, side, w, align).total <= pw) lo = mid; else hi = mid; }
+      return lo;
+    }
+    // per lane: all labels below the lane line, or alternating below and above
+    function sidesFor(single) {
+      const side = new Array(n), count = [0, 0, 0];
+      order.forEach((i) => { const l = EVENTS[i].lane; side[i] = single[l] || count[l] % 2 === 0 ? 'b' : 'a'; count[l] += 1; });
+      return side;
+    }
+    const lead = 7, lanePad = 10;
+    function heights(side, h) {
+      return LANES.map((_, lane) => {
+        let a = 0, b = 0;
+        items.forEach((_, i) => { if (EVENTS[i].lane === lane) { if (side[i] === 'a') a = Math.max(a, h[i]); else b = Math.max(b, h[i]); } });
+        return { a, b, total: 2 * lanePad + (a ? a + lead : 4) + b + lead };
       });
-      // Per lane, search every assignment of labels to slots (sides and levels) for the shortest lane; flags at an outer
-      // level may not cross a label nearer the line, and Morse stands nearest its line, above it.
-      const ok = (p, side, level, done) => done.every((o) => {
-        if (o.side !== side) return true;
-        if (o.level === level) return p.x1 + GAP <= o.x0 || o.x1 + GAP <= p.x0;
-        if (o.level < level) return !(p.x > o.x0 - POLE && p.x < o.x1 + POLE);
-        return !(o.x > p.x0 - POLE && o.x < p.x1 + POLE);
-      });
-      const laneHeight = (done) => ['a', 'b'].reduce((sum, side) => {
-        const hs = [];
-        done.forEach((o) => { if (o.side === side) hs[o.level] = Math.max(hs[o.level] || 0, o.bh); });
-        return sum + hs.reduce((t, h) => t + (h || 0) + 8, 0);
-      }, 0);
-      LANES.forEach((_, lane) => {
-        const mine = placed.filter((p) => p.ev.lane === lane).sort((p, q) => p.ev.d - q.ev.d);
-        let bestCost = Infinity, bestSlots = null;
-        const chosen = [];
-        (function dfs(k, extra, done) {
-          if (k === mine.length) {
-            const c = laneHeight(done) + extra;
-            if (c < bestCost) { bestCost = c; bestSlots = chosen.slice(); }
-            return;
+    }
+
+    function layout() {
+      const W = Math.floor(root.getBoundingClientRect().width);
+      if (!W) return;
+      const leftCol = W >= 940 ? 104 : 92;
+      const pw = W - leftCol - 2;
+      let best = null;
+      if (W >= 640) {
+        root.classList.add('mv-timeline-wide');
+        root.classList.remove('mv-timeline-narrow');
+        for (const wl of [156, 148, 140, 132, 124, 116]) {
+          const { w, h } = measure(wl);
+          let cands = [];
+          for (let mask = 0; mask < 16; mask++) {
+            const single = [mask & 1, mask & 2, mask & 4].map(Boolean), align = !(mask & 8);
+            const side = sidesFor(single);
+            const alpha = widest(side, w, pw, align);
+            if (alpha < 0) continue;
+            const hs = heights(side, h);
+            cands.push({ side, alpha, align, hs, H: hs.reduce((t, q) => t + q.total, 0), w, h });
           }
-          const p = mine[k];
-          SLOTS.forEach(([side, level]) => {
-            if (!ok(p, side, level, done)) return;
-            chosen[k] = [side, level];
-            done.push({ x: p.x, x0: p.x0, x1: p.x1, bh: p.bh, side, level });
-            dfs(k + 1, extra + level * (p.ev.ours ? 60 : 2) + (p.ev.ours && side === 'b' ? 8 : 0), done);
-            done.pop();
-          });
-        })(0, 0, []);
-        mine.forEach((p, k) => {
-          const slot = bestSlots ? bestSlots[k] : ['b', k];
-          p.side = slot[0];
-          p.level = slot[1];
-        });
-      });
+          if (!cands.length) continue;
+          // the shortest layout that keeps most of the best time scale; same-date entries aligned when that costs no height
+          const top = Math.max.apply(null, cands.map((c) => c.alpha));
+          cands = cands.filter((c) => c.alpha >= 0.7 * top).sort((p, q) => p.H - q.H || q.align - p.align || q.alpha - p.alpha);
+          best = cands[0];
+          break;
+        }
+      }
+      if (!best) {
+        root.classList.add('mv-timeline-narrow');
+        root.classList.remove('mv-timeline-wide');
+        items.forEach(({ li }) => { li.style.left = ''; li.style.top = ''; li.style.width = ''; li.style.maxWidth = ''; });
+        laneNames.forEach((el) => { el.style.top = ''; el.style.maxWidth = ''; });
+        root.style.height = '';
+        return;
+      }
+      const { side, alpha, align, hs, w, h } = best;
+      const { xs } = place(alpha, side, w, align);
 
       // vertical metrics
-      const axisH = 30, lanePad = 16, lead = 11, levelGap = 8;
-      let yTop = axisH;
-      const laneY = [], laneBounds = [];
-      LANES.forEach((_, lane) => {
-        const mine = placed.filter((p) => p.ev.lane === lane);
-        const hs = { a: [], b: [] };
-        mine.forEach((p) => { hs[p.side][p.level] = Math.max(hs[p.side][p.level] || 0, p.bh); });
-        const stack = (arr) => arr.reduce((acc, h, l) => { acc.push((acc[l - 1] || 0) + (l ? levelGap : 0) + (h || 0)); return acc; }, []);
-        const ca = stack(Array.from(hs.a, (h) => h || 0)), cb = stack(Array.from(hs.b, (h) => h || 0));
-        const above = ca.length ? ca[ca.length - 1] + lead : 6;
-        const below = cb.length ? cb[cb.length - 1] + lead : 6;
-        const top = yTop + lanePad, ly = top + above;
-        mine.forEach((p) => {
-          if (p.side === 'a') p.y1 = ly - lead - (p.level ? ca[p.level - 1] + levelGap : 0), p.y0 = p.y1 - p.bh;
-          else p.y0 = ly + lead + (p.level ? cb[p.level - 1] + levelGap : 0), p.y1 = p.y0 + p.bh;
-        });
+      let yTop = 0;
+      const laneY = [], laneTop = [];
+      hs.forEach((q) => {
+        laneTop.push(yTop);
+        const ly = yTop + lanePad + (q.a ? q.a + lead : 4);
         laneY.push(ly);
-        const bottom = ly + below + lanePad;
-        laneBounds.push([yTop, bottom]);
-        yTop = bottom;
+        yTop += q.total;
       });
-      const H = Math.ceil(yTop + 2);
-
-      // labels
-      placed.forEach((p) => {
-        const li = items[p.i].li;
-        li.classList.toggle('mv-timeline-is-right', p.right);
-        li.style.left = `${leftCol + p.x0}px`;
-        li.style.top = `${p.y0}px`;
+      const H = Math.ceil(yTop);
+      const ys = items.map(({ ev }, i) => {
+        const ly = laneY[ev.lane];
+        return side[i] === 'a' ? [ly - lead - h[i], ly - lead] : [ly + lead, ly + lead + h[i]];
       });
-      laneNames.forEach((n, lane) => { n.style.top = `${laneY[lane]}px`; n.style.maxWidth = `${leftCol - 16}px`; });
+      items.forEach(({ li }, i) => { li.style.left = `${leftCol + xs[i]}px`; li.style.top = `${ys[i][0]}px`; });
+      laneNames.forEach((el, lane) => { el.style.top = `${laneY[lane]}px`; el.style.maxWidth = `${leftCol - 16}px`; });
       root.style.height = `${H}px`;
 
-      // back layer: year grid, axis with a break, lane lines
+
       [back, front].forEach((s) => { s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.replaceChildren(); });
       const g = svg('g', { transform: `translate(${leftCol},0)` }, back);
-      const years = [2015, 2017, 2019, 2021, 2024, 2025, 2026];
-      years.forEach((yr) => {
-        const x = X(yr);
-        svg('line', { x1: x, x2: x, y1: 22, y2: H, class: 'mv-timeline-yr' }, g);
-        svg('line', { x1: x, x2: x, y1: 18, y2: 24, class: 'mv-timeline-axis' }, g);
-        svg('text', { x: x + 4, y: 13 }, g).textContent = String(yr);
-      });
-      svg('line', { x1: 0, x2: xa, y1: 22, y2: 22, class: 'mv-timeline-axis' }, g);
-      svg('line', { x1: xb, x2: pw, y1: 22, y2: 22, class: 'mv-timeline-axis' }, g);
-      [xa, xb].forEach((x) => svg('line', { x1: x - 2.5, x2: x + 2.5, y1: 26, y2: 18, class: 'mv-timeline-axis' }, g));
-      laneBounds.slice(1).forEach(([y0]) => svg('line', { x1: -leftCol, x2: pw, y1: y0, y2: y0, class: 'mv-timeline-sep' }, g));
+      laneTop.forEach((y0) => svg('line', { x1: -leftCol, x2: pw, y1: y0 + 0.5, y2: y0 + 0.5, class: 'mv-timeline-sep' }, g));
+      svg('line', { x1: -leftCol, x2: pw, y1: H - 0.5, y2: H - 0.5, class: 'mv-timeline-sep' }, g);
       laneY.forEach((ly) => svg('line', { x1: 0, x2: pw, y1: ly, y2: ly, class: 'mv-timeline-laneline' }, g));
 
-      // front layer: flag poles and markers
+      // flag poles from the lane line to the far edge of each label, and the date marks
       const f = svg('g', { transform: `translate(${leftCol},0)` }, front);
-      placed.forEach((p) => {
-        const ly = laneY[p.ev.lane];
-        const cls = p.ev.ours ? ' mv-timeline-is-ours' : '';
-        const far = p.side === 'b' ? p.y1 : p.y0;
-        svg('line', { x1: p.x, x2: p.x, y1: ly, y2: far, class: `mv-timeline-pole${cls}` }, f);
+      items.forEach(({ ev }, i) => {
+        const cls = ev.ours ? ' mv-timeline-is-ours' : '';
+        const ly = laneY[ev.lane], far = side[i] === 'a' ? ys[i][0] : ys[i][1];
+        svg('line', { x1: xs[i], x2: xs[i], y1: ly, y2: far, class: `mv-timeline-pole${cls}` }, f);
       });
-      placed.forEach((p) => svg('circle', { cx: p.x, cy: laneY[p.ev.lane], r: p.ev.ours ? 5.5 : 4, class: `mv-timeline-mark${p.ev.ours ? ' mv-timeline-is-ours' : ''}` }, f));
+      items.forEach(({ ev }, i) => svg('circle', { cx: xs[i], cy: laneY[ev.lane], r: ev.ours ? 5 : 3.5, class: `mv-timeline-mark${ev.ours ? ' mv-timeline-is-ours' : ''}` }, f));
     }
 
     let pending = 0;

@@ -222,10 +222,6 @@
     io.observe(el);
     return io;
   }
-  function sci(v) {
-    const e = Math.floor(Math.log10(Math.abs(v)));
-    return { m: (v / 10 ** e).toFixed(2), e };
-  }
 
   // A tiny scene animator: every element is a keyed spec of numbers (interpolated), colours (token names, cross-faded
   // through their resolved values, then left as var(--token) so a theme switch applies at once) and fixed attributes.
@@ -518,14 +514,14 @@
       });
       out.push({ key: 's-band', tag: 'rect', layer: 'back', fill: 'surface', stroke: 'none', rx: 4,
         n: { x: (Ly.gx0(gi) + Ly.gx1(gi)) / 2, w: Ly.gx1(gi) - Ly.gx0(gi) + (Ly.narrow ? 6 : 10), top: Ly.sTop - 6, base: Ly.glabY + 6 } });
-      out.push({ key: 's-title', tag: 'text', layer: 'text', cls: 'mv-encoder-head', text: Ly.narrow ? 'value / RMS' : 'actual gradient block, 64 values · value / RMS',
+      out.push({ key: 's-title', tag: 'text', layer: 'text', cls: 'mv-encoder-head', text: Ly.narrow ? 'value' : 'value (actual gradient block, 64 values)',
         n: { x: 0, y: Ly.headY } });
       out.push({ key: `s-step${stepI}`, tag: 'text', layer: 'text', cls: '', anchor: 'end', text: STEPS[stepI].head,
         n: { x: Ly.w, y: Ly.headY } });
       for (let k = 0; k < 4; k++) {
         const lab = Ly.narrow ? `${k + 1}` : `group ${k + 1}`;
         out.push({ key: `s-glab${k}`, tag: 'text', layer: 'text', cls: k === gi ? 'mv-encoder-ink' : 'mv-encoder-faint', anchor: 'middle',
-          text: k === gi ? (Ly.narrow ? `group ${k + 1}` : `group ${k + 1} · detail`) : lab, n: { x: (Ly.gx0(k) + Ly.gx1(k)) / 2, y: Ly.glabY } });
+          text: k === gi ? (Ly.narrow ? `group ${k + 1}` : `group ${k + 1}, in detail`) : lab, n: { x: (Ly.gx0(k) + Ly.gx1(k)) / 2, y: Ly.glabY } });
       }
       // strip bars: value per step, colour per step
       const sv = [B.z, E.y, E.ys, E.yhat, E.zhat][stepI];
@@ -580,7 +576,7 @@
           const sl = Ly.slots[c];
           const isBest = c === best;
           out.push({ key: `dh${c}`, tag: 'text', layer: 'text', cls: isBest ? 'mv-encoder-strong' : '',
-            text: `step ${offName(OFFSETS[c])}${isBest ? '  · best' : ''}`, n: { x: x0, y: sl.head } });
+            text: `step ${offName(OFFSETS[c])}${isBest ? ', best' : ''}`, n: { x: x0, y: sl.head } });
           out.push({ key: `df${c}`, tag: 'text', layer: 'text', cls: 'mv-encoder-num', text: `s = ${cand.s.toFixed(Ly.narrow ? 3 : 4)}`,
             n: { x: x0, y: sl.foot } });
           if (isBest) out.push({ key: `dmark${c}`, tag: 'line', layer: 'grid', stroke: 'morse4', sw: 2,
@@ -636,10 +632,8 @@
       const cols = Ly.narrow ? 2 : 3, colW = Ly.rw / cols;
       const pos = (i) => (Ly.below ? [rx + (i % cols) * colW, ry + Math.floor(i / cols) * 48] : [rx, ry + 11 + i * 50]);
       const amIn = amaxOf(gv(B.z)), amRot = amaxOf(gv(E.y));
-      const rmsS = sci(B.rms);
       if (stepI === 0) {
         row('0a', 'amax, group ' + (gi + 1), amIn.toFixed(2), ...pos(0));
-        row('0b', 'block RMS', `${rmsS.m} × 10^{${rmsS.e < 0 ? MINUS + -rmsS.e : rmsS.e}}`, ...pos(1));
       } else if (stepI === 1) {
         row('1a', 'amax, before → after', `${amIn.toFixed(2)} → ${amRot.toFixed(2)}`, ...pos(0));
         row('1b', 'R', 'Haar, 64 × 64', ...pos(1));
@@ -679,7 +673,7 @@
     function describe() {
       const gr = E.groups[B.gi];
       const txt = [
-        `Step 1, input: the actual 64-value block; group ${B.gi + 1} has amax ${amaxOf(B.g).toFixed(2)} times the block RMS.`,
+        `Step 1, input: the actual 64-value block; group ${B.gi + 1} has amax ${amaxOf(B.g).toFixed(2)}.`,
         `Step 2, rotated by a Haar-random 64 by 64 orthogonal matrix: the group's amax goes from ${amaxOf(B.g).toFixed(2)} to ${amaxOf(E.y.slice(16 * B.gi, 16 * B.gi + 16)).toFixed(2)}.`,
         `Step 3, stretched by 2 to the minus u with u = ${E.u.toFixed(3)}.`,
         `Step 4, four microscales tried for the group; squared errors ${gr.cands.map((c, i) => `step ${offName(OFFSETS[i])}: ${c.err.toFixed(4)}`).join(', ')}; the best is step ${offName(OFFSETS[gr.best])}.`,
@@ -907,7 +901,7 @@
       });
       const xl = s('text', { class: 'mv-microscale-axis', x: m.l + iw / 2, y: axisY + 36, 'text-anchor': 'middle' }, gr);
       s('tspan', { text: 'microscale s' }, xl);
-      s('tspan', { class: 'mv-microscale-faint', text: narrow ? '  · ticks: E4M3' : '  · ticks: E4M3 values' }, xl);
+      s('tspan', { class: 'mv-microscale-faint', text: narrow ? ' (ticks: E4M3)' : ' (ticks: E4M3 values)' }, xl);
       // every E4M3 microscale on the curve
       vis.forEach((v) => { const e = sse(g, v); if (e <= ymax * 1.02) s('circle', { cx: x(v), cy: y(e), r: 3, style: 'fill:var(--bound);stroke:var(--bg);stroke-width:1.3' }, gr); });
       // slider line and ring sit under the markers
@@ -968,7 +962,6 @@
       const vbw = Math.min(26, pitch * 0.56);
       s('text', { class: 'mv-microscale-num', x: m.l - 8, y: vy(0) + 3.5, 'text-anchor': 'end', text: '0' }, svg);
       s('text', { x: m.l - 8, y: vTop + 4, 'text-anchor': 'end', text: 'value' }, svg);
-      s('text', { x: m.l - 8, y: vTop + 18, 'text-anchor': 'end', text: '/ RMS' }, svg);
       const gridG = s('g', null, vg);
       s('line', { x1: vx0 - 4, x2: vx1 + 4, y1: vy(0), y2: vy(0), style: 'stroke:var(--rule-strong);stroke-width:1' }, vg);
       const bars = [], res = [], dots = [];

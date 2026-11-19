@@ -1,6 +1,6 @@
 /* Morse blog: bias figures. Two mounts, plain script, no build.
      MorseViz.averaging(el, opts)  live mean of N independent encodings of one block: SR vs Morse-4d
-     MorseViz.coverage(el, opts)   which GEMMs of an illustrative 24-layer transformer run in NVFP4, per recipe
+     MorseViz.coverage(el, opts)   which GEMMs of an illustrative 24-layer transformer run in 4 bits, per recipe
    Encoders follow nvfp4_benchmark/morse.py (quantize, _steps, _round_m3): E2M1 codes round to nearest (ties to the
    even code, saturating at 6), 3-mantissa-bit microscales with an unbounded exponent, FP32 tensor scale ignored. */
 (function () {
@@ -27,7 +27,7 @@
   // Segmented control: the page's .seg look, 32px tall, wraps cleanly (1px gaps over a rule-colored ground).
   const segCss = (p) => `
 .${p}-seg { display: inline-flex; flex-wrap: wrap; gap: 1px; max-width: 100%; background: var(--rule-strong);
-  border: 1px solid var(--rule-strong); border-radius: 7px; overflow: hidden; vertical-align: middle; }
+  border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; vertical-align: middle; }
 .${p}-seg button { appearance: none; -webkit-appearance: none; border: 0; margin: 0; border-radius: 0; flex: 1 1 auto;
   background: var(--bg); color: var(--muted); font-family: var(--font-ui); font-size: 12.5px; line-height: 1.2;
   padding: 6px 12px; min-height: 32px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -243,18 +243,12 @@
           if (same) gi = g;
         }
       }
-      const mod = String(A.module || '');
-      const layer = (mod.match(/layers\.(\d+)\./) || [])[1];
-      const what = /linear_proj/.test(mod) ? 'attention output projection' : /linear_fc2/.test(mod) ? 'MLP down projection'
-        : /linear_fc1/.test(mod) ? 'MLP up projection' : /linear_qkv/.test(mod) ? 'attention QKV projection' : 'linear layer';
-      const src = ['Qwen3.5-0.8B output gradient', layer != null ? `layer ${layer} ${what}` : what,
-        A.update != null ? `update ${Number(A.update).toLocaleString('en-US')}` : null, '64 values'].filter(Boolean).join(' · ');
-      list.push({ key: 'actual', label: 'actual gradient', raw, group: gi, src });
+      list.push({ key: 'actual', label: 'actual gradient', raw, group: gi });
     }
-    list.push({ key: 'heavy', label: 'heavy-tailed', raw: studentT3(64, 1), group: -1, src: 'Student-t, 3 degrees of freedom · 64 values' });
+    list.push({ key: 'heavy', label: 'heavy-tailed', raw: studentT3(64, 1), group: -1 });   // Student-t, 3 degrees of freedom
     for (const inp of list) {
       // compute on a power-of-two rescale (keeps every microscale's mantissa, so the rounding is the raw block's);
-      // display divides by the block's RMS
+      // display divides by the block's RMS (labelled "value")
       let ss = 0;
       for (const v of inp.raw) ss += v * v;
       const rms = Math.sqrt(ss / 64), k = Math.round(-Math.log2(rms)), p = Math.pow(2, k);
@@ -269,9 +263,8 @@
   const PA = 'mv-averaging';
   const CSS_A = segCss(PA) + `
 .${PA}-root { font-family: var(--font-ui); color: var(--ink); min-width: 0; }
-.${PA}-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.${PA}-src { font-size: 12px; line-height: 1.4; color: var(--faint); margin: 8px 0 0; }
-.${PA}-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--ink); margin: 10px 0 10px; }
+.${PA}-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; }
+.${PA}-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12.5px; color: var(--ink); margin: 14px 0 12px; }
 .${PA}-legend > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .${PA}-legend svg { width: 26px; height: 10px; overflow: visible; flex: none; }
 .${PA}-n { font-family: var(--font-display); font-style: italic; font-size: 14px; }
@@ -335,7 +328,7 @@
 
     // ------------------------------------------------ state
     let inp = inputs.find((i) => i.key === opts.input) || inputs[0];
-    let speed = [1, 10, 100].includes(opts.speed) ? opts.speed : 10;
+    const speed = opts.speed > 0 ? +opts.speed : 10;   // draws per frame once ramped in (the former x10 setting)
     let want = opts.autoplay !== false && !reduce;   // the viewer's play intent
     let visible = false, raf = 0, last = 0, acc = 0, destroyed = false, pending = 0;
     let N = 0, si = 0;
@@ -414,7 +407,6 @@
         inSeg.set(key);
         prepare(inp);
         resetRun();
-        src.textContent = inp.src;
         build(true);
         if (reduce && !want) fastForward(); else { want = true; sync(); }
       });
@@ -428,11 +420,6 @@
     });
     const playBtn = play.buttons[0];
     playBtn.style.minWidth = '5.4em';
-    const spSeg = seg(controls, `${PA}-seg`, 'Draws per frame', [1, 10, 100].map((v) => ({ key: v, label: `×${v}`, aria: `${v} draws per frame` })), (key) => {
-      speed = key; spSeg.set(key);
-    });
-    spSeg.set(speed);
-    const src = make('p', `${PA}-src`, root, inp.src);
     const legend = make('div', `${PA}-legend`, root);
     legend.setAttribute('aria-hidden', 'true');
     legend.innerHTML =
@@ -485,7 +472,7 @@
       ty.forEach((v) => grid.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(v)).attr('y2', y(v)));
       ty.forEach((v) => g.append('text').attr('class', `${PA}-num`).attr('x', -8).attr('y', y(v)).attr('dy', '0.32em')
         .attr('text-anchor', 'end').text(minus(d3.format('~g')(v))));
-      g.append('text').attr('class', `${PA}-lab`).attr('x', -m.l).attr('y', -10).text('value / RMS');
+      g.append('text').attr('class', `${PA}-lab`).attr('x', -m.l).attr('y', -10).text('value');
       // residual strip
       const y2t = [-R, 0, R];
       const grid2 = g.append('g').attr('class', `${PA}-grid`);
@@ -645,8 +632,8 @@
       if (destroyed || !want || !visible) return;
       const dt = last ? Math.min(ts - last, 50) : 1000 / 60;
       last = ts;
-      // the selected draws per frame, ramped in from 1/3 and growing with N, so each early decade of the log axis
-      // takes visible time (at x10 the first two decades take about a second instead of 10 frames)
+      // speed draws per frame, ramped in from 1/3 and growing with N, so each early decade of the log axis
+      // takes visible time (the first two decades take about a second instead of 10 frames)
       const rate = Math.min(speed, Math.max(1 / 3, N / 16));
       acc = Math.min(acc + rate * dt / (1000 / 60), 2 * speed);
       // draws owed this frame, within a ~9 ms budget so slow devices keep their frame rate
@@ -679,9 +666,15 @@
 
     prepare(inp);
     build(false);
+    // rebuild on the next frame, outside the observer callback (a rebuild changes the height it observes)
+    let rq = 0;
     const ro = new ResizeObserver(() => {
-      const w = Math.floor(root.getBoundingClientRect().width);
-      if (w && w !== width) { width = w; build(false); }
+      if (rq) return;
+      rq = requestAnimationFrame(() => {
+        rq = 0;
+        const w = Math.floor(root.getBoundingClientRect().width);
+        if (!destroyed && w && w !== width) { width = w; build(false); }
+      });
     });
     ro.observe(root);
     // labels are placed by measured text width; measure again once the page's fonts are in
@@ -699,6 +692,7 @@
       destroy() {
         destroyed = true;
         if (raf) cancelAnimationFrame(raf);
+        if (rq) cancelAnimationFrame(rq);
         ro.disconnect();
         if (io) io.disconnect();
         el.replaceChildren();
@@ -711,17 +705,24 @@
   const PC = 'mv-coverage';
   const CSS_C = segCss(PC) + `
 .${PC}-root { font-family: var(--font-ui); color: var(--ink); min-width: 0; }
-.${PC}-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
-.${PC}-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink); }
+.${PC}-top { display: flex; justify-content: center; }
+.${PC}-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12.5px; color: var(--ink); margin: 0 0 12px; }
 .${PC}-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .${PC}-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid; box-sizing: border-box; }
-.${PC}-read { display: flex; align-items: center; gap: 4px 16px; margin: 16px 0 14px; min-height: 48px; }
-.${PC}-big { font-family: var(--font-display); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -0.02em;
-  color: var(--ink); font-variant-numeric: lining-nums tabular-nums; min-width: 2.6em; white-space: nowrap; }
+.${PC}-read { display: grid; grid-template-columns: 136px minmax(0, 560px); justify-content: center; align-items: center;
+  column-gap: 18px; margin: 18px 0 16px; }
+.${PC}-big { font-family: var(--font-display); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -0.02em; text-align: right;
+  color: var(--ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .${PC}-big small { font-size: 0.5em; letter-spacing: 0; color: var(--muted); margin-left: 2px; }
-.${PC}-rt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.${PC}-rt { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
 .${PC}-r1 { font-size: 13.5px; color: var(--ink); line-height: 1.3; }
-.${PC}-r2 { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.${PC}-r2 { font-size: 12.5px; color: var(--muted); line-height: 1.35; text-wrap: pretty; }
+.${PC}-r3 { font-size: 11.5px; color: var(--faint); line-height: 1.35; text-wrap: pretty; }
+.${PC}-seg.${PC}-two { display: grid; width: 100%; }
+.${PC}-root .${PC}-seg.${PC}-two button { padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
+.${PC}-r3:empty { display: none; }
+.${PC}-r3 a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 2px; }
+.${PC}-r3 a:hover { color: var(--muted); }
 .${PC}-grid { display: grid; column-gap: 3px; row-gap: 3px; align-items: center; }
 .${PC}-narrow .${PC}-grid { column-gap: 1.5px; row-gap: 2px; }
 .${PC}-narrow .${PC}-seg button { padding: 6px 8px; }
@@ -738,11 +739,11 @@
 .${PC}-narrow .${PC}-cell { height: 16px; border-radius: 1.5px; }
 .${PC}-still .${PC}-cell { transition: none; }
 .${PC}-nv { background: var(--morse4); border-color: var(--morse4); }
+.${PC}-x4 { background: var(--accent-soft); background: color-mix(in srgb, var(--morse4) 36%, var(--bg)); border-color: var(--morse4); }
 .${PC}-mx { background: var(--mxfp8); border-color: var(--faint); }
 .${PC}-bf { background: var(--surface-2); border-color: var(--rule-strong); }
 .${PC}-gap { height: 6px; }
-.${PC}-note { font-size: 11.5px; color: var(--faint); margin: 10px 0 0; }
-@media (max-width: 520px) { .${PC}-big { font-size: 38px; } }`;
+@media (max-width: 520px) { .${PC}-big { font-size: 38px; } .${PC}-read { grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; } }`;
 
   const ROWS = [
     { pass: 0, name: 'attention', short: 'attn' }, { pass: 0, name: 'MLP / experts', short: 'MLP' },
@@ -751,28 +752,47 @@
   ];
   const PASSES = [
     { name: 'Forward', sub: null, short: 'Forward' },
-    { name: 'Backward', sub: 'data gradient (dgrad)', short: 'Backward · data gradient (dgrad)' },
-    { name: 'Backward', sub: 'weight gradient (wgrad)', short: 'Backward · weight gradient (wgrad)' },
+    { name: 'Backward', sub: 'data gradient (dgrad)', short: 'Backward, data gradient (dgrad)' },
+    { name: 'Backward', sub: 'weight gradient (wgrad)', short: 'Backward, weight gradient (wgrad)' },
   ];
-  const LAYERS = 24, LAST = 4;   // last 4 of 24 layers = 16.7% (NVIDIA mixed as run here, ~15% humans&, 16.6% Inkling 2 Small)
-  // row index: 0 attn fwd, 1 MLP fwd, 2 attn dgrad, 3 MLP dgrad, 4 attn wgrad, 5 MLP wgrad; layer 1..24
+  // last 4 of 24 layers = 16.7%: NVIDIA mixed as run here, ~15% humans&, 16.6% Inkling 2 Small, 15% Nemotron 3 Super
+  const LAYERS = 24, LAST = 4;
+  // row index: 0 attn fwd, 1 MLP fwd, 2 attn dgrad, 3 MLP dgrad, 4 attn wgrad, 5 MLP wgrad; layer 1..24.
+  // Cell states: nv NVFP4, x4 MXFP4, mx MXFP8, bf BF16. Ordered by 4-bit coverage, the tour's order.
   const RECIPES = [
-    { key: 'bf16', label: 'BF16', short: 'BF16', desc: 'every GEMM in BF16', cell: () => 'bf' },
+    { key: 'bf16', label: 'BF16', short: 'BF16', desc: 'Every GEMM in BF16', cell: () => 'bf' },
     { key: 'humans', label: 'humans& NVFP4 RL', short: 'humans&',
-      desc: 'NVFP4 forward in routed experts only · backward, attention, shared experts and last ~15% of layers in BF16',
+      desc: 'NVFP4 forward in routed experts only; backward, attention, shared experts and the last ~15% of layers in BF16',
+      src: ['humans&, The 4-bitter Lesson, 2026', 'ref-humans2026'],
       cell: (r, l) => (r === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
     { key: 'inkling', label: 'Inkling 2 Small', short: 'Inkling 2',
-      desc: 'NVFP4 forward in expert layers only · backward, attention and last 16.6% of layers in MXFP8',
+      desc: 'NVFP4 forward in expert layers only; the rest stays in MXFP8, its baseline, including the backward pass and the last 16.6% of layers',
+      src: ['Thinking Machines, End-to-End 4-Bit Training, 2026', 'ref-tm4bit'],
       cell: (r, l) => (r === 1 && l <= LAYERS - LAST ? 'nv' : 'mx') },
+    // Nemotron 3 Super report, Sec. 2.2, Table 3: Fprop, Dgrad and Wgrad of all linear layers in NVFP4, except BF16 for
+    // the final 15% of the network, QKV and attention projections, latent projections, MTP layers and embeddings, and
+    // MXFP8 for the Mamba output projection (no Mamba row here)
+    { key: 'nemotron', label: 'Nemotron 3 Super', short: 'Nemotron',
+      desc: 'NVFP4 forward and backward in the experts; attention, latent projections and the last 15% of layers in BF16; Mamba layers not drawn',
+      src: ['NVIDIA, Nemotron 3 Super, Table 3, 2026', 'ref-nemotron3super'],
+      cell: (r, l) => (r % 2 === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
+    // Tseng, Yu, Park (AISTATS 2025): BF16 forward (Table 2), both backward GEMMs of every decoder linear layer in MXFP4,
+    // emulated in software (no FP4 hardware at the time)
+    { key: 'tseng', label: 'Tseng et al. MXFP4', short: 'Tseng', four: 'MXFP4',
+      desc: 'Research, emulated in software: forward in BF16, both backward GEMMs in MXFP4 in every decoder layer',
+      src: ['Tseng, Yu and Park, Training LLMs with MXFP4, 2025', 'ref-tseng2025'],
+      cell: (r) => (r >= 2 ? 'x4' : 'bf') },
     { key: 'nvidia', label: 'NVIDIA mixed NVFP4', short: 'NVIDIA',
-      desc: 'NVFP4 forward and backward · last 4 of 24 layers in BF16, as in our runs',
+      desc: 'NVFP4 forward and backward; the last 4 of 24 layers in BF16, as in our runs',
+      src: ['NVIDIA, Pretraining Large Language Models with NVFP4, 2025', 'ref-nvidia2025'],
       cell: (r, l) => (l > LAYERS - LAST ? 'bf' : 'nv') },
     { key: 'morse', label: 'Morse', short: 'Morse', desc: 'NVFP4 forward and backward in every layer', cell: () => 'nv' },
   ];
-  const STATE_NAME = { nv: 'NVFP4', mx: 'MXFP8', bf: 'BF16' };
+  const STATE_NAME = { nv: 'NVFP4', x4: 'MXFP4', mx: 'MXFP8', bf: 'BF16' };
+  const FOUR = { nv: true, x4: true };   // 4-bit states
   const pctOf = (rec) => {
     let k = 0;
-    for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) if (rec.cell(r, l) === 'nv') k++;
+    for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) if (FOUR[rec.cell(r, l)]) k++;
     return (100 * k) / (ROWS.length * LAYERS);
   };
   const fmtPct = (v) => { const s = (Math.round(v * 10) / 10).toFixed(1); return s.endsWith('.0') ? s.slice(0, -2) : s; };
@@ -791,26 +811,27 @@
     el.replaceChildren();
     const root = make('div', `${PC}-root`, el);
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Which linear-layer GEMMs run in NVFP4, per training recipe, for an illustrative 24-layer transformer');
+    root.setAttribute('aria-label', 'Which linear-layer GEMMs run in 4 bits, per training recipe, for an illustrative 24-layer transformer');
     const top = make('div', `${PC}-top`, root);
     const sg = seg(top, `${PC}-seg`, 'Recipe', RECIPES.map((r) => ({ key: r.key, label: r.label })), (key) => {
       touched = true; stopTour();
       pick(key, true);
     });
-    const legend = make('div', `${PC}-legend`, top);
-    legend.setAttribute('aria-hidden', 'true');
-    legend.innerHTML = ['nv', 'mx', 'bf'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
+    sg.buttons.forEach((b, i) => { if (RECIPES[i].src) b.title = RECIPES[i].src[0]; });
     const read = make('div', `${PC}-read`, root);
     const big = make('div', `${PC}-big`, read);
     const rt = make('div', `${PC}-rt`, read);
-    make('div', `${PC}-r1`, rt, 'of linear-layer GEMMs in NVFP4');
+    const r1 = make('div', `${PC}-r1`, rt);
     const r2 = make('div', `${PC}-r2`, rt);
+    const r3 = make('div', `${PC}-r3`, rt);
+    const legend = make('div', `${PC}-legend`, root);
+    legend.setAttribute('aria-hidden', 'true');
+    legend.innerHTML = ['nv', 'x4', 'mx', 'bf'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
     const live = make('div', '', root);
     live.setAttribute('aria-live', 'polite');
     live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;';
     const grid = make('div', `${PC}-grid`, root);
     grid.setAttribute('role', 'img');
-    const note = make('p', `${PC}-note`, root, 'Illustrative 24-layer model, equal cost per GEMM');
 
     const cells = [];   // [row][layer-1]
     let mode = '';
@@ -819,8 +840,8 @@
       const narrow = w < 600;
       const next = narrow ? 'narrow' : 'wide';
       root.classList.toggle(`${PC}-narrow`, narrow);
-      // button labels
-      sg.buttons.forEach((b, i) => { b.textContent = narrow ? RECIPES[i].short : RECIPES[i].label; });
+      fitButtons();
+      if (force || w !== readW) fitRead(w);
       if (!force && next === mode) { setTicks(w); return; }
       mode = next;
       grid.classList.add(`${PC}-still`);
@@ -869,6 +890,22 @@
       void grid.offsetWidth;   // commit without transitions, then re-enable them
       requestAnimationFrame(() => grid.classList.remove(`${PC}-still`));
     }
+    // full recipe names when they fit on one line, else the short names; short names that still wrap split evenly
+    // over two rows (4 + 3), so no button is left alone on a row
+    function fitButtons() {
+      const bs = sg.buttons, n = bs.length, g = sg.el;
+      const oneRow = () => bs.every((b) => b.offsetTop === bs[0].offsetTop);
+      g.classList.remove(`${PC}-two`);
+      g.style.gridTemplateColumns = '';
+      bs.forEach((b, i) => { b.style.gridColumn = ''; b.textContent = RECIPES[i].label; });
+      if (oneRow()) return;
+      bs.forEach((b, i) => { b.textContent = RECIPES[i].short; });
+      if (oneRow()) return;
+      const k = Math.ceil(n / 2);
+      g.classList.add(`${PC}-two`);
+      g.style.gridTemplateColumns = `repeat(${k * (n - k)}, minmax(0, 1fr))`;
+      bs.forEach((b, i) => { b.style.gridColumn = `span ${i < k ? n - k : k}`; });
+    }
     function setTicks(w) {
       const ticks = grid._ticks || [];
       const cellW = ticks.length ? ticks[0].getBoundingClientRect().width : w / 30;
@@ -884,25 +921,47 @@
           c.className = `${PC}-cell ${PC}-${s}`;
         }
       }
-      const counts = { nv: 0, mx: 0, bf: 0 };
+      const counts = { nv: 0, x4: 0, mx: 0, bf: 0 };
       for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) counts[cur.cell(r, l)]++;
-      grid.setAttribute('aria-label', `${cur.label}: ${fmtPct(pctOf(cur))}% of 144 linear-layer GEMMs in NVFP4 (${counts.nv} NVFP4, ${counts.mx} MXFP8, ${counts.bf} BF16). ${cur.desc}.`);
+      const parts = Object.keys(counts).filter((s) => counts[s]).map((s) => `${counts[s]} ${STATE_NAME[s]}`).join(', ');
+      grid.setAttribute('aria-label', `${cur.label}: ${fmtPct(pctOf(cur))}% of 144 linear-layer GEMMs in ${cur.four || 'NVFP4'} (${parts}). ${cur.desc}.` +
+        (cur.src ? ` Source: ${cur.src[0]}.` : ''));
     }
     function setBig(v) { shownPct = v; big.innerHTML = `${fmtPct(v)}<small>%</small>`; }
+    function setText(rec) {
+      r1.textContent = `of linear-layer GEMMs in ${rec.four || 'NVFP4'}`;
+      r2.textContent = rec.desc;
+      r3.replaceChildren();
+      if (rec.src) {
+        r3.append('Source: ');
+        const a = make('a', '', r3, rec.src[0]);
+        a.href = `#${rec.src[1]}`;
+      }
+    }
+    // the readout keeps the height of its tallest recipe at this width, so the grid never jumps during the tour
+    let readW = -1;
+    function fitRead(w) {
+      readW = w;
+      rt.style.minHeight = '';
+      let h = 0;
+      RECIPES.forEach((rec) => { setText(rec); h = Math.max(h, rt.offsetHeight); });
+      setText(cur);
+      rt.style.minHeight = `${h}px`;
+    }
     function pick(key, animate) {
       cur = RECIPES.find((r) => r.key === key) || cur;
       sg.set(cur.key);
-      r2.textContent = cur.desc;
+      setText(cur);
       paint();
       const to = pctOf(cur), from = shownPct;
-      live.textContent = `${cur.label}: ${fmtPct(to)}% of linear-layer GEMMs in NVFP4`;
+      live.textContent = `${cur.label}: ${fmtPct(to)}% of linear-layer GEMMs in ${cur.four || 'NVFP4'}`;
       if (animate && !reduce && d3 && from !== to) {
         d3.select(big).interrupt().transition().duration(560).ease(d3.easeCubicInOut)
           .tween('text', () => { const i = d3.interpolateNumber(from, to); return (t) => setBig(i(t)); });
       } else { if (d3) d3.select(big).interrupt(); setBig(to); }
     }
-    // one guided pass through the recipes while visible, until the viewer picks one; ends on Morse
-    const TOUR = ['bf16', 'humans', 'inkling', 'nvidia', 'morse'];
+    // one guided pass through the recipes while visible, in order of 4-bit coverage, until the viewer picks one; ends on Morse
+    const TOUR = RECIPES.map((r) => r.key);
     function stopTour() { auto = false; if (timer) clearTimeout(timer); timer = 0; }
     function tourStep() {
       timer = 0;
@@ -921,8 +980,11 @@
 
     layoutGrid(true);
     pick(cur.key, false);
-    const ro = new ResizeObserver(() => layoutGrid(false));
+    // lay out on the next frame, outside the observer callback (a relayout changes the height it observes)
+    let rq = 0;
+    const ro = new ResizeObserver(() => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; if (!destroyed) layoutGrid(false); }); });
     ro.observe(root);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!destroyed) { fitButtons(); fitRead(readW); } });
     const io = watchVisible(root, (v) => { visible = v; syncTour(); });
     // a theme switch recolors the cells at once (their color transitions are for recipe sweeps only)
     const instant = () => {
@@ -939,6 +1001,7 @@
       destroy() {
         destroyed = true;
         stopTour();
+        if (rq) cancelAnimationFrame(rq);
         ro.disconnect();
         if (io) io.disconnect();
         mo.disconnect();
