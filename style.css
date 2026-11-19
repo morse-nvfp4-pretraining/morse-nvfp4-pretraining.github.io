@@ -26,11 +26,11 @@
   --mxfp8: #c9c7c1;
   --bound: #8a8984;
 
-  /* one sans family for headings, text and labels; a math serif only for variables */
-  --font-display: "Geist", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Geist", "Helvetica Neue", Arial, sans-serif;
-  --font-ui: "Geist", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* IBM Plex: Serif for the title, headings and headline numbers; Sans for text and labels; Mono for numbers */
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --font-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
 
   --measure: 680px;
@@ -82,16 +82,16 @@ a:hover { text-decoration-thickness: 2px; }
 /* ------------------------------------------------------------------ hero */
 .hero { padding-block: 64px 8px; }
 h1 {
-  font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.1;
-  letter-spacing: -0.028em; margin: 0; text-wrap: balance;
+  font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.12;
+  letter-spacing: -0.018em; margin: 0; text-wrap: balance;
 }
 /* ------------------------------------------------------------------ sections */
 section { padding-top: 72px; scroll-margin-top: 16px; }
 .sec-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; margin-bottom: 18px; }
 .sec-no { font-family: var(--font-mono); font-size: 13px; color: var(--accent); letter-spacing: 0.02em; }
 h2 {
-  font-family: var(--font-display); font-weight: 600; font-size: clamp(27px, 3.6vw, 36px); line-height: 1.12;
-  letter-spacing: -0.024em; margin: 0; text-wrap: balance;
+  font-family: var(--font-display); font-weight: 500; font-size: clamp(27px, 3.6vw, 36px); line-height: 1.15;
+  letter-spacing: -0.015em; margin: 0; text-wrap: balance;
 }
 .sec-kicker { grid-column: 2; font-family: var(--font-ui); font-size: 13.5px; color: var(--muted); margin: 6px 0 0; }
 h3 { font-family: var(--font-ui); font-weight: 600; font-size: 15px; color: var(--ink); margin: 44px 0 10px; }
@@ -396,7 +396,7 @@ ol.refs a { word-break: break-word; }
 .ng-label a:hover { text-decoration: underline; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .stat { min-width: 0; }
-.stat .n { margin: 0; font-size: clamp(32px, 3.6vw, 42px); font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat .n { margin: 0; font-family: var(--font-display); font-size: clamp(34px, 3.8vw, 44px); font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: var(--accent); font-variant-numeric: lining-nums tabular-nums; }
 .stat .n small { font-size: 0.55em; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 1px; }
 .stat .l { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .stat .s { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--faint); }
@@ -413,7 +413,7 @@ section.intro { padding-top: 46px; }
 .prose p:last-child { margin-bottom: 0; }
 ol.contrib { list-style: none; counter-reset: c; margin: 26px 0 8px; padding: 0; display: grid; gap: 20px; }
 ol.contrib > li { counter-increment: c; position: relative; padding-left: 38px; }
-ol.contrib > li::before { content: counter(c); position: absolute; left: 0; top: -3px; font-size: 26px; font-weight: 600; line-height: 1; color: var(--accent); letter-spacing: -0.02em; }
+ol.contrib > li::before { content: counter(c); position: absolute; left: 0; top: -3px; font-family: var(--font-display); font-size: 27px; font-weight: 500; line-height: 1; color: var(--accent); }
 ol.contrib p { margin: 0 0 8px; }
 ol.contrib ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
 ol.contrib li::marker { color: var(--faint); }
@@ -422,11 +422,11 @@ ol.contrib li::marker { color: var(--faint); }
 section { padding-top: 84px; }
 .sec-head { display: block; text-align: center; margin-bottom: 22px; }
 .sec-head h2 { display: inline; }
-.sec-no { font-family: var(--font-display); font-size: clamp(27px, 3.6vw, 36px); line-height: 1.12; font-weight: 600; letter-spacing: -0.024em;
+.sec-no { font-family: var(--font-display); font-size: clamp(27px, 3.6vw, 36px); line-height: 1.15; font-weight: 500; letter-spacing: -0.015em;
   color: var(--accent); margin-right: 0.45em; font-variant-numeric: lining-nums; }
 .sec-no:empty { display: none; }
 .sec-kicker { display: block; margin: 10px auto 0; font-family: var(--font-ui); font-size: 15px; color: var(--muted); max-width: 640px; }
-h3.sub { font-family: var(--font-display); font-weight: 600; font-size: clamp(19px, 2.2vw, 22px); letter-spacing: -0.015em; text-align: center;
+h3.sub { font-family: var(--font-display); font-weight: 500; font-size: clamp(20px, 2.3vw, 23px); letter-spacing: -0.01em; text-align: center;
   color: var(--ink); margin: 56px 0 10px; line-height: 1.25; scroll-margin-top: 16px; }
 h3.sub .sub-no { color: var(--accent); margin-right: 10px; font-variant-numeric: lining-nums tabular-nums; }
 
