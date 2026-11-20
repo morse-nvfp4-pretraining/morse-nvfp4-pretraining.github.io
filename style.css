@@ -474,3 +474,17 @@ td.n.noise { color: var(--faint); }
 tr.ours td.n.noise { color: var(--faint); font-weight: 500; }
 th.n { font-family: var(--font-ui); font-size: 12px; }
 .table-wrap td:first-child { white-space: nowrap; }
+
+/* long-run tables: compact final-results table, equal zero-shot columns with the average set off */
+#table-long th, #table-long td { padding-top: 6px; padding-bottom: 6px; }
+#table-long { font-size: 12.5px; }
+#table-downstream { table-layout: fixed; min-width: 860px; }
+#table-downstream th:first-child, #table-downstream td:first-child { width: 190px; }
+#table-downstream th:nth-child(10), #table-downstream td:nth-child(10) { font-weight: 600; color: var(--ink); background: var(--surface); }
+table.recipes td { font-size: 13px; line-height: 1.45; }
+table.recipes th:first-child, table.recipes td:first-child { white-space: nowrap; }
+#table-downstream th:nth-child(11), #table-downstream td:nth-child(11) { width: 84px; }
+#table-downstream th:nth-child(12), #table-downstream td:nth-child(12) { width: 124px; white-space: nowrap; }
+#table-long tr.section td, #table-long tr.group td { padding-top: 10px; padding-bottom: 4px; }
+table.recipes tr.ours td { font-weight: 400; color: var(--ink); }
+table.recipes tr.ours td:first-child { font-weight: 600; color: var(--accent); }

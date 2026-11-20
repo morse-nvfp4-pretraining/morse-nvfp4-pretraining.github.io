@@ -272,7 +272,6 @@
   }
 
   const METHODS = [
-    { key: 'rtn', name: 'Round to nearest', color: '--bound', run: (x) => roundNearest(x) },
     { key: 'sr', name: 'Stochastic rounding', color: '--slate', run: stochastic },
     { key: 'q2', name: 'Quartet II', color: '--mseden', run: quartet2 },
     { key: 'm4', name: 'Morse-4d', color: '--morse4', run: morse4d },
@@ -332,11 +331,11 @@
 
   css('cmp-css', `
 .cmp { margin: 0 auto; }
-.cmp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 22px; }
-@media (max-width: 640px) { .cmp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; } }
+.cmp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; }
+@media (max-width: 560px) { .cmp-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
 .cmp-panel { min-width: 0; }
 .cmp-name { margin: 0; text-align: center; font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
-.cmp-rand { margin: 1px 0 4px; text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--faint); line-height: 1.3; min-height: 2.6em; }
+.cmp-rand { margin: 1px 0 4px; text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--faint); line-height: 1.3; }
 .cmp-rand i { font-family: var(--font-math, var(--font-display)); font-size: 1.1em; }
 .cmp-num { margin: 0; text-align: center; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink);
   font-variant-numeric: tabular-nums; line-height: 1.35; }
@@ -352,7 +351,6 @@
 .cmp-ctrl { display: flex; justify-content: center; margin-top: 14px; }
 .cmp-ctrl .seg button { min-width: 6.5em; }
 .cmp-ctrl button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }   /* .seg clips outside */
-@media (max-width: 640px) { .cmp-num { font-size: 11.5px; } .cmp-num.cmp-mean { font-size: 10.5px; } }
 `);
 
   MV.compare = function (el) {
@@ -371,6 +369,7 @@
     }
     let first = runAll(draw);
     let shown = first.shown, mseNow = first.mse, mseSum = first.mse.slice(), nDraws = 1;
+    const start = first;
 
     // one shared value scale for every panel; the error strip is the same scale magnified EXPECTED.errZoom times
     const Y = { lo: EXPECTED.domain[0], hi: EXPECTED.domain[1] };
@@ -391,6 +390,8 @@
       'aria-label': 'New draw: re-sample stochastic rounding, Quartet II and Morse-4d' }, seg);
     const btn100 = h('button', { type: 'button', text: '100 draws',
       'aria-label': 'Add 100 draws to the mean squared error' }, seg);
+    const btnReset = h('button', { type: 'button', text: 'Reset',
+      'aria-label': 'Reset to the first draw and clear the means' }, seg);
     function numbers() {
       panels.forEach((P) => {
         P.now.textContent = `MSE ${f2(mseNow[P.k])} ×10⁻³`;
@@ -400,13 +401,13 @@
 
     function describe() {
       const parts = METHODS.map((m, k) => `${m.name}, ${f2(mseSum[k] / nDraws)}`);
-      root.setAttribute('aria-label', 'Sixteen values of one actual gradient group, encoded four ways. Mean squared '
+      root.setAttribute('aria-label', 'Sixteen values of one actual gradient group, encoded three ways. Mean squared '
         + `error per value over the 128-value block, times 10 to the minus 3, averaged over ${nDraws} draws: ` + parts.join('; ') + '.');
       panels.forEach((P) => {
         const err = shown[P.k].map((v, i) => v - input[i]);
         const worst = err.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
         P.svg.setAttribute('aria-label', `${P.m.name}: input values as rings, encoded values as dots, and each value's `
-          + `error below. Largest error${P.m.key === 'rtn' ? '' : ' in this draw'} ${Math.abs(worst).toFixed(2)} times `
+          + `error below. Largest error in this draw ${Math.abs(worst).toFixed(2)} times `
           + `the block's typical value size.`);
       });
     }
@@ -488,6 +489,13 @@
     }
     btn.addEventListener('click', () => addDraws(1));
     btn100.addEventListener('click', () => addDraws(100));
+    btnReset.addEventListener('click', () => {
+      state = EXPECTED.firstDraw;
+      draw = makeDraw(state);
+      mseNow = start.mse; mseSum = start.mse.slice(); nDraws = 1;
+      numbers();
+      animateTo(start.shown);
+    });
 
     renderAll();
     numbers();

@@ -245,7 +245,7 @@
       }
       list.push({ key: 'actual', label: 'actual gradient', raw, group: gi });
     }
-    list.push({ key: 'heavy', label: 'heavy-tailed', raw: studentT3(64, 1), group: -1 });   // Student-t, 3 degrees of freedom
+    if (!list.length) list.push({ key: 'heavy', label: 'heavy-tailed', raw: studentT3(64, 1), group: -1 });   // fallback only: Student-t, 3 dof
     for (const inp of list) {
       // compute on a power-of-two rescale (keeps every microscale's mantissa, so the rounding is the raw block's);
       // display divides by the block's RMS (labelled "value")
@@ -268,7 +268,7 @@
 .${PA}-legend > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .${PA}-legend svg { width: 26px; height: 10px; overflow: visible; flex: none; }
 .${PA}-n { font-family: var(--font-display); font-style: italic; font-size: 14px; }
-.${PA}-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 32px; }
+.${PA}-panels { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; margin: 0 auto; }
 .${PA}-narrow .${PA}-panels { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .${PA}-panel { min-width: 0; }
 .${PA}-tag { font-size: 12.5px; color: var(--ink); margin: 0 0 4px; }
@@ -364,7 +364,7 @@
         for (let k = 0; k < 64; k++) e += (tmp[k] - i.x[k]) ** 2;
         e1 += e / i.norm2;
       }
-      i.e1 = e1 / R1;
+      i.e1 = Math.sqrt(e1 / R1);   // root of Morse-4d's expected squared error of one encoding: the 1/sqrt(N) reference starts here
       i.maxClip = 0;
       for (let k = 0; k < 16; k++) i.maxClip = Math.max(i.maxClip, Math.abs(i.expSR[i.group * 16 + k] - i.x[i.group * 16 + k]) / i.rms);
       i.ready = true;
@@ -377,10 +377,11 @@
       recN.length = 0; recSR.length = 0; recM.length = 0;
       curSR = NaN; curM = NaN;
     }
+    // error of the average, ||mean - x|| / ||x|| (not squared): an unbiased encoder's falls as 1/sqrt(N)
     function errOf(sum) {
       let e = 0;
       for (let k = 0; k < 64; k++) { const r = sum[k] / N - inp.x[k]; e += r * r; }
-      return e / inp.norm2;
+      return Math.sqrt(e / inp.norm2);
     }
     function step() {
       codec.sr(inp.x, inp.scales, tmp);
@@ -396,8 +397,8 @@
     el.replaceChildren();
     const root = make('div', `${PA}-root`, el);
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Averaging N independent encodings of the same block: stochastic rounding (SR) against Morse-4d. ' +
-      'Left: running mean of one 16-value group against its true values. Right: relative squared error of the mean against N, log-log, with a 1/N reference.');
+    root.setAttribute('aria-label', 'Averaging N independent encodings of the same actual gradient block: stochastic rounding (SR) against Morse-4d. ' +
+      'Relative error of the mean against N, log-log, with a 1 over square root of N reference.');
     const controls = make('div', `${PA}-controls`, root);
     let inSeg = null;
     if (inputs.length > 1) {
@@ -425,14 +426,11 @@
     legend.innerHTML =
       `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-sr"/><circle cx="13" cy="5" r="3.6" class="${PA}-swd-sr"/></svg>SR</span>` +
       `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-m4"/><circle cx="13" cy="5" r="3.6" class="${PA}-swd-m4"/></svg>Morse-4d</span>` +
-      `<span><svg viewBox="0 0 26 10"><rect x="8.5" y="0.5" width="9" height="9" class="${PA}-sw-true"/></svg>true value</span>` +
-      `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-ref"/></svg><span>1/<i class="${PA}-n">N</i> reference</span></span>` +
-      `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-floor"/></svg>SR bias²</span>`;
+      `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-ref"/></svg><span>1/√<i class="${PA}-n">N</i> reference</span></span>` +
+      `<span><svg viewBox="0 0 26 10"><line x1="1" y1="5" x2="25" y2="5" class="${PA}-sw-floor"/></svg>SR bias</span>`;
     const panels = make('div', `${PA}-panels`, root);
-    const pA = make('div', `${PA}-panel`, panels), pB = make('div', `${PA}-panel`, panels);
-    const tagA = make('p', `${PA}-tag`, pA); tagA.innerHTML = '<b>(a)</b>running mean, one 16-value group';
-    const tagB = make('p', `${PA}-tag`, pB); tagB.innerHTML = '<b>(b)</b>error of the mean, whole 64-value block';
-    const hostA = make('div', `${PA}-chart`, pA), hostB = make('div', `${PA}-chart`, pB);
+    const pB = make('div', `${PA}-panel`, panels);
+    const hostA = null, hostB = make('div', `${PA}-chart`, pB);   // one chart: the error of the average (the running-mean panel is retired)
 
     // ------------------------------------------------ charts
     let A = null, B = null, width = 0;
@@ -528,16 +526,16 @@
       const m = { l: 40, r: 20, t: 20, b: 40 };
       const ih = narrow ? 200 : 214, iw = w - m.l - m.r, h = m.t + ih + m.b;
       const svg = d3.select(hostB).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h)
-        .attr('role', 'img').attr('aria-label', `Relative squared error of the mean of N encodings, N from 1 to 4096, log-log. Morse-4d falls as 1/N; SR levels off at its squared bias, ${(inp.bias * 100).toFixed(2)} percent bias.`);
+        .attr('role', 'img').attr('aria-label', `Relative error of the mean of N encodings, N from 1 to 4096, log-log. Morse-4d falls as 1 over square root of N; SR levels off at its bias, ${(inp.bias * 100).toFixed(2)} percent.`);
       const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
       const x = d3.scaleLog().domain([1, NMAX]).range([0, iw]);
-      const y = d3.scaleLog().domain([4e-7, 5e-2]).range([ih, 0]).clamp(true);
-      const yt = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2];
+      const y = d3.scaleLog().domain([6e-4, 0.25]).range([ih, 0]).clamp(true);
+      const yt = [1e-3, 1e-2, 1e-1];
       const xt = iw < 300 ? [1, 16, 256, 4096] : [1, 4, 16, 64, 256, 1024, 4096];
       const grid = g.append('g').attr('class', `${PA}-grid`);
       yt.forEach((v) => grid.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(v)).attr('y2', y(v)));
       yt.forEach((v) => g.append('text').attr('class', `${PA}-num`).attr('x', -8).attr('y', y(v)).attr('dy', '0.32em')
-        .attr('text-anchor', 'end').call(supTick, Math.round(Math.log10(v))));
+        .attr('text-anchor', 'end').text(v >= 0.01 ? `${Math.round(v * 100)}%` : `${v * 100}%`));
       g.append('line').attr('class', `${PA}-axis`).attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih);
       xt.forEach((v) => {
         g.append('line').attr('class', `${PA}-axis`).attr('x1', x(v)).attr('x2', x(v)).attr('y1', ih).attr('y2', ih + 4);
@@ -547,10 +545,10 @@
       const xl = g.append('text').attr('class', `${PA}-lab`).attr('x', iw / 2).attr('y', ih + 35).attr('text-anchor', 'middle');
       xl.append('tspan').text('encodings averaged, ');
       xl.append('tspan').attr('class', `${PA}-var`).text('N');
-      // ‖mean − x‖² / ‖x‖², with the italic x spaced off the norm bars
+      // ‖mean − x‖ / ‖x‖, with the italic x spaced off the norm bars
       const yl = g.append('text').attr('class', `${PA}-lab`).attr('x', -m.l).attr('y', -10);
       const part = (t, dx, v) => { const s = yl.append('tspan').text(t); if (dx) s.attr('dx', dx); if (v) s.attr('class', `${PA}-var`); };
-      part('‖mean − '); part('x', 0, true); part('‖² / ‖', 1.6); part('x', 0.8, true); part('‖²', 1.6);
+      part('‖mean − '); part('x', 0, true); part('‖ / ‖', 1.6); part('x', 0.8, true); part('‖', 1.6);
       // live count, right-aligned on the label line
       const nT = g.append('text').attr('class', `${PA}-count`).attr('x', iw).attr('y', -10).attr('text-anchor', 'end');
       nT.append('tspan').attr('class', `${PA}-var`).text('N');
@@ -558,14 +556,14 @@
       const id = `mv-averaging-clip-${Math.random().toString(36).slice(2, 8)}`;
       svg.append('defs').append('clipPath').attr('id', id).append('rect').attr('x', -4).attr('y', -4).attr('width', iw + 8).attr('height', ih + 8);
       const plot = g.append('g').attr('clip-path', `url(#${id})`);
-      // 1/N through Morse-4d's one-encoding error
-      const ref = plot.append('path').attr('class', `${PA}-ref`).attr('d', `M${x(1)},${y(inp.e1)}L${x(NMAX)},${y(inp.e1 / NMAX)}`);
-      const fl = plot.append('line').attr('class', `${PA}-floor`).attr('x1', 0).attr('x2', iw).attr('y1', y(inp.floor)).attr('y2', y(inp.floor));
-      const fLab = g.append('text').attr('class', `${PA}-faint`).attr('x', iw).attr('y', y(inp.floor) + 15).attr('text-anchor', 'end');
+      // 1/sqrt(N) through Morse-4d's one-encoding error; SR's floor is its bias
+      const ref = plot.append('path').attr('class', `${PA}-ref`).attr('d', `M${x(1)},${y(inp.e1)}L${x(NMAX)},${y(inp.e1 / Math.sqrt(NMAX))}`);
+      const fl = plot.append('line').attr('class', `${PA}-floor`).attr('x1', 0).attr('x2', iw).attr('y1', y(inp.bias)).attr('y2', y(inp.bias));
+      const fLab = g.append('text').attr('class', `${PA}-faint`).attr('x', iw).attr('y', y(inp.bias) + 15).attr('text-anchor', 'end');
       // this block's own bias (a 64-value draw, not the bias table's 128-value input). Under the floor, right-aligned;
       // the longest wording whose left end clears Morse-4d's 1/N path (it crosses the floor further left on phones)
       const pct = `${(inp.bias * 100).toFixed(2)}%`;
-      const wordings = [['SR bias², ', ' bias on this block'], ['SR bias², ', ' bias'], ['', ' bias']];
+      const wordings = [['SR bias ', ' on this block'], ['SR bias ', ''], ['', ' bias']];
       for (const [pre, post] of wordings) {
         fLab.selectAll('tspan').remove();
         if (pre) fLab.append('tspan').text(pre);
@@ -573,7 +571,7 @@
         fLab.append('tspan').text(post);
         const tw = fLab.node().getComputedTextLength ? fLab.node().getComputedTextLength() : 0;
         const nLeft = x.invert(Math.max(0, iw - tw - 6));
-        if (y(inp.e1 / nLeft) - y(inp.floor) >= 28) break;
+        if (y(inp.e1 / Math.sqrt(nLeft)) - y(inp.bias) >= 28) break;
       }
       void ref; void fl;   // the legend names both reference lines
       const pSR = plot.append('path').attr('class', `${PA}-line ${PA}-sr`).node();
@@ -587,7 +585,7 @@
       const w = Math.floor(root.getBoundingClientRect().width);
       width = w;
       root.classList.toggle(`${PA}-narrow`, w < 730);   // the page's .panels stack at the same width
-      A = buildA(animate);
+      A = null;
       B = buildB();
       draw();
     }
@@ -599,10 +597,10 @@
       return s;
     }
     function draw() {
-      if (!A || !B) return;
+      if (!B) return;
       B.nV.textContent = ` = ${d3.format(',')(N)}`;
       const show = N > 0;
-      const base = A.gi * 16;
+      const base = A ? A.gi * 16 : 0;
       const place = (arr, sums, resid) => {
         for (let k = 0; k < 16; k++) {
           const c = arr[k];
@@ -615,8 +613,10 @@
           c.classList.toggle(`${PA}-off`, rc !== r);   // open dot: off the magnified scale
         }
       };
-      place(A.dots.sr, sumSR, false); place(A.dots.m4, sumM, false);
-      place(A.dots.sr2, sumSR, true); place(A.dots.m42, sumM, true);
+      if (A) {
+        place(A.dots.sr, sumSR, false); place(A.dots.m4, sumM, false);
+        place(A.dots.sr2, sumSR, true); place(A.dots.m42, sumM, true);
+      }
       B.pSR.setAttribute('d', show ? path(recN, recSR, N, curSR) : '');
       B.pM.setAttribute('d', show ? path(recN, recM, N, curM) : '');
       [[B.hSR, curSR], [B.hM, curM]].forEach(([c, v]) => {

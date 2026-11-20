@@ -224,8 +224,8 @@
   const lrState = { mode: 'train' };
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
   const LR_SETUP = {
-    train: 'Training loss minus that of a BF16 run of the same length. 5-update means, rolling mean over 20 updates. Arrows: mean gap over the last 250 updates. Shaded: learning-rate decay.',
-    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length. 256 sequences every 100 updates, rolling mean over 1,100 updates (decay branches: 500). Dots and arrows: final 1,024-sequence evaluation. Shaded: learning-rate decay.',
+    train: 'Training loss minus that of a BF16 run of the same length.',
+    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length.',
   };
   legend('lr-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]);
   const lrCharts = ['25', '50', '100'].map((t) => chart(`lr-${t}`, (host, w) => {
@@ -353,7 +353,7 @@
     const y = d3.scaleLinear().domain([0, 16]).range([ih, 0]);
     g.append('rect').attr('class', 'band').attr('x', x(80)).attr('width', x(100) - x(80)).attr('height', ih);
     g.append('text').attr('class', 'faint italic').attr('x', x(90)).attr('y', 14).attr('text-anchor', 'middle').text('LR decay');
-    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias, % of gradient norm');
+    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias ‖E[ĝ] − g‖ / ‖g‖');
     xAxis(f, x, [0, 25, 50, 75, 100], (v) => `${v}`, 'tokens per parameter');
     const series = [];
     [['mixed', 'NVIDIA mixed'], ['morse4', 'Morse-4d']].forEach(([k, name]) => {
@@ -377,7 +377,7 @@
     g.append('rect').attr('class', 'band').attr('x', x0).attr('width', x1 - x0).attr('height', ih);
     g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 14).attr('text-anchor', 'middle').text('BF16 in');
     g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 28).attr('text-anchor', 'middle').text('NVIDIA mixed');
-    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias, % of gradient norm');
+    yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'bias ‖E[ĝ] − g‖ / ‖g‖');
     xAxis(f, d3.scaleLinear().domain([0, 23]).range([x.bandwidth() / 2, x(23) + x.bandwidth() / 2]), [0, 5, 10, 15, 20, 23], (v) => `${v}`, 'layer');
     const bw = x.bandwidth() / 2;
     [['mixed', 'NVIDIA mixed', 0], ['morse4', 'Morse-4d', 1]].forEach(([k, name, j]) => {
@@ -450,7 +450,7 @@
     const x = d3.scaleLinear().domain([0, 21.5]).range([0, iw]);
     const y = d3.scaleBand().domain(F.bars.map((b) => b[0])).range([0, ih]).paddingInner(0.32).paddingOuter(0.1);
     g.append('g').attr('class', 'grid').call(d3.axisBottom(x).tickValues([5, 10, 15, 20, 25]).tickSize(ih).tickFormat('')).select('.domain').remove();
-    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'error per value ×10³', 'lower');
+    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'error ×10³');
     const k = { morse4: 'morse4', mseden: 'mseden', sr: 'slate' };
     F.bars.forEach(([name, mse, key]) => {
       g.append('rect').attr('class', `bar k-${k[key]}`).attr('x', 0).attr('y', y(name)).attr('width', x(mse)).attr('height', y.bandwidth()).attr('rx', 2);
@@ -466,13 +466,13 @@
 
   chart('real', (host, w) => {
     const R = D.real, h = 190;
-    const f = frame(host, w, h, { t: 34, r: 74, b: 48, l: 70 });
+    const f = frame(host, w, h, { t: 34, r: 74, b: 48, l: 136 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0.9, 2.6]).range([0, iw]);
-    const rows = [['Quartet II', 'ms_eden', 'mseden'], ['SR', 'nvidia', 'slate']];
+    const rows = [['Quartet II (MS-EDEN)', 'ms_eden', 'mseden'], ['stochastic rounding', 'nvidia', 'slate']];
     const y = d3.scaleBand().domain(rows.map((r) => r[0])).range([0, ih]).paddingOuter(0.15);
     g.append('g').attr('class', 'grid').call(d3.axisBottom(x).tickValues([1.5, 2, 2.5]).tickSize(ih).tickFormat('')).select('.domain').remove();
-    xAxis(f, x, [1, 1.5, 2, 2.5], (v) => `${v}×`, 'error of one encoding, Morse-4d = 1', 'lower');
+    xAxis(f, x, [1, 1.5, 2, 2.5], (v) => `${v}×`, 'error of one encoding, Morse-4d = 1');
     g.append('line').attr('class', 'line k-morse4').attr('x1', x(1)).attr('x2', x(1)).attr('y1', -8).attr('y2', ih);
     g.append('text').attr('class', 'label-strong k-morse4 tc').attr('x', x(1)).attr('y', -12).attr('text-anchor', 'middle').text('Morse-4d');
     rows.forEach(([name, arm, k]) => {

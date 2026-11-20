@@ -187,16 +187,10 @@
 </div>
 
 <figure class="wide">
-  <div class="fig-head"><p class="fig-title">One actual gradient group, four ways to round it</p></div>
+  <div class="fig-head"><p class="fig-title">One actual gradient group</p></div>
   <div class="viz" data-viz="compare"></div>
 </figure>
 
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">An actual gradient group, rounded to NVFP4</p></div>
-  <div class="viz" data-viz="snap"></div>
-  <figcaption><span class="take">Each candidate microscale stretches the FP4 grid; Morse keeps the one with the least error.</span>
-    <span class="setup">16 values of an actual output gradient. The rounding step alone, before the rotation.</span></figcaption>
-</figure>
 
 <h3 class="sub" id="method-layer"><span class="sub-no">2.2</span>Where Morse sits in a linear layer</h3>
 <figure class="wide">
@@ -263,11 +257,9 @@
     <rect x="456" y="336" width="34" height="20" rx="6" class="box-det"/>
     <text x="500" y="351">no randomness</text>
     <rect x="660" y="336" width="34" height="20" rx="6" class="box-stock"/>
-    <text x="704" y="351">stock Transformer Engine</text>
+    <text x="704" y="351">Transformer Engine</text>
   </svg>
   </div></div>
-  <figcaption><span class="take">Three fused encode kernels in the backward pass; one rotation cancels inside each GEMM.</span>
-    <span class="setup">The backward kernel reads dY once and encodes both orientations; saved Ŵ and X̂ are re-encoded.</span></figcaption>
 </figure>
 
 <pre class="algo" aria-label="Algorithm: Morse in the backward pass of a linear layer"><span class="h">Algorithm 1. Morse in the backward pass of a linear layer</span>
@@ -290,11 +282,9 @@
 <div class="metrics" aria-label="How the error and bias are measured">
     <p class="metrics-title">What we measure</p>
     <dl>
-      <dt>Error per value</dt><dd><span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²], &nbsp;<span class="math">x</span> ~ <span class="math">N</span>(0, 1); <span class="math">Q</span> rounds <span class="math">x</span> to NVFP4 and back</dd>
-      <dt>Lowest error for NVFP4 rounding</dt><dd>nearest FP4 value with the best microscale; biased, so no unbiased encoder reaches it (the best unbiased one is 0.7% above)</dd>
-      <dt>Error on actual gradients</dt><dd>‖<span class="math">Q</span>(<span class="math">A</span>)·<span class="math">Q</span>(<span class="math">B</span>) − <span class="math">AB</span>‖² for each backward GEMM, relative to Morse-4d</dd>
-      <dt>Bias</dt><dd>‖<span class="math">E</span>[<span class="math">Q</span>(<span class="math">X</span>)] − <span class="math">X</span>‖ / ‖<span class="math">X</span>‖, the expectation taken by averaging many encodings; values in gray are below the noise left after averaging</dd>
-      <dt>Gap to BF16</dt><dd>loss of a recipe minus loss of BF16, on the same batches</dd>
+      <dt>Error</dt><dd><span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²], &nbsp;<span class="math">x</span> ~ <span class="math">N</span>(0, 1)</dd>
+      <dt>Error on actual gradients</dt><dd>‖<span class="math">Q</span>(<span class="math">A</span>)·<span class="math">Q</span>(<span class="math">B</span>) − <span class="math">AB</span>‖² for each backward GEMM</dd>
+      <dt>Bias</dt><dd>‖<span class="math">E</span>[<span class="math">Q</span>(<span class="math">X</span>)] − <span class="math">X</span>‖ / ‖<span class="math">X</span>‖</dd>
     </dl>
   </div>
   <div class="notes">
@@ -309,67 +299,26 @@
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Error of one encoding</p></div>
   <div class="panels r-11">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>Gaussian values, error per value</p><div class="chart" id="free"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Gaussian values</p><div class="chart" id="free"></div></div>
     <div class="panel"><p class="panel-tag"><b>(b)</b>24 actual gradient GEMMs, relative to Morse-4d</p><div class="chart" id="real"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d is within 4% of the lowest error for NVFP4 rounding, and lowest on every actual gradient.</span>
-    <span class="setup">(a) <span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²] ×10³ on N(0, 1). Stochastic rounding: Transformer Engine's, as in NVIDIA's recipe. (b) one dot per GEMM, Qwen3.5-0.8B at updates 1,000 and 6,000.</span></figcaption>
+    <span class="setup">(a) <span class="math">E</span>[(<span class="math">Q</span>(<span class="math">x</span>) − <span class="math">x</span>)²] ×10³ on N(0, 1). (b) One dot per GEMM.</span></figcaption>
 </figure>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Average many encodings, live</p></div>
   <div class="viz" data-viz="averaging"></div>
-  <figcaption><span class="take">Morse-4d's average converges to the input; stochastic rounding's stops at its bias.</span>
-    <span class="setup">Error of the mean of N independent encodings of the same input, relative to the input's norm.</span></figcaption>
+  <figcaption><span class="setup">Error of the mean of N independent encodings of the same input, relative to the input's norm.</span></figcaption>
 </figure>
-
-<div class="table-wrap">
-  <table>
-    <caption>Bias on five input shapes (%)</caption>
-    <thead><tr><th>Input</th><th>What it is</th><th>Why it matters</th><th class="n">Morse-4d</th><th class="n">Quartet II</th><th class="n">SR</th></tr></thead>
-    <tbody>
-      <tr><td>Gaussian</td><td>128 normal values</td><td>Typical case</td><td class="n noise">0.011</td><td class="n noise">0.033</td><td class="n">0.45</td></tr>
-      <tr><td>Heavy-tailed</td><td>Student-t, 3 d.o.f.</td><td>Gradients are heavy-tailed</td><td class="n noise">0.008</td><td class="n noise">0.069</td><td class="n">1.04</td></tr>
-      <tr><td>One spike</td><td>One value at 40σ</td><td>Outlier features</td><td class="n noise">0.016</td><td class="n">0.25</td><td class="n">0.24</td></tr>
-      <tr><td>4 nonzeros</td><td>124 zeros, 4 values</td><td>Sparse gradients</td><td class="n noise">0.014</td><td class="n">1.61</td><td class="n">0.40</td></tr>
-      <tr><td>One-hot</td><td>One nonzero value</td><td>Most extreme sparse case</td><td class="n noise">0.014</td><td class="n">0.13</td><td class="n">0.00</td></tr>
-    </tbody>
-  </table>
-  <p class="table-note">One block of 128 values per input; bias of the average of 65,536 encodings (Quartet II: 16,384). Gray: below the noise left after averaging, about 0.03% (Quartet II: 0.07%). SR encodes the one-hot block exactly. Quartet II: its MS-EDEN gradient encoder <a class="cite" href="#ref-quartet2"></a>.</p>
-</div>
-
-<div class="table-wrap">
-  <table>
-    <caption>Remove one component at a time</caption>
-    <thead><tr><th></th><th class="n">Error, median</th><th class="n">Error, worst</th><th class="n">Bias, worst input (%)</th><th class="n">Shrink change across sizes (%)</th></tr></thead>
-    <tbody>
-      <tr class="ours"><td>Morse-4d</td><td class="n">1.000</td><td class="n">1.000</td><td class="n noise">0.016</td><td class="n noise">0.002</td></tr>
-      <tr><td>No rotation</td><td class="n">75</td><td class="n">90</td><td class="n">8.3</td><td class="n">0.002*</td></tr>
-      <tr><td>Hadamard rotation</td><td class="n">1.03</td><td class="n">2.67</td><td class="n">2.2</td><td class="n">0.002*</td></tr>
-      <tr><td>One microscale</td><td class="n">1.33</td><td class="n">1.35</td><td class="n noise">0.015</td><td class="n">0.003</td></tr>
-      <tr><td>No stretch</td><td class="n">1.004</td><td class="n">1.017</td><td class="n">0.06</td><td class="n">0.083</td></tr>
-    </tbody>
-  </table>
-  <p class="table-note">Error of the average of 128 encodings on actual gradients, relative to Morse-4d. Bias: worst of the five inputs above. Shrink change: how much the average shrink varies across input sizes. Gray: below the noise. *Same as Morse-4d by construction: Gaussian blocks look the same under any rotation.</p>
-</div>
 
 <div class="notes">
   <ul>
-    <li>Morse-4d has no bias we can measure on any of the five shapes, including outliers and sparse blocks.</li>
-    <li>Every component has a job: without the rotation, the average is 75× worse; a Hadamard rotation leaves 2.2% bias on sparse blocks; one microscale costs 33% more error; without the stretch, a small bias (0.06%) comes back.</li>
-    <li>Headroom: the best possible unbiased encoder would lower the final loss by only <span class="num">0.0003</span> on Qwen3.5 and <span class="num">0.0001</span> on Llama-3.2.</li>
+    <li>Morse-4d has no bias we can measure on any of the five shapes, including outliers and sparse blocks (Appendix A.3).</li>
+    <li>Every component has a job: without the rotation, the average is 75× worse; a Hadamard rotation leaves 2.2% bias on sparse blocks; one microscale costs 33% more error; without the stretch, a small bias (0.06%) comes back (Appendix A.3).</li>
+    <li>Headroom: the best possible unbiased encoder would lower the final loss by only <span class="num">0.0003</span> on Qwen3.5 and <span class="num">0.0001</span> on Llama-3.2 (Appendix A.3).</li>
   </ul>
 </div>
-
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">How much is left for a better unbiased encoder?</p></div>
-  <div class="panels">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="headroom-qwen"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="headroom-llama"></div></div>
-  </div>
-  <figcaption><span class="take">Almost nothing: Morse-4d is within 0.0003 of the extrapolated best unbiased encoder.</span>
-    <span class="setup">Backward-only gap to BF16 (final held-out loss) against error per value on Gaussian data. Line through Morse-2d and Morse-4d, extended to the lowest error an unbiased encoder can reach.</span></figcaption>
-</figure>
 
 <!-- ============================================================ 3 LONG RUNS -->
 <section id="long">
@@ -391,6 +340,17 @@
 </div>
 
 <h3 class="sub" id="long-curves"><span class="sub-no">3.2</span>Training curves</h3>
+<div class="wide table-wrap">
+  <table class="recipes">
+    <caption>The two recipes in the long runs</caption>
+    <thead><tr><th>Recipe</th><th>Forward pass</th><th>Backward pass</th><th>Layers in BF16</th><th class="n">GEMMs in NVFP4</th></tr></thead>
+    <tbody>
+      <tr><td>NVIDIA mixed NVFP4 <a class="cite" href="#ref-nvidia2025"></a></td><td>NVFP4, round to nearest; 16×16 weight scales</td><td>NVFP4, stochastic rounding on gradients; 16-point Hadamard transform before the weight gradient</td><td>last 4 of 24</td><td class="n">83%</td></tr>
+      <tr class="ours"><td>Morse-4d</td><td>NVFP4, nearest value with the best of 4 microscales</td><td>Morse-4d: random rotation and stretch, best of 4 microscales, one constant</td><td>none</td><td class="n">100%</td></tr>
+    </tbody>
+  </table>
+</div>
+
 <figure class="wide">
   <div class="fig-head">
     <p class="fig-title">Gap to BF16 over each long run</p>
@@ -406,7 +366,7 @@
     <div class="panel"><p class="panel-tag"><b>(c)</b>100 tokens per parameter</p><div class="chart" id="lr-100"></div></div>
   </div>
   <figcaption><span class="take">With every layer in NVFP4, Morse-4d beats NVIDIA mixed NVFP4 at every training length.</span>
-    <span class="setup" id="lr-setup">Training loss minus that of a BF16 run of the same length. 5-update means, rolling mean over 20 updates. Arrows: mean gap over the last 250 updates. Shaded: learning-rate decay.</span></figcaption>
+    <span class="setup" id="lr-setup">Training loss minus that of a BF16 run of the same length.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-tables"><span class="sub-no">3.3</span>Final results</h3>
@@ -430,7 +390,7 @@
     </thead>
     <tbody></tbody>
   </table>
-  <p class="table-note">vs. base: against NVIDIA mixed NVFP4. To match BF16: extra training tokens to reach the BF16 run's held-out loss at the same point, from a power law through each recipe's three points, and the linear-layer speedup over BF16 that remains at a hidden size of 16,384 and an MLP size of 53,248. †keeps its last 4 of 24 layers in BF16. ‡extrapolated beyond the measured points.</p>
+  <p class="table-note">vs. base: against NVIDIA mixed NVFP4. To match BF16: extra training tokens to reach the BF16 run's held-out loss at the same point, from a power law through each recipe's points, and the linear-layer speedup over BF16 that remains at a hidden size of 16,384 and an MLP size of 53,248. †keeps its last 4 of 24 layers in BF16. ‡extrapolated beyond the measured points.</p>
 </div>
 
 <h3 class="sub" id="long-bias"><span class="sub-no">3.4</span>Bias of the backward pass</h3>
@@ -442,7 +402,7 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>per layer, end of training</p><div class="chart" id="health-b"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d's backward pass stays nearly unbiased over the whole run, while NVIDIA mixed NVFP4's bias doubles to 10% of the gradient.</span>
-    <span class="setup">Bias = ‖E[ĝ] − g‖ / ‖g‖. ĝ: each recipe's gradient on a held-out batch, averaged over 8 random rounding draws and noise-corrected; g: the exact gradient from a BF16 backward pass on the same forward. 17 checkpoints per recipe. NVIDIA mixed runs layers 20–23 in BF16, so their bias is zero.</span></figcaption>
+    <span class="setup">Bias = ‖E[ĝ] − g‖ / ‖g‖. ĝ: each recipe's gradient on a held-out batch, averaged over 8 random rounding draws; g: the exact gradient from a BF16 backward pass on the same forward.</span></figcaption>
 </figure>
 
 <div class="notes">
@@ -461,8 +421,8 @@
     <div class="panel"><p class="panel-tag"><b>(a)</b>training loss at every update</p><div class="chart" id="stab-a"></div></div>
     <div class="panel"><p class="panel-tag"><b>(b)</b>size of each spike</p><div class="chart" id="stab-b"></div></div>
   </div>
-  <figcaption><span class="take">Morse-4d has no more loss spikes than BF16: both runs have the same 9 spikes, so they come from the data, not from NVFP4.</span>
-    <span class="setup">Spike: an update whose loss is more than 6 robust standard deviations above the median of the previous 200 updates. Loss shown as the range per 50 updates. No run skipped an update or had a non-finite loss.</span></figcaption>
+  <figcaption><span class="take">Morse-4d has no more loss spikes than BF16.</span>
+    <span class="setup">Spike: an update whose loss is more than 6 standard deviations above the median of the previous 200 updates.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-zeroshot"><span class="sub-no">3.6</span>Zero-shot accuracy</h3>
@@ -548,7 +508,7 @@
   <ul>
     <li>Speed is the forward and backward pass of one decoder block’s linear layers on one B200, at Llama-3.1 sizes <a class="cite" href="#ref-llama3"></a>.</li>
     <li>At the 405B size, Morse-4d runs 3.2× faster than BF16 and 1.3× faster than NVIDIA mixed NVFP4, which loses speed to its BF16 layers. It is about 5% slower than NVIDIA full NVFP4, which trains to a much worse loss.</li>
-    <li>The speedup grows with layer size: 1.8× at 8B, 2.8× at 70B, 3.2× at 405B (Appendix A.5). NVFP4’s dense peak is 3× FP8 on Blackwell Ultra <a class="cite" href="#ref-nvblog"></a>.</li>
+    <li>The speedup grows with layer size: 1.8× at 8B, 2.8× at 70B, 3.2× at 405B (Appendix A.6). NVFP4’s dense peak is 3× FP8 on Blackwell Ultra <a class="cite" href="#ref-nvblog"></a>.</li>
   </ul>
 </div>
 
@@ -620,7 +580,48 @@
     <span class="setup">The same actual 64-value block. One Haar rotation and stretch per draw. New draw re-samples both.</span></figcaption>
 </figure>
 
-<h3 class="sub" id="design"><span class="sub-no">A.3</span>Design choices, one at a time</h3>
+<h3 class="sub" id="bias-ablations"><span class="sub-no">A.3</span>Bias, ablations and headroom</h3>
+<div class="table-wrap">
+  <table>
+    <caption>Bias on five input shapes (%)</caption>
+    <thead><tr><th>Input</th><th>What it is</th><th>Why it matters</th><th class="n">Morse-4d</th><th class="n">Quartet II</th><th class="n">SR</th></tr></thead>
+    <tbody>
+      <tr><td>Gaussian</td><td>128 normal values</td><td>Typical case</td><td class="n noise">0.011</td><td class="n noise">0.033</td><td class="n">0.45</td></tr>
+      <tr><td>Heavy-tailed</td><td>Student-t, 3 d.o.f.</td><td>Gradients are heavy-tailed</td><td class="n noise">0.008</td><td class="n noise">0.069</td><td class="n">1.04</td></tr>
+      <tr><td>One spike</td><td>One value at 40σ</td><td>Outlier features</td><td class="n noise">0.016</td><td class="n">0.25</td><td class="n">0.24</td></tr>
+      <tr><td>4 nonzeros</td><td>124 zeros, 4 values</td><td>Sparse gradients</td><td class="n noise">0.014</td><td class="n">1.61</td><td class="n">0.40</td></tr>
+      <tr><td>One-hot</td><td>One nonzero value</td><td>Most extreme sparse case</td><td class="n noise">0.014</td><td class="n">0.13</td><td class="n">0.00</td></tr>
+    </tbody>
+  </table>
+  <p class="table-note">One block of 128 values per input; bias of the average of 65,536 encodings.</p>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <caption>Ablate one component at a time</caption>
+    <thead><tr><th></th><th class="n">Error, median</th><th class="n">Error, worst</th><th class="n">Bias, worst input (%)</th></tr></thead>
+    <tbody>
+      <tr class="ours"><td>Morse-4d</td><td class="n">1.000</td><td class="n">1.000</td><td class="n noise">0.016</td></tr>
+      <tr><td>No rotation</td><td class="n">75</td><td class="n">90</td><td class="n">8.3</td></tr>
+      <tr><td>Hadamard rotation</td><td class="n">1.03</td><td class="n">2.67</td><td class="n">2.2</td></tr>
+      <tr><td>One microscale</td><td class="n">1.33</td><td class="n">1.35</td><td class="n noise">0.015</td></tr>
+      <tr><td>No stretch</td><td class="n">1.004</td><td class="n">1.017</td><td class="n">0.06</td></tr>
+    </tbody>
+  </table>
+  <p class="table-note">Error of the average of 128 encodings on actual gradients, relative to Morse-4d. Bias: worst of the five inputs above.</p>
+</div>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">How much is left for a better unbiased encoder?</p></div>
+  <div class="panels">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="headroom-qwen"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="headroom-llama"></div></div>
+  </div>
+  <figcaption><span class="take">Morse-4d is within 0.0003 of the extrapolated best unbiased encoder.</span>
+    <span class="setup">Backward-only gap to BF16 (final held-out loss) against error per value on Gaussian data. Line through Morse-2d and Morse-4d, extended to the lowest error an unbiased encoder can reach.</span></figcaption>
+</figure>
+
+<h3 class="sub" id="design"><span class="sub-no">A.4</span>Design choices, one at a time</h3>
 <div class="notes">
   <ul>
     <li>From MS-EDEN to Morse-4d takes three changes: one constant, a dense random rotation, and the best of 4 microscales.</li>
@@ -645,7 +646,7 @@
     <span class="setup">Gaussian groups. Error relative to Morse-4d. 32,768 rows share one rotation in our layers.</span></figcaption>
 </figure>
 
-<h3 class="sub" id="microscales"><span class="sub-no">A.4</span>Microscales</h3>
+<h3 class="sub" id="microscales"><span class="sub-no">A.5</span>Microscales</h3>
 <div class="notes">
   <ul>
     <li>Going from 1 to 4 microscales cuts the error above the best from 37% to 3%; 8 removes the rest at 1.8× the time. ScaleSearch searches 9 <a class="cite" href="#ref-scalesearch"></a>.</li>
@@ -680,7 +681,7 @@
     <span class="setup">The actual gradient group of section 2.1. Drag the handle or use the buttons.</span></figcaption>
 </figure>
 
-<h3 class="sub" id="speed-detail"><span class="sub-no">A.5</span>Speed in detail</h3>
+<h3 class="sub" id="speed-detail"><span class="sub-no">A.6</span>Speed in detail</h3>
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Linear-layer speedup over BF16</p></div>
   <div class="legend" id="speed-legend"></div>
