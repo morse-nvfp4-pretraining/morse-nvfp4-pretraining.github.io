@@ -325,7 +325,10 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  const times = (v) => v.toFixed(2) + '×';
+  // what each encoder draws at random, shown under its name
+  const RAND = { rtn: 'nothing random', sr: 'random: up or down, per value',
+    q2: 'random: Hadamard signs, microscale rounding', m4: 'random: rotation <i>R</i>, stretch <i>u</i>' };
+  const f2 = (v) => v.toFixed(2);
 
   css('cmp-css', `
 .cmp { margin: 0 auto; }
@@ -333,8 +336,11 @@
 @media (max-width: 640px) { .cmp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; } }
 .cmp-panel { min-width: 0; }
 .cmp-name { margin: 0; text-align: center; font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
-.cmp-num { margin: 2px 0 6px; text-align: center; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted);
-  font-variant-numeric: tabular-nums; line-height: 1.3; }
+.cmp-rand { margin: 1px 0 4px; text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--faint); line-height: 1.3; min-height: 2.6em; }
+.cmp-rand i { font-family: var(--font-math, var(--font-display)); font-size: 1.1em; }
+.cmp-num { margin: 0; text-align: center; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink);
+  font-variant-numeric: tabular-nums; line-height: 1.35; }
+.cmp-num.cmp-mean { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .cmp-panel svg { display: block; width: 100%; overflow: visible; }
 .cmp-zero { stroke: var(--rule-strong); stroke-width: 1; }
 .cmp-grid-line { stroke: var(--rule); stroke-width: 1; }
@@ -344,7 +350,9 @@
 .cmp-band { fill: var(--c); opacity: 0.2; }
 .cmp-err { stroke: var(--c); stroke-width: 2.2; stroke-linecap: round; }
 .cmp-ctrl { display: flex; justify-content: center; margin-top: 14px; }
+.cmp-ctrl .seg button { min-width: 6.5em; }
 .cmp-ctrl button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }   /* .seg clips outside */
+@media (max-width: 640px) { .cmp-num { font-size: 11.5px; } .cmp-num.cmp-mean { font-size: 10.5px; } }
 `);
 
   MV.compare = function (el) {
@@ -352,8 +360,17 @@
     const input = x.slice(G0, G0 + G).map((v) => v / RMS);
     let draw = makeDraw(EXPECTED.firstDraw);
     let state = EXPECTED.firstDraw;
-    const decodeAll = (d) => METHODS.map((m) => m.run(x, d).slice(G0, G0 + G).map((v) => v / RMS));
-    let shown = decodeAll(draw);
+    // one draw of every encoder: the shown group's decodes (value units) and the squared error per value over the whole
+    // 128-value block, x10^3 (value units, so the block's mean square is 1)
+    function runAll(d) {
+      const full = METHODS.map((m) => m.run(x, d));
+      return {
+        shown: full.map((y) => y.slice(G0, G0 + G).map((v) => v / RMS)),
+        mse: full.map((y) => { let t = 0; for (let i = 0; i < N; i++) { const e = (y[i] - x[i]) / RMS; t += e * e; } return (t / N) * 1e3; }),
+      };
+    }
+    let first = runAll(draw);
+    let shown = first.shown, mseNow = first.mse, mseSum = first.mse.slice(), nDraws = 1;
 
     // one shared value scale for every panel; the error strip is the same scale magnified EXPECTED.errZoom times
     const Y = { lo: EXPECTED.domain[0], hi: EXPECTED.domain[1] };
@@ -363,19 +380,28 @@
     const panels = METHODS.map((m, k) => {
       const p = h('div', { class: 'cmp-panel', style: `--c: var(${m.color})` }, grid);
       h('p', { class: 'cmp-name', text: m.name }, p);
-      h('p', { class: 'cmp-num', text: times(EXPECTED.multiple[m.key]) }, p);
+      h('p', { class: 'cmp-rand' }, p).innerHTML = RAND[m.key];
+      const now = h('p', { class: 'cmp-num' }, p), mean = h('p', { class: 'cmp-num cmp-mean' }, p);
       const svg = s('svg', { role: 'img' }, p);
-      return { m, k, p, svg, nodes: null };
+      return { m, k, p, svg, now, mean, nodes: null };
     });
     const ctrl = h('div', { class: 'cmp-ctrl' }, root);
     const seg = h('span', { class: 'seg' }, ctrl);
     const btn = h('button', { type: 'button', text: 'New draw',
       'aria-label': 'New draw: re-sample stochastic rounding, Quartet II and Morse-4d' }, seg);
+    const btn100 = h('button', { type: 'button', text: '100 draws',
+      'aria-label': 'Add 100 draws to the mean squared error' }, seg);
+    function numbers() {
+      panels.forEach((P) => {
+        P.now.textContent = `MSE ${f2(mseNow[P.k])} ×10⁻³`;
+        P.mean.textContent = `mean of ${nDraws} draw${nDraws > 1 ? 's' : ''}: ${f2(mseSum[P.k] / nDraws)}`;
+      });
+    }
 
     function describe() {
-      const parts = METHODS.map((m) => `${m.name}, ${EXPECTED.multiple[m.key].toFixed(2)} times`);
-      root.setAttribute('aria-label', 'Sixteen values of one actual gradient group, encoded four ways. Expected squared '
-        + 'error per value over the 128-value block, relative to round to nearest: ' + parts.join('; ') + '.');
+      const parts = METHODS.map((m, k) => `${m.name}, ${f2(mseSum[k] / nDraws)}`);
+      root.setAttribute('aria-label', 'Sixteen values of one actual gradient group, encoded four ways. Mean squared '
+        + `error per value over the 128-value block, times 10 to the minus 3, averaged over ${nDraws} draws: ` + parts.join('; ') + '.');
       panels.forEach((P) => {
         const err = shown[P.k].map((v, i) => v - input[i]);
         const worst = err.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
@@ -447,13 +473,24 @@
       };
       raf = requestAnimationFrame(frame);
     }
-    btn.addEventListener('click', () => {
-      state = (state + 1) >>> 0;
-      draw = makeDraw(state);
-      animateTo(decodeAll(draw));
-    });
+    function addDraws(n) {
+      let r = null;
+      for (let j = 0; j < n; j++) {
+        state = (state + 1) >>> 0;
+        draw = makeDraw(state);
+        r = runAll(draw);
+        r.mse.forEach((v, k) => { mseSum[k] += v; });
+        nDraws += 1;
+      }
+      mseNow = r.mse;
+      numbers();
+      animateTo(r.shown);
+    }
+    btn.addEventListener('click', () => addDraws(1));
+    btn100.addEventListener('click', () => addDraws(100));
 
     renderAll();
+    numbers();
     describe();
     let lastW = 0;
     if ('ResizeObserver' in window) {

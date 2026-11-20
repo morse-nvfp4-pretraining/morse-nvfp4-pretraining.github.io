@@ -699,7 +699,7 @@
     { d: mo(2017, 6), date: '2017', lane: 0, name: 'BF16', text: 'Google Brain, TPU v2', ref: 'bf16' },
     { d: mo(2022, 9), date: 'Sep 2022', lane: 0, name: 'FP8', text: 'E4M3 and E5M2', ref: 'fp8' },
     { d: mo(2023, 10), date: 'Oct 2023', lane: 0, name: 'MX formats', text: 'MXFP8 and MXFP4, 32 values per scale', ref: 'mx' },
-    { d: mo(2025, 6), date: 'Jun 2025', lane: 0, name: 'NVFP4 described', text: '16 values per E4M3 scale', ref: 'nvfp4' },
+    { d: mo(2025, 6), date: 'Jun 2025', lane: 0, name: 'NVFP4', text: '16 values per E4M3 scale', ref: 'nvfp4' },
 
     { d: mo(2015, 2), date: 'Feb 2015', lane: 1, name: 'Stochastic rounding', text: 'unbiased on average', ref: 'gupta2015' },
     { d: mo(2017, 10), date: 'Oct 2017', lane: 1, name: 'Loss scaling', text: 'FP16 with FP32 master weights', ref: 'micikevicius2018' },
@@ -711,13 +711,12 @@
     { d: mo(2025, 12), date: 'Dec 2025', lane: 1, name: 'Four Over Six', text: 'a max of 4 or 6 per block', ref: 'fouroversix' },
     { d: mo(2026, 1), date: 'Jan 2026', lane: 1, name: 'MS‑EDEN', text: 'Quartet II’s unbiased microscales', ref: 'quartet2' },
 
-    { d: mo(2023, 11), date: 'Nov 2023', lane: 2, name: 'Inflection-2', text: 'first disclosed production FP8 pretraining', ref: 'inflection2' },
     { d: mo(2024, 12), date: 'Dec 2024', lane: 2, name: 'DeepSeek-V3', text: 'first large open model in FP8, 671B', ref: 'deepseekv3' },
     { d: mo(2025, 5), date: 'May 2025', lane: 2, name: 'Quartet', text: 'every linear layer in MXFP4', ref: 'quartet' },
     { d: mo(2025, 9), date: 'Sep 2025', lane: 2, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; 2D weight scales, 16% of layers in BF16', ref: 'nvidia2025' },
     { d: mo(2026, 3), date: 'Mar 2026', lane: 2, name: 'Nemotron 3 Super, Ultra', text: 'first disclosed production NVFP4 pretraining', ref: ['nemotron3super', 'nemotron3ultra'] },
     { d: mo(2026, 11) - 0.01, date: 'Nov 2026', lane: 2, name: 'Inkling 2 Small', text: 'NVFP4 forward in the expert layers', ref: 'tm4bit' },
-    { d: mo(2026, 11) + 0.01, date: 'Nov 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, unbiased backward', ours: true },
+    { d: mo(2026, 11) + 0.01, date: 'Nov 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, near-optimal unbiased gradients', ours: true },
   ];
 
   const TIMELINE_CSS = `

@@ -95,7 +95,6 @@
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">How low-precision training got to 4 bits</p></div>
   <div class="viz" data-viz="timeline"></div>
-  <figcaption><span class="setup">Entries are in date order; the spacing is not to scale.</span></figcaption>
 </figure>
 
 <div class="prose">
@@ -144,16 +143,8 @@
           <td class="date">Mar 2026</td><td>120B and 550B MoE, 20–25T tokens</td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4 in most linear layers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in most linear layers</span></span></td><td class="c"><span class="yn n" title="attention projections and the last 15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention projections and the last 15% of layers in BF16</span></span></td><td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td><td class="c"><span class="yn n" title="attention projections and the last 15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention projections and the last 15% of layers in BF16</span></span></td>
         </tr>
         <tr>
-          <td><img class="lab-logo" src="assets/logos/deepseek.svg" alt="DeepSeek" title="DeepSeek" height="17"><span class="sub">DeepSeek-V4 <a class="cite" href="#ref-deepseekv4"></a></span></td>
-          <td class="date">Jun 2026</td><td>1.6T MoE</td><td class="c"><span class="yn n" title="pretrained in FP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: pretrained in FP8</span></span></td><td class="c"><span class="yn n" title="FP8; FP4 expert weights only after pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: FP8; FP4 expert weights only after pretraining</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td><td class="c"><span class="yn n" title="FP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: FP8</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
-        </tr>
-        <tr>
           <td><img class="lab-logo" src="assets/logos/humansand.svg" alt="humans&amp;" title="humans&amp;" height="19"><span class="sub">NVFP4 RL <a class="cite" href="#ref-humans2026"></a></span></td>
           <td class="date">Jul 2026</td><td>Qwen3-30B-A3B</td><td class="c"><span class="yn n" title="reinforcement learning only"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: reinforcement learning only</span></span></td><td class="c"><span class="yn y" title="NVFP4 in the MoE layers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in the MoE layers</span></span></td><td class="c"><span class="yn n" title="last ~15% of layers and shared experts in higher precision"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: last ~15% of layers and shared experts in higher precision</span></span></td><td class="c"><span class="yn n" title="higher precision, dequantized"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: higher precision, dequantized</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
-        </tr>
-        <tr>
-          <td><img class="lab-logo" src="assets/logos/reflection.svg" alt="Reflection" title="Reflection" height="12"><span class="sub">Beam <a class="cite" href="#ref-beam2026"></a></span></td>
-          <td class="date">Oct 2026</td><td>501B MoE</td><td class="c"><span class="yn n" title="pretrained in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: pretrained in BF16</span></span></td><td class="c"><span class="yn n" title="BF16; NVFP4 only to serve"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: BF16; NVFP4 only to serve</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td><td class="c"><span class="yn n" title="BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: BF16</span></span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
         </tr>
         <tr>
           <td><span class="lab-logo tm" role="img" aria-label="Thinking Machines" title="Thinking Machines">THINKING MACHINES</span><span class="sub">Inkling 2 Small <a class="cite" href="#ref-inkling2"></a> <a class="cite" href="#ref-tm4bit"></a></span></td>
@@ -162,13 +153,13 @@
       </tbody>
     </table>
   </div>
-  <figcaption><span class="setup">From each primary source, ordered by release date. Releases that do not state their training precision are left out. Hover a mark for details. Logos belong to their owners.</span></figcaption>
+
 </figure>
 
 <figure class="wide">
-  <div class="fig-head"><p class="fig-title">Which GEMMs run in 4 bits, recipe by recipe</p></div>
+  <div class="fig-head"><p class="fig-title">Which GEMMs run in 4 bits</p></div>
   <div class="viz" data-viz="coverage"></div>
-  <figcaption><span class="setup">An illustrative 24-layer transformer, one cell per GEMM, all weighted equally. Each recipe as its source discloses it.</span></figcaption>
+  <figcaption><span class="setup">An illustrative 24-layer transformer.</span></figcaption>
 </figure>
 
 <!-- ============================================================ 2 ALGORITHM -->
@@ -198,8 +189,6 @@
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">One actual gradient group, four ways to round it</p></div>
   <div class="viz" data-viz="compare"></div>
-  <figcaption><span class="take">Morse-4d has a fifth less error than rounding to nearest, and no bias.</span>
-    <span class="setup">16 values of an actual output gradient (rings) and what each encoder returns (dots), in the original basis; below, each value’s error magnified five times, with its expected size shaded. The number under each name is the expected squared error over the whole 128-value block, relative to round to nearest. New draw re-samples the random encoders.</span></figcaption>
 </figure>
 
 <figure class="wide">
@@ -720,7 +709,6 @@
     <li id="ref-nvfp4">NVIDIA. Introducing NVFP4 for Efficient and Accurate Low-Precision Inference. NVIDIA Technical Blog, 2025. <a href="https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/">developer.nvidia.com</a></li>
     <li id="ref-deepseekv3">DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437, 2024. <a href="https://arxiv.org/abs/2412.19437">arxiv.org/abs/2412.19437</a></li>
     <li id="ref-micikevicius2018">Micikevicius et al. Mixed Precision Training. ICLR, 2018. <a href="https://arxiv.org/abs/1710.03740">arxiv.org/abs/1710.03740</a></li>
-    <li id="ref-inflection2">Inflection AI. Inflection-2. 2023. Original page offline; reported by Maginative, Inflection Unveils Inflection-2, Claims New AI Model Outperforms Rivals, 22 Nov 2023. <a href="https://www.maginative.com/article/inflection-unveils-inflection-2-claims-new-ai-model-outperforms-rivals">maginative.com</a></li>
     <li id="ref-quartet">Castro et al. Quartet: Native FP4 Training Can Be Optimal for Large Language Models. NeurIPS, 2025. <a href="https://arxiv.org/abs/2505.14669">arxiv.org/abs/2505.14669</a></li>
     <li id="ref-nvidia2025">NVIDIA. Pretraining Large Language Models with NVFP4. arXiv:2509.25149, 2025. <a href="https://arxiv.org/abs/2509.25149">arxiv.org/abs/2509.25149</a></li>
     <li id="ref-quartet2">Panferov, Schultheis, Tabesh, Alistarh. Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation. arXiv:2601.22813, 2026. <a href="https://arxiv.org/abs/2601.22813">arxiv.org/abs/2601.22813</a></li>
@@ -744,9 +732,7 @@
     <li id="ref-eden">Vargaftik et al. EDEN: Communication-Efficient and Robust Distributed Mean Estimation for Federated Learning. ICML, 2022. <a href="https://arxiv.org/abs/2108.08842">arxiv.org/abs/2108.08842</a></li>
     <li id="ref-scalesearch">Gupta et al. Search Your Block Floating Point Scales! arXiv:2605.12464, 2026. <a href="https://arxiv.org/abs/2605.12464">arxiv.org/abs/2605.12464</a></li>
     <li id="ref-idelbayev2021">Idelbayev et al. Optimal Quantization Using Scaled Codebook. CVPR, 2021.</li>
-    <li id="ref-deepseekv4">DeepSeek-AI. DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence. arXiv:2606.19348, 2026. <a href="https://arxiv.org/abs/2606.19348">arxiv.org/abs/2606.19348</a></li>
     <li id="ref-humans2026">Li and humans&amp;. The 4-bitter Lesson: Balancing Stability and Performance in NVFP4 RL. 2026. <a href="https://humansand.ai/blog/nvfp4-rl">humansand.ai/blog/nvfp4-rl</a></li>
-    <li id="ref-beam2026">Reflection. Beam Model Technical Report. 2026. <a href="https://reflection.ai/documents/beam-model-tech-report">reflection.ai</a></li>
     <li id="ref-inkling2">Thinking Machines. Inkling 2 Small. 2026. <a href="https://thinkingmachines.ai/news/inkling-2-small/">thinkingmachines.ai/news/inkling-2-small</a></li>
     <li id="ref-tm4bit">Cook et al. End-to-End 4-Bit Training. Thinking Machines, 2026. <a href="https://thinkingmachines.ai/blog/end-to-end-4-bit-training/">thinkingmachines.ai/blog/end-to-end-4-bit-training</a></li>
     <li id="ref-arc">Clark et al. Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge. arXiv:1803.05457, 2018.</li>
