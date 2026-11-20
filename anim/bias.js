@@ -742,6 +742,8 @@
 .${PC}-x4 { background: var(--accent-soft); background: color-mix(in srgb, var(--morse4) 36%, var(--bg)); border-color: var(--morse4); }
 .${PC}-mx { background: var(--mxfp8); border-color: var(--faint); }
 .${PC}-bf { background: var(--surface-2); border-color: var(--rule-strong); }
+.${PC}-nd { background: transparent; border: 1px dashed var(--rule-strong); }
+.${PC}-legend i.${PC}-nd { border-style: dashed; border-color: var(--faint); }
 .${PC}-gap { height: 6px; }
 @media (max-width: 520px) { .${PC}-big { font-size: 38px; } .${PC}-read { grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; } }`;
 
@@ -769,6 +771,13 @@
       desc: 'NVFP4 forward in expert layers only; the rest stays in MXFP8, its baseline, including the backward pass and the last 16.6% of layers',
       src: ['Thinking Machines, End-to-End 4-Bit Training, 2026', 'ref-tm4bit'],
       cell: (r, l) => (r === 1 && l <= LAYERS - LAST ? 'nv' : 'mx') },
+    // Cursor, Composer 2 Technical Report (arXiv 2603.24477), Sec. 6.1 Kernels: during RL the MoE forward pass uses an
+    // NVFP4 variant and the MoE backward pass MXFP8; Sec. 3.1: continued pretraining in MXFP8. Attention and dense layers
+    // are not described, so they are drawn as not disclosed
+    { key: 'composer', label: 'Composer 2', short: 'Composer',
+      desc: 'During RL: an NVFP4 variant in the expert forward pass, MXFP8 in the expert backward pass; attention not disclosed; pretraining in MXFP8',
+      src: ['Cursor, Composer 2 Technical Report, Sec. 6.1, 2026', 'ref-composer2'],
+      cell: (r) => (r === 1 ? 'nv' : r === 3 || r === 5 ? 'mx' : 'nd') },
     // Nemotron 3 Super report, Sec. 2.2, Table 3: Fprop, Dgrad and Wgrad of all linear layers in NVFP4, except BF16 for
     // the final 15% of the network, QKV and attention projections, latent projections, MTP layers and embeddings, and
     // MXFP8 for the Mamba output projection (no Mamba row here)
@@ -788,7 +797,7 @@
       cell: (r, l) => (l > LAYERS - LAST ? 'bf' : 'nv') },
     { key: 'morse', label: 'Morse', short: 'Morse', desc: 'NVFP4 forward and backward in every layer', cell: () => 'nv' },
   ];
-  const STATE_NAME = { nv: 'NVFP4', x4: 'MXFP4', mx: 'MXFP8', bf: 'BF16' };
+  const STATE_NAME = { nv: 'NVFP4', x4: 'MXFP4', mx: 'MXFP8', bf: 'BF16', nd: 'not disclosed' };
   const FOUR = { nv: true, x4: true };   // 4-bit states
   const pctOf = (rec) => {
     let k = 0;
@@ -826,7 +835,7 @@
     const r3 = make('div', `${PC}-r3`, rt);
     const legend = make('div', `${PC}-legend`, root);
     legend.setAttribute('aria-hidden', 'true');
-    legend.innerHTML = ['nv', 'x4', 'mx', 'bf'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
+    legend.innerHTML = ['nv', 'x4', 'mx', 'bf', 'nd'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
     const live = make('div', '', root);
     live.setAttribute('aria-live', 'polite');
     live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;';
@@ -921,7 +930,7 @@
           c.className = `${PC}-cell ${PC}-${s}`;
         }
       }
-      const counts = { nv: 0, x4: 0, mx: 0, bf: 0 };
+      const counts = { nv: 0, x4: 0, mx: 0, bf: 0, nd: 0 };
       for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) counts[cur.cell(r, l)]++;
       const parts = Object.keys(counts).filter((s) => counts[s]).map((s) => `${counts[s]} ${STATE_NAME[s]}`).join(', ');
       grid.setAttribute('aria-label', `${cur.label}: ${fmtPct(pctOf(cur))}% of 144 linear-layer GEMMs in ${cur.four || 'NVFP4'} (${parts}). ${cur.desc}.` +
