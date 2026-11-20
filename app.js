@@ -264,7 +264,7 @@
   });
 
   // ---------------------------------------------------------------- tables parsed from the paper's LaTeX (build_data.py)
-  const RENAME = { 'MS-EDEN': 'MS-EDEN (Quartet II)' };
+  const RENAME = { 'MS-EDEN': 'Quartet II (MS-EDEN)', 'NVIDIA forward': 'NVIDIA full NVFP4' };
   const cellLabel = (t) => RENAME[t] || t;
   function bodyRows(rows, cols, pick) {
     return rows.map((r) => {
@@ -534,13 +534,13 @@
   const ARM = {
     bf16: { label: 'BF16', k: 'bf16', style: 'thin' }, nv25: { label: 'NVIDIA full NVFP4', k: 'slate' },
     nv25_bf16last: { label: 'NVIDIA mixed NVFP4', k: 'mixed' }, quartet2: { label: 'Quartet II', k: 'mseden' },
-    morse_full: { label: 'Morse-4d', k: 'morse4' }, fwd_stock: { label: 'NVIDIA forward', k: 'slate' },
+    morse_full: { label: 'Morse-4d', k: 'morse4' }, fwd_stock: { label: 'NVIDIA full NVFP4', k: 'slate' },
     fwd_morse_2d: { label: 'Morse-2d', k: 'morse2' }, fwd_quasar: { label: 'QUASAR', k: 'slate', style: 'dot' },
-    ms_eden: { label: 'MS-EDEN (Quartet II)', k: 'mseden' }, morse_2d: { label: 'Morse-2d', k: 'morse2' }, morse_4d: { label: 'Morse-4d', k: 'morse4' },
+    ms_eden: { label: 'Quartet II (MS-EDEN)', k: 'mseden' }, morse_2d: { label: 'Morse-2d', k: 'morse2' }, morse_4d: { label: 'Morse-4d', k: 'morse4' },
   };
   const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
     backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]] };
-  const trainState = { spec: 'recipe' };
+  const trainState = { spec: 'backward' };
   const trainCharts = ['qwen', 'llama'].map((model) => chart(`train-${model}`, (host, w) => {
     const name = trainState.spec, spec = TR.specs[name], M = TR.models[model];
     const h = clamp(w * 0.62, 240, 330);
@@ -587,10 +587,12 @@
     const pct = (m) => Math.round((1 - TR.models[m].tail[spec.ours] / TR.models[m].tail[spec.base]) * 100);
     const base = ARM[spec.base].label;
     const el = document.getElementById('train-take');
-    if (el) el.textContent = `Morse-4d keeps training closest to BF16: a ${pct('qwen')}% (Qwen) and ${pct('llama')}% (Llama) smaller gap than ${base}.`;
+    const pq = pct('qwen'), pl = pct('llama');
+    if (el) el.textContent = pq === pl ? `Morse-4d keeps training closest to BF16: a ${pq}% smaller gap than ${base} on both models.`
+      : `Morse-4d keeps training closest to BF16: a ${pq}% (Qwen) and ${pl}% (Llama) smaller gap than ${base}.`;
   }
   trainCaption();
-  segmented(['tr-recipe', 'tr-forward', 'tr-backward'], (id) => {
+  segmented(['tr-backward', 'tr-forward', 'tr-recipe'], (id) => {
     trainState.spec = id.replace('tr-', '');
     trainCaption();
     trainCharts.forEach((c) => c && c.render(true));
@@ -741,8 +743,8 @@
   // ================================================================ 8: design choices
   const BR = D.bridge;
   const BRK = [['mseden', ''], ['mseden', 'tint'], ['morse4', 'tint'], ['morse4', '']];
-  const BRL = [['MS-EDEN'], ['+ one', 'constant c'], ['+ dense', 'rotation'], ['+ best of 4', '(Morse-4d)']];
-  [['bridge-a', 'error', (v) => `×${v.toFixed(2)}`, 'error relative to MS-EDEN', 1.18], ['bridge-b', 'bias', (v) => `${v.toFixed(2)}%`, 'worst bias', 4]]
+  const BRL = [['Quartet II'], ['+ one', 'constant c'], ['+ dense', 'rotation'], ['+ best of 4', '(Morse-4d)']];
+  [['bridge-a', 'error', (v) => `×${v.toFixed(2)}`, 'error relative to Quartet II', 1.18], ['bridge-b', 'bias', (v) => `${v.toFixed(2)}%`, 'worst bias', 4]]
     .forEach(([id, key, fmt, label, top]) => chart(id, (host, w) => {
       const h = clamp(w * 0.56, 230, 290);
       const f = frame(host, w, h, { t: 30, r: 8, b: 52, l: 44 });
@@ -913,8 +915,6 @@
     xAxis(f, x, [1, 1.5, 2, 2.5, 3, 3.5], (v) => `${v}×`, 'linear-layer speedup over BF16', 'higher');
     const fr = PA.frontier.map((k) => byKey.get(k));
     g.append('path').attr('class', 'frontier').attr('d', d3.line().x((p) => x(p.x)).y((p) => y(p.y))(fr));
-    const fl = [fr[0], fr[1]];
-    g.append('text').attr('class', 'muted').attr('x', x(fl[0].x + 0.55 * (fl[1].x - fl[0].x)) + 6).attr('y', y(fl[0].y + 0.55 * (fl[1].y - fl[0].y)) + 16).text('Pareto frontier');
     const LAB = { bf16: ['start', 10, -12], nv25_bf16last: ['end', -11, 0], quartet2: ['end', -11, 0], nv25: ['end', -11, 0], morse_full: ['start', 12, 4] };
     PA.points.forEach((p) => {
       const big = p.key === 'morse_full';

@@ -545,10 +545,11 @@
       const xl = g.append('text').attr('class', `${PA}-lab`).attr('x', iw / 2).attr('y', ih + 35).attr('text-anchor', 'middle');
       xl.append('tspan').text('encodings averaged, ');
       xl.append('tspan').attr('class', `${PA}-var`).text('N');
-      // ‖mean − x‖ / ‖x‖, with the italic x spaced off the norm bars
+      // ‖(1/N) Σ Qᵢ(x) − x‖ / ‖x‖, with the italic letters spaced off the norm bars
       const yl = g.append('text').attr('class', `${PA}-lab`).attr('x', -m.l).attr('y', -10);
       const part = (t, dx, v) => { const s = yl.append('tspan').text(t); if (dx) s.attr('dx', dx); if (v) s.attr('class', `${PA}-var`); };
-      part('‖mean − '); part('x', 0, true); part('‖ / ‖', 1.6); part('x', 0.8, true); part('‖', 1.6);
+      part('‖(1/'); part('N', 0, true); part(') Σ', 0.6); part('Q', 4, true); part('ᵢ', 0.4); part('(', 0.6); part('x', 0, true);
+      part(') − ', 0.8); part('x', 0, true); part('‖ / ‖', 1.6); part('x', 0.8, true); part('‖', 1.6);
       // live count, right-aligned on the label line
       const nT = g.append('text').attr('class', `${PA}-count`).attr('x', iw).attr('y', -10).attr('text-anchor', 'end');
       nT.append('tspan').attr('class', `${PA}-var`).text('N');
