@@ -54,10 +54,10 @@
 
 <div class="wide numbers" aria-label="Headline numbers">
   <div class="ngroup">
-    <p class="ng-label"><a href="#method">The algorithm</a></p>
+    <p class="ng-label"><a href="#method">The backward pass algorithm</a></p>
     <div class="stats">
-      <div class="stat"><p class="n">4<small>%</small></p><p class="l">above the lowest error for NVFP4 rounding</p><p class="s">Quartet II: 42%</p></div>
-      <div class="stat"><p class="n">11<small>×</small></p><p class="l">closer to that lowest error than Quartet II</p></div>
+      <div class="stat"><p class="n">4<small>%</small></p><p class="l">above the lowest achievable error for NVFP4 rounding</p><p class="s">SOTA: 42% (Quartet II)</p></div>
+      <div class="stat"><p class="n">11<small>×</small></p><p class="l">closer to that lowest error than SOTA (Quartet II)</p></div>
     </div>
   </div>
   <div class="ngroup">
@@ -68,12 +68,11 @@
     </div>
   </div>
   <div class="ngroup">
-    <p class="ng-label"><a href="#long">Long runs</a></p>
+    <p class="ng-label"><a href="#long">Long runs (100 tokens per parameter)</a></p>
     <div class="stats">
       <div class="stat"><p class="n">45<small>%</small></p><p class="l">smaller gap to BF16 than NVIDIA mixed NVFP4, before the learning-rate decay</p></div>
       <div class="stat"><p class="n">36<small>%</small></p><p class="l">smaller gap, after the decay</p></div>
     </div>
-    <p class="ng-note">Qwen3.5-0.8B, 100 tokens per parameter</p>
   </div>
 </div>
 
