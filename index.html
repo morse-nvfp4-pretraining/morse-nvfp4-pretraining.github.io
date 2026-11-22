@@ -38,7 +38,7 @@
 
 <!-- ============================================================ HEADER -->
 <header class="hero wide" id="top">
-  <h1>Morse: Pretraining with Every Linear Layer in NVFP4, via Near&#8209;Optimal Unbiased&nbsp;Gradients</h1>
+  <h1>Morse: Near&#8209;Optimal Unbiased Gradients for NVFP4&nbsp;Pretraining</h1>
   <div class="byline">
     <p class="names"><span>Vincent&nbsp;Counathe<sup>1</sup></span><span>David&nbsp;Hartmann<sup>2</sup></span><span>Chuan&nbsp;Li<sup>2</sup></span><span>Christopher&nbsp;De&nbsp;Sa<sup>1</sup></span></p>
     <div class="orgs">
@@ -359,21 +359,27 @@
 </div>
 
 <figure class="wide">
-  <div class="fig-head">
-    <p class="fig-title">Gap to BF16 over each long run</p>
-    <div class="seg" role="group" aria-label="Loss shown">
-      <button type="button" id="lr-train" aria-pressed="true">Training loss</button>
-      <button type="button" id="lr-heldout" aria-pressed="false">Held-out loss</button>
-    </div>
-  </div>
-  <div class="legend" id="lr-legend"></div>
-  <div class="panels three">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>25 tokens per parameter</p><div class="chart" id="lr-25"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>50 tokens per parameter</p><div class="chart" id="lr-50"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(c)</b>100 tokens per parameter</p><div class="chart" id="lr-100"></div></div>
+  <div class="fig-head"><p class="fig-title">Training loss: gap to BF16 over each long run</p></div>
+  <div class="legend lr-legend"></div>
+  <div class="panels lead">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>100 tokens per parameter</p><div class="chart lr-chart" id="lr-train-100"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>25 tokens per parameter</p><div class="chart lr-chart" id="lr-train-25"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>50 tokens per parameter</p><div class="chart lr-chart" id="lr-train-50"></div></div>
   </div>
   <figcaption><span class="take">With every layer in NVFP4, Morse-4d beats NVIDIA mixed NVFP4 at every training length.</span>
-    <span class="setup" id="lr-setup">Training loss minus that of a BF16 run of the same length.</span></figcaption>
+    <span class="setup">Training loss, with each recipe’s own forward pass, minus that of a BF16 run of the same length.</span></figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Held-out loss: gap to BF16 over each long run</p></div>
+  <div class="legend lr-legend"></div>
+  <div class="panels lead">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>100 tokens per parameter</p><div class="chart lr-chart" id="lr-heldout-100"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>25 tokens per parameter</p><div class="chart lr-chart" id="lr-heldout-25"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>50 tokens per parameter</p><div class="chart lr-chart" id="lr-heldout-50"></div></div>
+  </div>
+  <figcaption><span class="take">Held out, Morse-4d’s gap ends 36–38% below NVIDIA mixed NVFP4’s at every training length.</span>
+    <span class="setup">Held-out loss on 1,024 unseen sequences, with a BF16 forward pass, minus that of a BF16 run of the same length.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-tables"><span class="sub-no">3.3</span>Final results</h3>
@@ -456,22 +462,39 @@
 
 <h3 class="sub" id="controlled-curves"><span class="sub-no">4.2</span>Training curves</h3>
 <figure class="wide">
-  <div class="fig-head">
-    <p class="fig-title">Gap to BF16 over training, 20 tokens per parameter</p>
-    <div class="seg" role="group" aria-label="Comparison">
-      <button type="button" id="tr-backward" aria-pressed="true">Backward only</button>
-      <button type="button" id="tr-forward" aria-pressed="false">Forward only</button>
-      <button type="button" id="tr-recipe" aria-pressed="false">Full recipe</button>
-    </div>
+  <div class="fig-head"><p class="fig-title">Backward only: gap to BF16 over training, 20 tokens per parameter</p></div>
+  <div class="legend" id="train-legend-backward"></div>
+  <div class="panels">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-backward-qwen"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-backward-llama"></div></div>
   </div>
-  <div class="legend" id="train-legend"></div>
-  <div class="panels three">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-qwen"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-llama"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span></p><div class="chart" id="train-gemma"></div></div>
+  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
+  <figcaption><span class="take" id="train-take-backward"></span>
+    <span class="setup">Every run uses a BF16 forward pass. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against Quartet II’s over the last 250 updates.</span></figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Forward only: gap to BF16 over training, 20 tokens per parameter</p></div>
+  <div class="legend" id="train-legend-forward"></div>
+  <div class="panels">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-forward-qwen"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-forward-llama"></div></div>
   </div>
-  <figcaption><span class="take" id="train-take">Morse-4d keeps training closest to BF16.</span>
-    <span class="setup">Training cross-entropy minus BF16. Arrow: Morse-4d's gap vs the baseline's over the last 250 updates.</span></figcaption>
+  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
+  <figcaption><span class="take" id="train-take-forward"></span>
+    <span class="setup">Every run uses the Morse-4d backward pass. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Full recipe: gap to BF16 over training, 20 tokens per parameter</p></div>
+  <div class="legend" id="train-legend-recipe"></div>
+  <div class="panels">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-recipe-qwen"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-recipe-llama"></div></div>
+  </div>
+  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
+  <figcaption><span class="take" id="train-take-recipe"></span>
+    <span class="setup">Forward and backward passes both change. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="controlled-tables"><span class="sub-no">4.3</span>Final results</h3>

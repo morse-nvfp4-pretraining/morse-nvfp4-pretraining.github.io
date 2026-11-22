@@ -221,17 +221,13 @@
   });
 
   // ================================================================ 3: long runs, one panel per run (fig_long_runs.py)
-  const lrState = { mode: 'train' };
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
-  const LR_SETUP = {
-    train: 'Training loss minus that of a BF16 run of the same length.',
-    heldout: 'Held-out loss (BF16 forward pass) minus that of a BF16 run of the same length.',
-  };
-  legend('lr-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]);
-  const lrCharts = ['25', '50', '100'].map((t) => chart(`lr-${t}`, (host, w) => {
-    const mode = lrState.mode, R = LR.runs[t];
-    const h = clamp(w * 0.8, 240, 330);
-    const f = frame(host, w, h, { t: 30, r: 48, b: 46, l: 44 });
+  document.querySelectorAll('.lr-legend').forEach((el) => legend(el,
+    [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]));
+  ['train', 'heldout'].forEach((mode) => ['100', '25', '50'].forEach((t) => chart(`lr-${mode}-${t}`, (host, w) => {
+    const R = LR.runs[t], big = t === '100' && w > 700;
+    const h = big ? clamp(w * 0.4, 300, 440) : clamp(w * 0.62, 260, 360);
+    const f = frame(host, w, h, { t: 30, r: 54, b: 46, l: 48 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, R.stop]).range([0, iw]);
     const top = mode === 'train' ? 0.06 : 0.05;
@@ -240,7 +236,8 @@
     g.append('text').attr('class', 'faint italic').attr('x', (x(R.decay) + iw) / 2).attr('y', 13).attr('text-anchor', 'middle').text('LR decay');
     const yt = d3.range(0, top + 1e-9, 0.01);
     yAxis(f, y, yt, (v) => (v === 0 ? '0' : v.toFixed(2)), `${mode === 'train' ? 'training' : 'held-out'} loss minus BF16`);
-    xAxis(f, x, LR_TICKS[t], (v) => (v ? `${v}B` : '0'), 'training tokens');
+    const xt = big ? d3.range(0, R.stop, 10) : LR_TICKS[t];
+    xAxis(f, x, xt, (v) => (v ? `${v}B` : '0'), 'training tokens');
     g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
     g.append('text').attr('class', 'label').attr('x', 4).attr('y', y(0) - 5).text('BF16');
     const series = [], pa = plotArea(f);
@@ -255,13 +252,7 @@
     g.append('circle').attr('class', 'mark k-morse4').attr('cx', iw).attr('cy', y(yb)).attr('r', 4.2);
     vArrow(g, iw + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
     hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(1)}B tokens, ${(xv / R.stop * Number(t)).toFixed(1)} tokens per parameter`);
-  }));
-  segmented(['lr-train', 'lr-heldout'], (id) => {
-    lrState.mode = id === 'lr-heldout' ? 'heldout' : 'train';
-    const el = document.getElementById('lr-setup');
-    if (el) el.textContent = LR_SETUP[lrState.mode];
-    lrCharts.forEach((c) => c && c.render(true));
-  });
+  })));
 
   // ---------------------------------------------------------------- tables parsed from the paper's LaTeX (build_data.py)
   const RENAME = { 'MS-EDEN': 'Quartet II (MS-EDEN)', 'NVIDIA forward': 'NVIDIA full NVFP4' };
@@ -540,64 +531,36 @@
   };
   const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
     backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]] };
-  const trainState = { spec: 'backward' };
-  const trainCharts = ['qwen', 'llama'].map((model) => chart(`train-${model}`, (host, w) => {
-    const name = trainState.spec, spec = TR.specs[name], M = TR.models[model];
-    const h = clamp(w * 0.62, 240, 330);
-    const f = frame(host, w, h, { t: 30, r: 48, b: 48, l: 50 });
-    const { g, iw, ih } = f;
-    const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
-    const [y0, y1, yt] = YLIM[name];
-    const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
-    yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
-    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
-    const series = [], pa = plotArea(f);
-    spec.arms.forEach((arm) => {
-      const c = M.curves[arm], a = ARM[arm];
-      if (!c) return;
-      pa.append('path').attr('class', `line k-${a.k} ${a.style === 'dot' ? 'dot' : ''} ${arm === spec.ours ? '' : 'thin'}`)
-        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
-      if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
-    });
-    const ya = M.tail[spec.base], yb = M.tail[spec.ours];
-    if (ya != null && yb != null) {
-      vArrow(g, x(20) + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
-    }
-    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
-  }));
-  chart('train-gemma', (host, w) => {
-    const name = trainState.spec;
-    const h = clamp(w * 0.62, 240, 330);
-    const f = frame(host, w, h, { t: 30, r: 48, b: 48, l: 50 });
-    const { g, iw, ih } = f;
-    const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
-    const [y0, y1, yt] = YLIM[name];
-    const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
-    yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
-    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
-    g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
-    g.append('rect').attr('width', iw).attr('height', ih).attr('rx', 8)
-      .style('fill', 'var(--note-soft)').style('stroke', 'var(--note)').style('stroke-dasharray', '4 4');
-    g.append('text').attr('class', 'pending-text').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').text('Runs pending');
-    g.append('text').attr('class', 'muted').attr('x', iw / 2).attr('y', ih / 2 + 20).attr('text-anchor', 'middle').text('same run matrix as Qwen and Llama');
-  });
-  function trainCaption() {
-    const spec = TR.specs[trainState.spec];
-    legend('train-legend', spec.arms.map((a) => ({ k: ARM[a].k, label: ARM[a].label, style: ARM[a].style || '' })));
+  ['backward', 'forward', 'recipe'].forEach((name) => {
+    const spec = TR.specs[name];
+    ['qwen', 'llama'].forEach((model) => chart(`train-${name}-${model}`, (host, w) => {
+      const M = TR.models[model];
+      const h = clamp(w * 0.66, 260, 380);
+      const f = frame(host, w, h, { t: 30, r: 54, b: 48, l: 52 });
+      const { g, iw, ih } = f;
+      const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
+      const [y0, y1, yt] = YLIM[name];
+      const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
+      yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
+      xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
+      const series = [], pa = plotArea(f);
+      spec.arms.forEach((arm) => {
+        const c = M.curves[arm], a = ARM[arm];
+        if (!c) return;
+        pa.append('path').attr('class', `line k-${a.k} ${a.style === 'dot' ? 'dot' : ''} ${arm === spec.ours ? '' : 'thin'}`)
+          .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
+        if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
+      });
+      const ya = M.tail[spec.base], yb = M.tail[spec.ours];
+      if (ya != null && yb != null) vArrow(g, x(20) + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
+      hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
+    }));
+    legend(`train-legend-${name}`, spec.arms.map((a) => ({ k: ARM[a].k, label: ARM[a].label, style: ARM[a].style || '' })));
     const pct = (m) => Math.round((1 - TR.models[m].tail[spec.ours] / TR.models[m].tail[spec.base]) * 100);
-    const base = ARM[spec.base].label;
-    const el = document.getElementById('train-take');
-    const pq = pct('qwen'), pl = pct('llama');
+    const pq = pct('qwen'), pl = pct('llama'), base = ARM[spec.base].label;
+    const el = document.getElementById(`train-take-${name}`);
     if (el) el.textContent = pq === pl ? `Morse-4d keeps training closest to BF16: a ${pq}% smaller gap than ${base} on both models.`
       : `Morse-4d keeps training closest to BF16: a ${pq}% (Qwen) and ${pl}% (Llama) smaller gap than ${base}.`;
-  }
-  trainCaption();
-  segmented(['tr-backward', 'tr-forward', 'tr-recipe'], (id) => {
-    trainState.spec = id.replace('tr-', '');
-    trainCaption();
-    trainCharts.forEach((c) => c && c.render(true));
-    const gem = charts.find((c) => c.host && c.host.id === 'train-gemma');
-    if (gem) gem.render(true);
   });
 
   // final results table (paper Table 3, parsed), held-out or training view, Gemma-3-1B pending
