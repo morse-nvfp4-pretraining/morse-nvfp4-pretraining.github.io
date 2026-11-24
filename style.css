@@ -514,3 +514,5 @@ table.matrix .lab-logo.wm { font-family: var(--font-ui); font-weight: 600; font-
 .pending-strip { margin: 16px 0 0; padding: 9px 14px; border: 1px dashed var(--note); border-radius: 4px; background: var(--note-soft);
   font-family: var(--font-ui); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pending-strip b { font-weight: 600; color: var(--ink); margin-right: -4px; }
+/* controlled-run table: token counts under the model names, so four model blocks fit the wide column */
+#table-final th.c .faint { display: block; font-weight: 400; }

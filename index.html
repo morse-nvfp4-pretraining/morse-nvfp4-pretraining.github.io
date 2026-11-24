@@ -30,7 +30,6 @@
     <li><a href="#controlled"><span>4</span>Controlled ablations</a></li>
     <li><a href="#cost"><span>5</span>Speed</a></li>
     <li><a href="#conclusion"><span>6</span>Conclusion</a></li>
-    <li><a href="#release"><span>7</span>Reproduce on Lambda</a></li>
     <li><a href="#appendix"><span>A</span>Appendix</a></li>
     <li><a href="#references"><span></span>References</a></li>
   </ol>
@@ -105,10 +104,11 @@
     <p>Its error is only 4% above the lowest any NVFP4 rounding can reach, against 42% for Quartet II and 186% for stochastic rounding: about 11× closer than Quartet II. With Morse, training stays stable with every linear layer in NVFP4, forward and backward, and no layer left in BF16. It is also easy to adopt: it only replaces the gradient encoder, keeps Transformer Engine’s stock NVFP4 matrix multiplies <a class="cite" href="#ref-te"></a>, and adds no hyperparameters.</p></li>
   <li><p><b>We test it during pretraining</b>, in the following ways:</p>
     <ul>
-      <li>three model families: Qwen3.5-0.8B, Llama&#8209;3.2&#8209;1B and Gemma&#8209;3&#8209;1B;</li>
+      <li>three model families: Qwen3.5-0.8B, Llama&#8209;3.2&#8209;1B and Gemma&#8209;3&#8209;1B, and two optimizers: Muon and, on Qwen3.5-0.8B, AdamW;</li>
       <li>backward-only ablations, with the forward pass fixed in BF16;</li>
       <li>forward-only ablations, with the backward pass fixed to Morse (the forward pass uses Morse’s deterministic version);</li>
       <li>the full recipe against NVIDIA’s NVFP4 recipe, full and mixed, and Quartet II;</li>
+      <li>Morse with the same BF16 layers as NVIDIA mixed NVFP4 and Mosaic;</li>
       <li>long runs at 25, 50 and 100 tokens per parameter (up to 75B tokens), before and after the learning-rate decay;</li>
       <li>error and bias on synthetic inputs and on 24 actual gradient matrix multiplies;</li>
       <li>speed on Llama-3.1-405B-size layers on B200.</li>
@@ -452,11 +452,13 @@
 <h3 class="sub" id="controlled-setting"><span class="sub-no">4.1</span>Setting</h3>
 <div class="notes">
   <ul>
-    <li>Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>, Llama-3.2-1B <a class="cite" href="#ref-llama3"></a> and Gemma-3-1B <a class="cite" href="#ref-gemma3"></a>, 20 tokens per parameter, the same batches in every run.</li>
+    <li>Qwen3.5-0.8B <a class="cite" href="#ref-qwen35"></a>, Llama-3.2-1B <a class="cite" href="#ref-llama3"></a> and Gemma-3-1B <a class="cite" href="#ref-gemma3"></a>, 20 tokens per parameter, the same batches in every run of a model.</li>
+    <li><b>Optimizer:</b> Muon, as in the long runs; the whole Qwen3.5-0.8B set is repeated with AdamW, with the same peak learning rate and weight decay (not retuned).</li>
     <li><b>Backward only:</b> every run uses a BF16 forward pass; baseline Quartet II (MS-EDEN) <a class="cite" href="#ref-quartet2"></a>.</li>
     <li><b>Forward only:</b> every run uses the Morse-4d backward pass; baselines NVIDIA full NVFP4 <a class="cite" href="#ref-nvidia2025"></a> and QUASAR <a class="cite" href="#ref-quasar"></a>.</li>
     <li><b>Full recipe:</b> forward and backward both change; baselines NVIDIA full and mixed NVFP4 and Quartet II.</li>
-    <li>Full recipe: Morse-4d’s held-out gap is 47–51% smaller than NVIDIA full NVFP4’s; NVIDIA mixed’s is 18–19% smaller, Quartet II’s 42%.</li>
+    <li><b>Same BF16 layers:</b> NVIDIA mixed NVFP4, Mosaic NVFP4 <a class="cite" href="#ref-mosaic"></a> (our implementation of its final recipe) and Morse-4d all keep their last 15–19% of layers in BF16; Muon only.</li>
+    <li>Full recipe: Morse-4d’s held-out gap is 46–53% smaller than NVIDIA full NVFP4’s in all four settings; NVIDIA mixed’s is 17–21% smaller, Quartet II’s 42–44%.</li>
   </ul>
 </div>
 
@@ -467,10 +469,11 @@
   <div class="panels">
     <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-backward-qwen"></div></div>
     <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-backward-llama"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B</p><div class="chart" id="train-backward-gemma"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(d)</b>Qwen3.5-0.8B with AdamW</p><div class="chart" id="train-backward-qwen_adamw"></div></div>
   </div>
-  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
   <figcaption><span class="take" id="train-take-backward"></span>
-    <span class="setup">Every run uses a BF16 forward pass. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against Quartet II’s over the last 250 updates.</span></figcaption>
+    <span class="setup">Every run uses a BF16 forward pass. (a–c) train with Muon, (d) with AdamW. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against Quartet II’s over the last 250 updates.</span></figcaption>
 </figure>
 
 <figure class="wide">
@@ -479,10 +482,11 @@
   <div class="panels">
     <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-forward-qwen"></div></div>
     <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-forward-llama"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B</p><div class="chart" id="train-forward-gemma"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(d)</b>Qwen3.5-0.8B with AdamW</p><div class="chart" id="train-forward-qwen_adamw"></div></div>
   </div>
-  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
   <figcaption><span class="take" id="train-take-forward"></span>
-    <span class="setup">Every run uses the Morse-4d backward pass. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
+    <span class="setup">Every run uses the Morse-4d backward pass. (a–c) train with Muon, (d) with AdamW. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
 </figure>
 
 <figure class="wide">
@@ -491,10 +495,23 @@
   <div class="panels">
     <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-recipe-qwen"></div></div>
     <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-recipe-llama"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B</p><div class="chart" id="train-recipe-gemma"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(d)</b>Qwen3.5-0.8B with AdamW</p><div class="chart" id="train-recipe-qwen_adamw"></div></div>
   </div>
-  <p class="pending-strip"><b>(c)</b>Gemma-3-1B <span class="chip pending">pending</span> same run matrix as Qwen and Llama</p>
   <figcaption><span class="take" id="train-take-recipe"></span>
-    <span class="setup">Forward and backward passes both change. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
+    <span class="setup">Forward and backward passes both change. (a–c) train with Muon, (d) with AdamW. Training cross-entropy minus BF16. Arrow: Morse-4d’s gap against NVIDIA full NVFP4’s over the last 250 updates.</span></figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Same BF16 layers: gap to BF16 over training, 20 tokens per parameter</p></div>
+  <div class="legend" id="train-legend-mixed"></div>
+  <div class="panels lead">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B</p><div class="chart" id="train-mixed-qwen"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>Llama-3.2-1B</p><div class="chart" id="train-mixed-llama"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(c)</b>Gemma-3-1B</p><div class="chart" id="train-mixed-gemma"></div></div>
+  </div>
+  <figcaption><span class="take" id="train-take-mixed"></span>
+    <span class="setup">Every solid NVFP4 run keeps its last 4 of 24 (Qwen3.5-0.8B), 3 of 16 (Llama-3.2-1B) or 4 of 26 (Gemma-3-1B) layers in BF16; dashed: Morse-4d with every layer in NVFP4. Muon only. Training cross-entropy minus BF16. Arrow: Morse-4d mixed’s gap against NVIDIA mixed’s over the last 250 updates.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="controlled-tables"><span class="sub-no">4.3</span>Final results</h3>
@@ -507,7 +524,7 @@
     </div>
   </div>
   <table class="data" id="table-final"><thead></thead><tbody></tbody></table>
-  <p class="table-note" id="final-note">Held-out loss at the last update, with a BF16 forward pass; training gap averaged over the last 250 updates. vs. base: change of the gap against the first method of its group. †keeps its last 4 of 24 (Qwen3.5-0.8B) or 3 of 16 (Llama-3.2-1B) layers in BF16.</p>
+  <p class="table-note" id="final-note">Held-out loss at the last update, with a BF16 forward pass; training gap averaged over the last 250 updates. vs. base: change of the gap against the first method of its group. †keeps its last 4 of 24 (Qwen3.5-0.8B), 3 of 16 (Llama-3.2-1B) or 4 of 26 (Gemma-3-1B) layers in BF16. With AdamW, only NVIDIA mixed NVFP4 was run with BF16 layers.</p>
 </div>
 
 <!-- ============================================================ 5 SPEED -->
@@ -540,8 +557,10 @@
 <div class="notes">
   <ul>
     <li><b>The learning-rate decay multiplies the gap.</b> Before the decay, the gap to BF16 barely grows with tokens; the decay multiplies it by 2.1–2.7× (section 3.3), so a 4-bit recipe has to be judged after it.</li>
-    <li><b>Most of what is left is the forward pass.</b> Once the backward pass is unbiased, the forward pass accounts for about three quarters of Morse’s gap to BF16 (74% on Qwen3.5, 80% on Llama-3.2).</li>
-    <li><b>BF16 layers buy back about their share of the gap, and no more.</b> Keeping 4 of 24 layers in BF16 (17%) cuts NVIDIA’s gap by 18%; 3 of 16 (19%) cuts it by 19%.</li>
+    <li><b>Most of what is left is the forward pass.</b> Once the backward pass is unbiased, the forward pass accounts for 74–85% of Morse’s gap to BF16 (74% on Qwen3.5, 80% on Llama-3.2, 79% on Gemma-3, 85% on Qwen3.5 with AdamW).</li>
+    <li><b>BF16 layers buy back about their share of NVIDIA’s gap, and less of Morse’s.</b> Keeping the last 15–19% of layers in BF16 cuts NVIDIA’s held-out gap by 17–21%, and Morse-4d’s by only 5–14%.</li>
+    <li><b>Mosaic is close with the same BF16 layers.</b> Morse-4d’s held-out loss is 0.0008 lower on Qwen3.5-0.8B and 0.0023 lower on Gemma-3-1B, but 0.0022 higher on Llama-3.2-1B.</li>
+    <li><b>The full-recipe ranking holds with AdamW.</b> Morse-4d’s held-out gap is 46% smaller than NVIDIA full NVFP4’s, but Quartet II comes within 0.0004 of it.</li>
     <li><b>Training and held-out loss disagree on the size of a gain.</b> They rank recipes the same, but at 100 tokens per parameter, Morse closes 36% of NVIDIA mixed’s held-out gap and 16% of its training-loss gap.</li>
     <li><b>Muon’s momentum averages out rounding noise, not bias.</b> Averaging 8 encodings cuts the error of Morse’s update 7.5×, but NVIDIA’s only 2.2× (pure noise would give 8×).</li>
     <li><b>At 1B parameters, 4 bits barely speeds up training:</b> 6% end to end on Qwen3.5-0.8B. The linear-layer speedup grows with layer size, to 3.2× at hidden size 16,384.</li>
@@ -551,15 +570,6 @@
     <li><b>Next:</b> mixture-of-experts models, NVFP4 reinforcement learning, GB300.</li>
   </ul>
 </div>
-</section>
-
-<section id="release">
-  <div class="sec-head"><span class="sec-no">7</span><h2>Reproduce it on Lambda</h2></div>
-  <div class="notes">
-    <ul>
-      <li>One launcher, the configs for every run in this post, and the expected curves.</li>
-    </ul>
-  </div>
 </section>
 
 <!-- ============================================================ APPENDIX -->
@@ -742,6 +752,7 @@
     <li id="ref-nvidia2025">NVIDIA. Pretraining Large Language Models with NVFP4. arXiv:2509.25149, 2025. <a href="https://arxiv.org/abs/2509.25149">arxiv.org/abs/2509.25149</a></li>
     <li id="ref-quartet2">Panferov, Schultheis, Tabesh, Alistarh. Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation. arXiv:2601.22813, 2026. <a href="https://arxiv.org/abs/2601.22813">arxiv.org/abs/2601.22813</a></li>
     <li id="ref-fouroversix">Cook et al. Four Over Six: More Accurate NVFP4 Quantization with Adaptive Block Scaling. arXiv:2512.02010, 2025. <a href="https://arxiv.org/abs/2512.02010">arxiv.org/abs/2512.02010</a></li>
+    <li id="ref-mosaic">Agrusa et al. What Matters for NVFP4 Training? A Comparative Study of Low-Precision Pretraining Recipes. arXiv:2610.24343, 2026. <a href="https://arxiv.org/abs/2610.24343">arxiv.org/abs/2610.24343</a></li>
     <li id="ref-quasar">Counathe et al. QUASAR. arXiv, 2026.</li>
     <li id="ref-jordan2024muon">Jordan et al. Muon: An optimizer for hidden layers in neural networks. 2024. <a href="https://kellerjordan.github.io/posts/muon/">kellerjordan.github.io/posts/muon</a></li>
     <li id="ref-liu2025muon">Liu et al. Muon is Scalable for LLM Training. arXiv:2502.16982, 2025. <a href="https://arxiv.org/abs/2502.16982">arxiv.org/abs/2502.16982</a></li>
