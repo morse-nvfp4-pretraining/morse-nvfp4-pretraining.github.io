@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morse — NeurIPS Booth Fullscreen Display</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://morse-nvfp4-pretraining.github.io/neurips/">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #080a0f;
+    --panel: #111520;
+    --panel-2: #171d2c;
+    --ink: #f3f5fa;
+    --muted: #9aa3b5;
+    --faint: #646e82;
+    --rule: #212838;
+    --morse4: #7da0ff;
+    --morse4-glow: rgba(125, 160, 255, 0.22);
+    --morse2: #48c9b8;
+    --mseden: #eb855d;
+    --mixed: #9aa7bd;
+    --slate: #758096;
+    --spike: #f06e60;
+    --font-display: "IBM Plex Serif", Georgia, serif;
+    --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 16:9 responsive stage scaled cleanly to any screen (1080p, 4K, laptop) */
+  .stage-wrap {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse 80% 70% at 50% 0%, #12182a 0%, #080a0f 70%);
+  }
+
+  .stage {
+    width: 1920px;
+    height: 1080px;
+    position: relative;
+    padding: 36px 68px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transform-origin: center center;
+    overflow: hidden;
+  }
+
+  /* Subtle geometric grid texture */
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.024) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.024) 1px, transparent 1px);
+    background-size: 96px 96px;
+    pointer-events: none;
+  }
+
+  /* Top header */
+  .top-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+    flex-shrink: 0;
+  }
+
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .pill-tag {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--morse4);
+    background: rgba(125, 160, 255, 0.12);
+    border: 1px solid rgba(125, 160, 255, 0.35);
+    padding: 6px 14px;
+    border-radius: 6px;
+  }
+
+  .title-mini {
+    font-family: var(--font-display);
+    font-size: 24px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .logos {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .logos img {
+    display: block;
+    filter: brightness(0) invert(1);
+    opacity: 0.92;
+  }
+
+  .logos .sep {
+    width: 1px;
+    height: 26px;
+    background: var(--rule);
+  }
+
+  /* Slides */
+  .slides {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    min-height: 0;
+    margin: 24px 0 22px;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .slide-kicker {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--morse4);
+    margin: 0 0 8px;
+  }
+
+  .slide h1 {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1.08;
+    font-weight: 500;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    max-width: 1780px;
+  }
+
+  .slide-lead {
+    font-size: 23px;
+    color: var(--muted);
+    margin: 0;
+    max-width: 1580px;
+    line-height: 1.36;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 36px;
+    align-items: stretch;
+    margin-top: 24px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 26px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .card-accent {
+    border-color: rgba(125, 160, 255, 0.45);
+    background: linear-gradient(155deg, #141c31 0%, #101521 100%);
+    box-shadow: 0 16px 60px rgba(35, 64, 142, 0.22);
+  }
+
+  .card-title {
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-title span.sub {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Bars */
+  .bar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: auto 0;
+  }
+
+  .bar-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 21px;
+    margin-bottom: 8px;
+  }
+
+  .bar-row-top .lbl { color: var(--muted); font-weight: 500; }
+  .bar-row-top.ours .lbl { color: #ffffff; font-weight: 700; }
+  .bar-row-top .val { font-family: var(--font-mono); font-size: 23px; font-weight: 600; }
+  .bar-row-top.ours .val { color: var(--morse4); font-size: 26px; }
+
+  .bar-track {
+    height: 18px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  /* Hero stat grid */
+  .big-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    flex: 1;
+  }
+
+  .big-stat {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .big-stat.highlight {
+    background: rgba(125, 160, 255, 0.10);
+    border-color: rgba(125, 160, 255, 0.45);
+  }
+
+  .big-stat .num {
+    font-family: var(--font-display);
+    font-size: 54px;
+    font-weight: 600;
+    line-height: 1;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .big-stat.highlight .num { color: var(--morse4); }
+
+  .big-stat .desc {
+    font-size: 18px;
+    color: var(--muted);
+    margin-top: 10px;
+    line-height: 1.32;
+  }
+
+  /* 4-step pipeline */
+  .steps4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    flex: 1;
+  }
+
+  .step-box {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .step-box .sno {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--morse4);
+    margin-bottom: 5px;
+  }
+
+  .step-box .stitle {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+
+  .step-box .smath {
+    font-family: var(--font-mono);
+    font-size: 15.5px;
+    color: var(--morse2);
+    margin-bottom: 6px;
+  }
+
+  .step-box .snote {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.34;
+  }
+
+  /* Code box */
+  .code-block {
+    background: #0b0e16;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 22px 26px;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    line-height: 1.54;
+    color: #dfe6f5;
+    margin: auto 0;
+    white-space: pre;
+  }
+
+  .code-block .kw { color: var(--morse4); font-weight: 600; }
+  .code-block .cm { color: #717e96; }
+  .code-block .nm { color: var(--morse2); }
+
+  /* Layer blocks viz */
+  .layer-strip {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .layer-cell {
+    height: 30px;
+    border-radius: 4px;
+  }
+
+  /* Bottom persistent rail with QR */
+  .bottom-bar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    flex-shrink: 0;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .slide-pills {
+    display: flex;
+    gap: 16px;
+  }
+
+  .sp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--faint);
+  }
+
+  .sp.active { color: var(--ink); font-weight: 600; }
+
+  .sp-bar {
+    width: 74px;
+    height: 5px;
+    background: var(--rule);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .sp-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--morse4);
+    border-radius: 999px;
+  }
+
+  .authors-line {
+    font-size: 17px;
+    color: var(--muted);
+  }
+
+  .qr-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #ffffff;
+    color: #0e1118;
+    padding: 10px 18px 10px 10px;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .qr-card img {
+    display: block;
+    width: 92px;
+    height: 92px;
+  }
+
+  .qr-text .qr-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .qr-text .qr-url {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: #23408e;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .qr-text .qr-sub {
+    font-size: 14px;
+    color: #4c5360;
+  }
+</style>
+</head>
+<body>
+<div class="stage-wrap">
+  <div class="stage" id="stage">
+
+    <header class="top-bar">
+      <div class="brand-left">
+        <span class="pill-tag">NeurIPS Showcase</span>
+        <span class="title-mini">Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients</span>
+      </div>
+      <div class="logos">
+        <img src="../../assets/logos/cornell.svg" alt="Cornell University" height="44">
+        <span class="sep"></span>
+        <img src="../../assets/logos/lambda.svg" alt="Lambda" height="28">
+      </div>
+    </header>
+
+    <main class="slides">
+      <!-- ==================== SLIDE 1: METHOD & FLOOR ==================== -->
+      <section class="slide active" data-slide="0">
+        <div>
+          <p class="slide-kicker">01 &middot; Near-Optimal Unbiased 4-Bit Gradients</p>
+          <h1>Unbiasedness in NVFP4 costs only <span style="color:var(--morse4)">0.7%</span> extra error.</h1>
+          <p class="slide-lead">Morse separates bias removal from error reduction—sitting 11&times; closer to the NVFP4 error floor than Quartet II while remaining unbiased on arbitrary outliers and sparse MoE gradients.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="card card-accent">
+            <h2 class="card-title">One-Encode Error Above Unbiased NVFP4 Floor <span class="sub">Gaussian &omega; (&times;10<sup>&minus;3</sup>)</span></h2>
+            <div class="bar-group">
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">Unbiased NVFP4 Floor (Information-Theoretic)</span>
+                  <span class="val" style="color:var(--morse2)">6.64 &middot; 0%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:29.8%;background:var(--morse2)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top ours">
+                  <span class="lbl">Morse-4d (Ours &mdash; Unbiased on every input)</span>
+                  <span class="val">6.86 &middot; +3.2%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:30.8%;background:var(--morse4)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">Quartet II (MS-EDEN)</span>
+                  <span class="val" style="color:var(--mseden)">9.37 &middot; +41%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:42.1%;background:var(--mseden)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">Stochastic Rounding (Unbiased SR)</span>
+                  <span class="val" style="color:var(--slate)">22.25 &middot; +238%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--slate)"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">How Morse-4d Works <span class="sub">Zero new hyperparameters</span></h2>
+            <div class="steps4" style="grid-template-columns: repeat(2, 1fr); margin-top: 0;">
+              <div class="step-box">
+                <div class="sno">STEP 1</div>
+                <div class="stitle">Haar Rotation</div>
+                <div class="smath">Z &larr; Z &middot; R, R &isin; O(64)</div>
+                <div class="snote">Cancels inside GEMM: (AR)(R<sup>&top;</sup>B) = AB. Eliminates spike &amp; sparse MoE bias.</div>
+              </div>
+              <div class="step-box">
+                <div class="sno">STEP 2</div>
+                <div class="stitle">Scale Shift</div>
+                <div class="smath">Z &larr; 2<sup>&minus;u</sup> &middot; Z, u ~ U[0,1)</div>
+                <div class="snote">Makes shrinkage invariant to tensor magnitude across the E4M3 grid.</div>
+              </div>
+              <div class="step-box">
+                <div class="sno">STEP 3</div>
+                <div class="stitle">Best-of-4 E4M3</div>
+                <div class="smath">offsets {&minus;1, 0, +4, +5}</div>
+                <div class="snote">Deterministic nearest FP4 rounding picks lowest-MSE microscale per 16 values.</div>
+              </div>
+              <div class="step-box">
+                <div class="sno">STEP 4</div>
+                <div class="stitle">Mean Correction</div>
+                <div class="smath">return 2<sup>u</sup> Z&#770; / 0.991</div>
+                <div class="snote">One offline constant folded into FP32 tensor scale at zero runtime cost.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 2: 100% NVFP4 & 100 TPP ==================== -->
+      <section class="slide" data-slide="1">
+        <div>
+          <p class="slide-kicker">02 &middot; Long-Horizon Pretraining &middot; 75.2 Billion Tokens</p>
+          <h1><span style="color:var(--morse4)">100%</span> NVFP4 linear layers. Zero BF16 fallbacks.</h1>
+          <p class="slide-lead">On Qwen3.5-0.8B up to 100 tokens/parameter, Morse-4d keeps gradient bias flat at 0.5% and cuts the held-out BF16 loss gap by 36&ndash;45% vs NVIDIA mixed NVFP4.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="card card-accent">
+            <h2 class="card-title">Backward-Pass Gradient Bias Across 75.2B Tokens <span class="sub">‖E[g&#770;] &minus; g‖ / ‖g‖</span></h2>
+            <svg viewBox="0 0 880 340" style="width:100%;height:auto;overflow:visible">
+              <!-- Grid -->
+              <g stroke="#212838" stroke-width="1.2">
+                <line x1="72" y1="30" x2="850" y2="30"/>
+                <line x1="72" y1="100" x2="850" y2="100"/>
+                <line x1="72" y1="170" x2="850" y2="170"/>
+                <line x1="72" y1="240" x2="850" y2="240"/>
+                <line x1="72" y1="295" x2="850" y2="295" stroke="#364055"/>
+              </g>
+              <!-- Y labels -->
+              <g fill="#8c96ab" font-family="IBM Plex Mono, monospace" font-size="18" text-anchor="end">
+                <text x="58" y="36">12%</text>
+                <text x="58" y="106">9%</text>
+                <text x="58" y="176">6%</text>
+                <text x="58" y="246">3%</text>
+                <text x="58" y="301">0%</text>
+              </g>
+              <!-- X labels -->
+              <g fill="#8c96ab" font-family="IBM Plex Mono, monospace" font-size="18" text-anchor="middle">
+                <text x="80" y="330">0B</text>
+                <text x="272" y="330">25B</text>
+                <text x="465" y="330">50B</text>
+                <text x="658" y="330">60B (decay)</text>
+                <text x="842" y="330">75.2B tok</text>
+              </g>
+              <!-- LR decay shaded region -->
+              <rect x="658" y="30" width="192" height="265" fill="rgba(125,160,255,0.06)"/>
+              <text x="754" y="54" fill="#7da0ff" font-family="IBM Plex Mono, monospace" font-size="15" text-anchor="middle">LR DECAY</text>
+
+              <!-- NVIDIA Mixed curve: 5.1% -> 10.4% -->
+              <path d="M 80 182 C 210 165, 360 132, 520 105 C 630 88, 740 74, 842 65"
+                    fill="none" stroke="#eb855d" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="182" r="7" fill="#eb855d"/>
+              <circle cx="842" cy="65" r="8" fill="#eb855d"/>
+              <text x="190" y="96" fill="#eb855d" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="700">NVIDIA Mixed NVFP4: 5.1% &rarr; 10.4%</text>
+
+              <!-- Morse-4d curve: flat 0.3% - 0.7% (0.5% end) -->
+              <path d="M 80 286 C 240 283, 420 282, 620 284 C 720 284, 790 283, 842 284"
+                    fill="none" stroke="#7da0ff" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="80" cy="286" r="7" fill="#7da0ff"/>
+              <circle cx="842" cy="284" r="9" fill="#7da0ff"/>
+              <text x="390" y="258" fill="#7da0ff" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="700">Morse-4d (All 24/24 layers NVFP4): 0.5%</text>
+            </svg>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Layer Precision &amp; Quality <span class="sub">Qwen3.5-0.8B &middot; 100 tpp</span></h2>
+            <div>
+              <div style="font-size:19px;color:var(--muted);margin-bottom:6px">NVIDIA Mixed NVFP4 &mdash; 4 of 24 layers kept in BF16 (83% NVFP4)</div>
+              <div class="layer-strip">
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mixed)"></div><div class="layer-cell" style="background:var(--mixed)"></div>
+                <div class="layer-cell" style="background:var(--mseden)"></div><div class="layer-cell" style="background:var(--mseden)"></div>
+                <div class="layer-cell" style="background:var(--mseden)"></div><div class="layer-cell" style="background:var(--mseden)"></div>
+              </div>
+              <div style="font-size:19px;color:#ffffff;font-weight:600;margin:22px 0 6px">Morse-4d &mdash; All 24 of 24 layers natively in NVFP4 (100%)</div>
+              <div class="layer-strip">
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+                <div class="layer-cell" style="background:var(--morse4)"></div><div class="layer-cell" style="background:var(--morse4)"></div>
+              </div>
+            </div>
+
+            <div class="big-stats" style="margin-top:26px">
+              <div class="big-stat highlight">
+                <div class="num">&minus;45%</div>
+                <div class="desc">smaller loss gap vs NVIDIA mixed before LR decay (&minus;36% after)</div>
+              </div>
+              <div class="big-stat">
+                <div class="num">0</div>
+                <div class="desc">divergences or extra spikes across 75.2B tokens (same 9 data spikes as BF16)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: BLACKWELL B200 SPEED ==================== -->
+      <section class="slide" data-slide="2">
+        <div>
+          <p class="slide-kicker">03 &middot; Custom Fused Blackwell CUDA Kernels on Lambda B200</p>
+          <h1><span style="color:var(--morse4)">3.2&times;</span> faster than BF16. <span style="color:var(--morse2)">1.3&times;</span> faster than NVIDIA mixed.</h1>
+          <p class="slide-lead">Fused sm_100a encode kernels feed stock NVIDIA Transformer Engine NVFP4 GEMMs directly—delivering 2.53&times; net equal-loss speedup at Llama-3.1 405B shapes.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="card card-accent">
+            <h2 class="card-title">Llama-3.1 405B Linear-Layer Speedup <span class="sub">1&times; NVIDIA B200 &middot; 16,384 tok</span></h2>
+            <div class="bar-group">
+              <div>
+                <div class="bar-row-top ours">
+                  <span class="lbl">Morse-4d (100% NVFP4)</span>
+                  <span class="val">3.17&times;</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:94.9%;background:var(--morse4)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">Quartet II (100% NVFP4)</span>
+                  <span class="val" style="color:var(--mseden)">2.96&times;</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:88.7%;background:var(--mseden)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">NVIDIA Mixed NVFP4 (4/24 BF16)</span>
+                  <span class="val" style="color:var(--mixed)">2.40&times;</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:71.9%;background:var(--mixed)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">MXFP8</span>
+                  <span class="val" style="color:var(--slate)">1.78&times;</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:53.4%;background:var(--slate)"></div></div>
+              </div>
+              <div>
+                <div class="bar-row-top">
+                  <span class="lbl">BF16 Baseline</span>
+                  <span class="val" style="color:var(--faint)">1.00&times;</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:29.9%;background:#3a4357"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Equal-Loss Compute Speedup <span class="sub">405B shape &middot; 50 tpp (38B tok)</span></h2>
+            <div class="big-stats">
+              <div class="big-stat highlight">
+                <div class="num">2.53&times;</div>
+                <div class="desc">Morse-4d net speedup vs BF16 at equal held-out loss (+25% tokens)</div>
+              </div>
+              <div class="big-stat">
+                <div class="num" style="color:var(--mixed)">1.65&times;</div>
+                <div class="desc">NVIDIA mixed net speedup at equal held-out loss (+46% tokens)</div>
+              </div>
+              <div class="big-stat">
+                <div class="num" style="color:var(--morse2)">2.83&times;</div>
+                <div class="desc">Llama-3.1 70B linear-layer speedup on B200 (1.85&times; at 8B)</div>
+              </div>
+              <div class="big-stat">
+                <div class="num">0 B</div>
+                <div class="desc">extra activation memory vs stock NVFP4 (compact 4-bit payloads)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4: OPEN SOURCE & ADOPTION ==================== -->
+      <section class="slide" data-slide="3">
+        <div>
+          <p class="slide-kicker">04 &middot; Open-Source &middot; Drop-In Transformer Engine Integration</p>
+          <h1>Ten lines of math. <span style="color:var(--morse4)">Apache-2.0</span> Blackwell kernels.</h1>
+          <p class="slide-lead">Validated across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B with both Muon and AdamW. Try the live sandbox on the booth iPad or install today.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="card card-accent">
+            <h2 class="card-title">The Complete Morse-4d Encoder <span class="sub">morse_nvfp4/morse.py</span></h2>
+<pre class="code-block"><span class="kw">def</span> morse_4d(Z):
+  Z = Z @ R                          <span class="cm"># Haar O(64), cancels in GEMM</span>
+  Z = (2 ** -u) * Z                  <span class="cm"># random shift u ~ U[0, 1)</span>
+  <span class="kw">for</span> each 16-value group z:
+    s* = argmin_{s in 4 E4M3} ||z - s*round_FP4(z/s)||^2
+    z_hat = s* * round_FP4(z / s*)
+  <span class="kw">return</span> (2 ** u) * Z_hat / <span class="nm">0.991</span>   <span class="cm"># unbiased on every input</span>
+
+<span class="cm"># Drop-in PyTorch / Transformer Engine integration</span>
+<span class="kw">pip install</span> morse-nvfp4              <span class="cm"># + morse-bench CLI</span></pre>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Controlled 20-tpp Pretraining Summary <span class="sub">Gap reduction vs NVIDIA full NVFP4</span></h2>
+            <div class="big-stats">
+              <div class="big-stat highlight">
+                <div class="num">&minus;51%</div>
+                <div class="desc">Qwen3.5-0.8B (Muon) &mdash; beats Quartet II &amp; NVIDIA mixed</div>
+              </div>
+              <div class="big-stat highlight">
+                <div class="num">&minus;47%</div>
+                <div class="desc">Llama-3.2-1B (Muon) &mdash; 100% NVFP4 linear layers</div>
+              </div>
+              <div class="big-stat highlight">
+                <div class="num">&minus;53%</div>
+                <div class="desc">Gemma-3-1B (Muon) &mdash; zero BF16 fallback layers</div>
+              </div>
+              <div class="big-stat highlight">
+                <div class="num">&minus;46%</div>
+                <div class="desc">Qwen3.5-0.8B (AdamW) &mdash; optimizer-agnostic gains</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-bar">
+      <div class="progress-wrap">
+        <div class="slide-pills" id="slide-pills">
+          <div class="sp active"><span>01 Method</span><div class="sp-bar"><div class="sp-bar-fill"></div></div></div>
+          <div class="sp"><span>02 100 tpp</span><div class="sp-bar"><div class="sp-bar-fill"></div></div></div>
+          <div class="sp"><span>03 B200 Speed</span><div class="sp-bar"><div class="sp-bar-fill"></div></div></div>
+          <div class="sp"><span>04 Open Source</span><div class="sp-bar"><div class="sp-bar-fill"></div></div></div>
+        </div>
+        <div class="authors-line">
+          Vincent Counathe<sup>1</sup>, David Hartmann<sup>2</sup>, Chuan Li<sup>2</sup>, Christopher De Sa<sup>1</sup> &nbsp;&middot;&nbsp; <sup>1</sup>Cornell University &nbsp;&middot;&nbsp; <sup>2</sup>Lambda
+        </div>
+      </div>
+
+      <div class="qr-card">
+        <img src="../assets/qr-poster-and-blog.svg" alt="Scan for Morse poster, interactive blog, and code">
+        <div class="qr-text">
+          <div class="qr-title">Scan for Poster, Blog &amp; Code</div>
+          <div class="qr-url">morse-nvfp4-pretraining.github.io</div>
+          <div class="qr-sub">Interactive 3D demo &middot; GTC PDF &middot; Blackwell CUDA</div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pills = Array.from(document.querySelectorAll('.sp'));
+  const fills = pills.map(p => p.querySelector('.sp-bar-fill'));
+  const SLIDE_MS = 9000;
+
+  function fit() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // Deterministic static mode for offline 4K MP4 rendering: ?slide=0&p=0.5
+  const params = new URLSearchParams(location.search);
+  if (params.has('slide')) {
+    const idx = Math.max(0, Math.min(slides.length - 1, parseInt(params.get('slide'), 10) || 0));
+    const p = Math.max(0, Math.min(1, parseFloat(params.get('p') || '0.5')));
+    slides.forEach((s, i) => { s.style.transition = 'none'; s.classList.toggle('active', i === idx); });
+    pills.forEach((el, i) => {
+      el.classList.toggle('active', i === idx);
+      fills[i].style.width = i < idx ? '100%' : (i === idx ? (p * 100).toFixed(1) + '%' : '0%');
+    });
+    return;
+  }
+
+  let current = 0;
+  let elapsed = 0;
+  let paused = false;
+  let lastTs = performance.now();
+
+  function showSlide(idx) {
+    current = (idx + slides.length) % slides.length;
+    elapsed = 0;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    pills.forEach((el, i) => {
+      el.classList.toggle('active', i === current);
+      fills[i].style.width = i < current ? '100%' : '0%';
+    });
+  }
+
+  function loop(now) {
+    const dt = now - lastTs;
+    lastTs = now;
+    if (!paused) {
+      elapsed += dt;
+      if (elapsed >= SLIDE_MS) {
+        showSlide(current + 1);
+      } else {
+        fills[current].style.width = ((elapsed / SLIDE_MS) * 100).toFixed(2) + '%';
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') showSlide(current + 1);
+    else if (e.key === 'ArrowLeft') showSlide(current - 1);
+    else if (e.key === ' ') { e.preventDefault(); paused = !paused; }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+  });
+})();
+</script>
+</body>
+</html>

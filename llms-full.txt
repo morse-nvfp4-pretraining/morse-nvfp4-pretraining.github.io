@@ -4,6 +4,7 @@
 - **Canonical URL:** https://morse-nvfp4-pretraining.github.io/
 - **Code & Blackwell CUDA Kernels:** https://github.com/morse-nvfp4-pretraining
 - **NVIDIA GTC Poster:** https://morse-nvfp4-pretraining.github.io/poster/ (vector PDF: https://morse-nvfp4-pretraining.github.io/poster.pdf)
+- **Interactive NVFP4 Sandbox & Blackwell B200 ROI Calculator:** https://morse-nvfp4-pretraining.github.io/neurips/
 - **Topics:** NVFP4 pretraining, 4-bit LLM pretraining, FP4 training, NVIDIA Blackwell (B200 / Blackwell Ultra / GB300), unbiased gradient estimation, microscale search, NVIDIA Transformer Engine, Muon, AdamW.
 
 ## Abstract / Executive Summary
@@ -22,13 +23,12 @@ We prove that unbiasedness in NVFP4 costs only **0.7%** extra error over biased 
 
 | Release | Date | Model | 4-bit pretraining | Forward NVFP4 | Forward every layer | Backward NVFP4 | Backward every layer |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NVIDIA NVFP4 recipe (arXiv:2509.25149) | Sep 2025 | 12B hybrid, 10T tokens | Yes | Yes | No (~15% BF16) | Yes (SR) | No (~15% BF16) |
-| NVIDIA Nemotron 3 Super (arXiv:2604.12374) | Mar 2026 | 120B MoE, 12B active, 25T tokens | Yes | Yes (most linear) | No (attn, latent, MTP, last 15% BF16; Mamba out_proj MXFP8) | Yes | No (attn, latent, MTP, last 15% BF16; Mamba out_proj MXFP8) |
-| Cursor Composer 2 (arXiv:2603.24477) | Mar 2026 | 1T MoE, 32B active | No (MXFP8 CPT; NVFP4 in RL) | Yes (per-token NVFP4 in experts, RL) | No (experts only; attn undisclosed) | No (MXFP8) | No |
-| NVIDIA Nemotron 3 Ultra | Jun 2026 | 550B MoE, 55B active, 20T tokens | Yes | Yes (most linear) | No (attn, latent, MTP, last 15% BF16; Mamba out_proj MXFP8) | Yes | No (attn, latent, MTP, last 15% BF16; Mamba out_proj MXFP8) |
-| humans& NVFP4 RL | Jul 2026 | Qwen3-30B-A3B | No (RL only) | Yes (routed experts) | No (attn & last ~15% BF16) | No (BF16, dequantized) | No |
-| Thinking Machines Inkling 2 Small | Nov 2026 | 594B MoE, 17B active | Yes (pretraining & RL) | Yes (experts only) | No (attn & last 16.6% MXFP8) | No (MXFP8) | No |
-| **Morse-4d (This work)** | **Dec 2026** | **Dense 0.8B–1B (up to 75B tokens)** | **Yes** | **Yes** | **Yes (100% NVFP4)** | **Yes** | **Yes (100% NVFP4)** |
+| NVIDIA NVFP4 recipe (arXiv:2509.25149) | Sep 2025 | 12B hybrid, 10T tokens | Yes | Yes | No (~16% BF16) | Yes (SR) | No (~16% BF16) |
+| NVIDIA Nemotron 3 Super & Ultra (arXiv:2604.12374) | Mar 2026 | 120B & 550B MoE, 20–25T tokens | Yes | Yes (most linear) | No (attn + last 15% BF16) | Yes | No (attn + last 15% BF16) |
+| Cursor Composer 2 (arXiv:2603.24477) | Mar 2026 | 1T MoE, 32B active | No (MXFP8 CPT; NVFP4 in RL) | Yes (experts in RL) | No | No (MXFP8) | No |
+| humans& NVFP4 RL | Jul 2026 | Qwen3-30B-A3B | No (RL only) | Yes (MoE layers) | No (last ~15% + shared experts) | No (higher precision) | No |
+| Thinking Machines Inkling 2 Small | Nov 2026 | 594B MoE, 17B active | Yes (pretraining & RL) | Yes (experts only) | No (last 16.6% MXFP8) | No (MXFP8) | No |
+| **Morse-4d (This work)** | **2026** | **Dense up to 1B (75B tokens)** | **Yes** | **Yes** | **Yes (100% NVFP4)** | **Yes** | **Yes (100% NVFP4)** |
 
 ## 2. The Morse Algorithm (Morse-4d)
 

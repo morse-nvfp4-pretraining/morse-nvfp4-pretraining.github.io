@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NVFP4 &amp; Morse Desk Cheat Sheet — Print Postcard (6×4 in)</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://morse-nvfp4-pretraining.github.io/neurips/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  @page {
+    size: 6in 4in;
+    margin: 0;
+  }
+
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    margin: 0;
+    background: #d8dce4;
+    font-family: "IBM Plex Sans", -apple-system, sans-serif;
+    color: #14171f;
+  }
+
+  .sheet-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  @media print {
+    body { background: #ffffff; }
+    .sheet-stack { display: block; padding: 0; gap: 0; }
+    .card-page { box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+    .card-page:last-child { break-after: auto; page-break-after: auto; }
+  }
+
+  .card-page {
+    width: 6in;
+    height: 4in;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    padding: 0.20in 0.24in 0.18in;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-page::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #23408e 0%, #2a8c82 100%);
+  }
+
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #dfe3ea;
+  }
+
+  .hdr-left .kicker {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #23408e;
+  }
+
+  .hdr-left h1 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-size: 11.8pt;
+    font-weight: 600;
+    margin: 1px 0 0;
+    line-height: 1.12;
+    color: #11141c;
+  }
+
+  .hdr-logos {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .hdr-logos img { display: block; }
+  .hdr-logos .div { width: 1px; height: 14px; background: #cbd0d7; }
+
+  /* Format strip */
+  .fmt-box {
+    background: #f5f7fb;
+    border: 1px solid #dde2ec;
+    border-radius: 5px;
+    padding: 6px 8px;
+  }
+
+  .fmt-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 3px;
+  }
+
+  .fmt-title { font-size: 7.6pt; font-weight: 700; color: #14171f; }
+  .fmt-note { font-family: "IBM Plex Mono", monospace; font-size: 6.8pt; color: #23408e; font-weight: 600; }
+
+  .bit-bar {
+    display: flex;
+    gap: 2px;
+    height: 14px;
+    margin-bottom: 3px;
+  }
+
+  .bit-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.3pt;
+    font-weight: 600;
+    border-radius: 2px;
+    color: #ffffff;
+  }
+
+  .grid-line {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.4pt;
+    color: #464e5c;
+  }
+
+  /* Two-column body */
+  .cols {
+    display: grid;
+    grid-template-columns: 1.16fr 0.84fr;
+    gap: 9px;
+    align-items: stretch;
+  }
+
+  .algo {
+    background: #0f131d;
+    color: #e6ecf8;
+    border-radius: 5px;
+    padding: 7px 9px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.3pt;
+    line-height: 1.42;
+    white-space: pre;
+    margin: 0;
+  }
+
+  .algo .kw { color: #8fa7f2; font-weight: 600; }
+  .algo .cm { color: #7c879d; }
+  .algo .nm { color: #4fc1b4; font-weight: 600; }
+
+  .mini-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 6.6pt;
+  }
+
+  .mini-tbl th {
+    text-align: left;
+    font-weight: 600;
+    color: #545a64;
+    border-bottom: 1px solid #cbd0d7;
+    padding: 2px 3px;
+    font-size: 6.2pt;
+    white-space: nowrap;
+  }
+
+  .mini-tbl td {
+    padding: 2.3px 3px;
+    border-bottom: 1px solid #eef0f4;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.4pt;
+    white-space: nowrap;
+  }
+
+  .mini-tbl td:first-child { font-family: "IBM Plex Sans", sans-serif; }
+  .mini-tbl tr.ours td { background: rgba(35, 64, 142, 0.08); font-weight: 700; color: #23408e; }
+
+  .side-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .callout-tiny {
+    background: #f5f7fb;
+    border-left: 2.5px solid #23408e;
+    padding: 4.5px 7px;
+    font-size: 6.4pt;
+    line-height: 1.34;
+    color: #363d49;
+  }
+
+  .callout-tiny b { color: #14171f; }
+
+  /* Back page */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+
+  .kpi {
+    background: #f5f7fb;
+    border: 1px solid #dde2ec;
+    border-radius: 5px;
+    padding: 6px 7px;
+  }
+
+  .kpi.hl {
+    background: rgba(35, 64, 142, 0.08);
+    border-color: #23408e;
+  }
+
+  .kpi .n {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-size: 14.5pt;
+    font-weight: 600;
+    line-height: 1.05;
+    color: #23408e;
+  }
+
+  .kpi .d {
+    font-size: 6.4pt;
+    color: #4a5260;
+    line-height: 1.28;
+    margin-top: 2px;
+  }
+
+  .land-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 6.8pt;
+  }
+
+  .land-tbl th {
+    text-align: left;
+    font-size: 6.4pt;
+    color: #545a64;
+    border-bottom: 1px solid #cbd0d7;
+    padding: 2.5px 4px;
+  }
+
+  .land-tbl th.c, .land-tbl td.c { text-align: center; }
+
+  .land-tbl td {
+    padding: 2.8px 4px;
+    border-bottom: 1px solid #eef0f4;
+  }
+
+  .land-tbl tr.ours td {
+    background: rgba(35, 64, 142, 0.08);
+    font-weight: 700;
+    color: #23408e;
+  }
+
+  .back-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f5f7fb;
+    border: 1px solid #dde2ec;
+    border-radius: 6px;
+    padding: 7px 10px;
+  }
+
+  .install-col {
+    flex: 1;
+  }
+
+  .install-cmd {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 7.4pt;
+    font-weight: 600;
+    background: #0f131d;
+    color: #8fa7f2;
+    padding: 4px 7px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+
+  .install-sub {
+    font-size: 6.7pt;
+    color: #464e5c;
+    line-height: 1.38;
+  }
+
+  .install-sub code {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.5pt;
+    color: #23408e;
+    font-weight: 600;
+  }
+
+  .qr-mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #d4d9e3;
+    border-radius: 4px;
+    padding: 4px 7px 4px 4px;
+  }
+
+  .qr-mini img { display: block; width: 56px; height: 56px; }
+  .qr-mini .qt {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 6.2pt;
+    line-height: 1.38;
+    color: #14171f;
+  }
+
+  .ftr {
+    display: flex;
+    justify-content: space-between;
+    font-size: 6.4pt;
+    color: #6c7482;
+    border-top: 1px solid #eceff4;
+    padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="sheet-stack">
+
+  <!-- ==================== FRONT (6x4 in) ==================== -->
+  <article class="card-page">
+    <header class="hdr">
+      <div class="hdr-left">
+        <div class="kicker">NVFP4 &amp; Morse &middot; Desk Reference</div>
+        <h1>Morse: Near-Optimal Unbiased NVFP4 Gradients</h1>
+      </div>
+      <div class="hdr-logos">
+        <img src="../assets/logos/cornell.svg" alt="Cornell" height="19">
+        <span class="div"></span>
+        <img src="../assets/logos/lambda.svg" alt="Lambda" height="12">
+      </div>
+    </header>
+
+    <div class="fmt-box">
+      <div class="fmt-top">
+        <span class="fmt-title">NVIDIA Blackwell NVFP4 Format (4.5 bits/value)</span>
+        <span class="fmt-note">4&times; BF16 peak on B200 &middot; 6&times; on Blackwell Ultra</span>
+      </div>
+      <div class="bit-bar">
+        <div class="bit-seg" style="flex:16;background:#23408e">16 &times; FP4 E2M1 codes (1s 2e 1m)</div>
+        <div class="bit-seg" style="flex:5;background:#2a8c82">1 &times; E4M3 microscale</div>
+        <div class="bit-seg" style="flex:3.8;background:#4e5a6e">FP32 scale</div>
+      </div>
+      <div class="grid-line"><b>E2M1 levels:</b> {0, &plusmn;0.5, &plusmn;1, &plusmn;1.5, &plusmn;2, &plusmn;3, &plusmn;4, &plusmn;6} &nbsp;|&nbsp; <b>Key insight:</b> Unbiasedness costs only <b>+0.7%</b> error above biased rounding.</div>
+    </div>
+
+    <div class="cols">
+<pre class="algo"><span class="kw">def</span> morse_4d(Z):                   <span class="cm"># backward encoder</span>
+  Z = Z @ R                        <span class="cm"># Haar R &isin; O(64), cancels in GEMM</span>
+  Z = (2 ** -u) * Z                <span class="cm"># shift u ~ Uniform[0, 1)</span>
+  <span class="kw">for</span> each 16-value group z:
+    s6 = round_E4M3(amax(z) / 6)
+    s* = argmin_{k &isin; <span class="nm">{-1,0,+4,+5}</span>} ||z - s_k*round_FP4(z/s_k)||^2
+    z_hat = s* * round_FP4(z / s*)
+  <span class="kw">return</span> (2 ** u) * Z_hat / <span class="nm">0.991</span> <span class="cm"># exact unbiasedness</span>
+
+<span class="cm"># Forward: same best-of-4 search with R=I, u=0, c=1</span>
+<span class="cm"># Backward: dX = Morse(dY)*Morse(W), dW = Morse(dY^T)*Morse(X)</span></pre>
+
+      <div class="side-box">
+        <table class="mini-tbl">
+          <thead>
+            <tr><th>Encoder</th><th>MSE &omega;</th><th>vs Floor</th><th>Max Bias</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Unbiased Floor</td><td>6.64</td><td>0%</td><td>0.00%</td></tr>
+            <tr class="ours"><td>Morse-4d</td><td>6.86</td><td>+3.2%</td><td>0.016%</td></tr>
+            <tr><td>Morse-2d</td><td>7.60</td><td>+14.5%</td><td>0.015%</td></tr>
+            <tr><td>Quartet II</td><td>9.37</td><td>+41%</td><td>1.61%</td></tr>
+            <tr><td>NVIDIA SR</td><td>18.84</td><td>+186%</td><td>1.04%</td></tr>
+          </tbody>
+        </table>
+        <div class="callout-tiny">
+          <b>Why dense Haar O(64)?</b> Unlike Hadamard (RHT), Haar rotation spreads 40&sigma; spikes and 4-nonzero MoE blocks uniformly&mdash;cutting worst-case bias 100&times; vs Quartet II.
+        </div>
+      </div>
+    </div>
+
+    <footer class="ftr">
+      <span>Front &middot; Algorithm &amp; Static Accuracy (&omega; &times;10<sup>&minus;3</sup>; max bias across 5 shapes)</span>
+      <span>morse-nvfp4-pretraining.github.io</span>
+    </footer>
+  </article>
+
+  <!-- ==================== BACK (6x4 in) ==================== -->
+  <article class="card-page">
+    <header class="hdr">
+      <div class="hdr-left">
+        <div class="kicker">Results &middot; Industry Landscape &middot; Open Source</div>
+        <h1>100% NVFP4 Pretraining &mdash; Faster &amp; Closer to BF16</h1>
+      </div>
+      <div class="hdr-logos">
+        <img src="../assets/logos/cornell.svg" alt="Cornell" height="19">
+        <span class="div"></span>
+        <img src="../assets/logos/lambda.svg" alt="Lambda" height="12">
+      </div>
+    </header>
+
+    <div class="kpi-row">
+      <div class="kpi hl">
+        <div class="n">100%</div>
+        <div class="d">linear GEMMs in NVFP4 (zero BF16 fallback layers)</div>
+      </div>
+      <div class="kpi hl">
+        <div class="n">&minus;45%</div>
+        <div class="d">smaller BF16 loss gap at 100 tpp before decay (&minus;36% after)</div>
+      </div>
+      <div class="kpi hl">
+        <div class="n">3.17&times;</div>
+        <div class="d">faster than BF16 on B200 at 405B (1.32&times; vs NVIDIA mixed)</div>
+      </div>
+      <div class="kpi hl">
+        <div class="n">0.5%</div>
+        <div class="d">backward gradient bias at 75.2B tokens (vs 10.4% mixed)</div>
+      </div>
+    </div>
+
+    <table class="land-tbl">
+      <thead>
+        <tr>
+          <th>4-Bit Training Release (2025&ndash;2026)</th>
+          <th>Model</th>
+          <th class="c">Pretrain</th>
+          <th class="c">NVFP4 Fwd</th>
+          <th class="c">NVFP4 Bwd</th>
+          <th class="c">100% Layers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>NVIDIA NVFP4 recipe / Nemotron 3</td><td>12B&ndash;550B</td><td class="c">&check;</td><td class="c">&check;</td><td class="c">&check;</td><td class="c">&mdash; (~15% BF16)</td></tr>
+        <tr><td>Cursor Composer 2 / humans&amp; RL</td><td>30B&ndash;1T MoE</td><td class="c">&mdash; (RL)</td><td class="c">&check;</td><td class="c">&mdash;</td><td class="c">&mdash;</td></tr>
+        <tr><td>Thinking Machines Inkling 2 Small</td><td>594B MoE</td><td class="c">&check;</td><td class="c">&check; (exp)</td><td class="c">&mdash; (FP8)</td><td class="c">&mdash;</td></tr>
+        <tr class="ours"><td>Morse-4d (Cornell &times; Lambda, 2026)</td><td>Dense 1B / 75B tok</td><td class="c">&check;</td><td class="c">&check;</td><td class="c">&check;</td><td class="c">&check; (100%)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="back-foot">
+      <div class="install-col">
+        <div class="install-cmd">pip install morse-nvfp4 &nbsp;&amp;&amp;&nbsp; morse-bench</div>
+        <div class="install-sub">
+          Drop-in PyTorch &amp; Transformer Engine integration: <code>morse.patch_linear(model)</code> (CPU/H100 sim) or fused Blackwell <code>sm_100a</code> kernels.<br>
+          Validated on <b>Qwen3.5-0.8B</b>, <b>Llama-3.2-1B</b>, <b>Gemma-3-1B</b> (Muon &amp; AdamW). Equal-loss 405B speedup: <b>2.53&times;</b> vs <b>1.65&times;</b> mixed.
+        </div>
+      </div>
+      <div class="qr-mini">
+        <img src="assets/qr-poster-and-blog.svg" alt="QR code">
+        <div class="qt">
+          <b>Scan for Poster,</b><br>
+          <b>Blog &amp; Code</b><br>
+          /poster/ &middot; /neurips/
+        </div>
+      </div>
+    </div>
+
+    <footer class="ftr">
+      <span>Counathe, Hartmann, Li, De Sa (2026) &mdash; Cornell University &amp; Lambda</span>
+      <span>Apache-2.0 &middot; github.com/morse-nvfp4-pretraining</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>

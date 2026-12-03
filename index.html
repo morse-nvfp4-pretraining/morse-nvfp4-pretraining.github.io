@@ -249,7 +249,7 @@
       <span class="org"><sup>2</sup><img class="logo" src="assets/logos/lambda.svg" alt="Lambda" height="19"></span>
     </div>
   </div>
-  <p class="links"><a href="poster/">Poster</a><a href="https://github.com/morse-nvfp4-pretraining">Code</a><a href="#faq">FAQ</a><a href="#cite">Cite</a><a href="llms-full.txt">llms.txt</a></p>
+  <p class="links"><a href="poster/">Poster</a><a href="neurips/">NeurIPS Demo</a><a href="https://github.com/morse-nvfp4-pretraining">Code</a><a href="#faq">FAQ</a><a href="#cite">Cite</a><a href="llms-full.txt">llms.txt</a></p>
 </header>
 
 <div class="wide hero-viz" data-viz="hero3d" aria-label="Animation: one Morse-4d encoding of a block of an actual gradient, then a separate averaging check"></div>
@@ -307,7 +307,7 @@
 <section id="landscape">
   <div class="sec-head"><span class="sec-no">1</span><h2>The status of native 4&#8209;bit (NVFP4) pretraining in industry</h2></div>
 <div class="prose">
-  <p>Frontier models are already served in 4 bits by default, but 4-bit pretraining remains partial—every disclosed release either keeps ~15% of layers in higher precision or restricts NVFP4 to the forward pass (other frontier models such as DeepSeek-V4 pretrain in FP8 and introduce 4-bit expert weights only in late-stage quantization-aware training <a class="cite" href="#ref-deepseekv4"></a>). The table lists what each large-scale disclosure runs in NVFP4 during training (academic full-NVFP4 recipes such as Quartet II and Mosaic are compared in <a href="#controlled">Section 3</a>).</p>
+  <p>Frontier models are already served in 4 bits by default, but 4-bit pretraining remains partial—every disclosed release either keeps ~15% of layers in higher precision or restricts NVFP4 to the forward pass (other frontier models such as DeepSeek-V4 pretrain in FP8 and introduce 4-bit expert weights only in late-stage quantization-aware training <a class="cite" href="#ref-deepseekv4">[17]</a>). The table lists what each large-scale disclosure runs in NVFP4 during training (academic full-NVFP4 recipes such as Quartet II and Mosaic are compared in <a href="#controlled">Section 3</a>).</p>
 </div>
 </section>
 
@@ -337,7 +337,7 @@
           <td class="date">Jun 2026</td><td>550B MoE, 55B active, 20T tokens</td><td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td><td class="c"><span class="yn y" title="NVFP4 in most linear layers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in most linear layers</span></span></td><td class="c"><span class="yn n" title="attention, latent &amp; MTP projections and last 15% of layers in BF16; Mamba out_proj in MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention, latent &amp; MTP projections and last 15% of layers in BF16; Mamba out_proj in MXFP8</span></span><span class="yn-note">attn, latent, last 15%</span></td><td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td><td class="c"><span class="yn n" title="attention, latent &amp; MTP projections and last 15% of layers in BF16; Mamba out_proj in MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention, latent &amp; MTP projections and last 15% of layers in BF16; Mamba out_proj in MXFP8</span></span><span class="yn-note">attn, latent, last 15%</span></td>
         </tr>
         <tr>
-          <td><img class="lab-logo" src="assets/logos/humansand.svg" alt="humans&amp;" title="humans&amp;" height="19"><span class="sub">NVFP4 RL <a class="cite" href="#ref-humans2026">[17]</a></span></td>
+          <td><img class="lab-logo" src="assets/logos/humansand.svg" alt="humans&amp;" title="humans&amp;" height="19"><span class="sub">NVFP4 RL <a class="cite" href="#ref-humans2026">[18]</a></span></td>
           <td class="date">Jul 2026</td><td>Qwen3-30B-A3B</td><td class="c"><span class="yn n" title="reinforcement learning only"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: reinforcement learning only</span></span><span class="yn-note">RL only</span></td><td class="c"><span class="yn y" title="NVFP4 in routed expert layers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 in routed expert layers</span></span><span class="yn-note">experts</span></td><td class="c"><span class="yn n" title="attention and last ~15% of layers in BF16"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: attention and last ~15% of layers in BF16</span></span><span class="yn-note">attn, last ~15%</span></td><td class="c"><span class="yn n" title="BF16, dequantized"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: BF16, dequantized</span></span><span class="yn-note">BF16</span></td><td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
         </tr>
         <tr>
@@ -380,7 +380,7 @@
 
 <h3 class="sub" id="method-layer"><span class="sub-no">2.2</span>Plugging Morse into linear layers</h3>
 <div class="prose">
-  <p>Morse replaces only the encoders, leaving every NVFP4 GEMM unchanged. In the forward pass, we apply the same Morse-4d microscale search without randomness (<span class="math">R</span> = <span class="math">I</span>, <span class="math">u</span> = 0, <span class="math">c</span> = 1). As in NVIDIA’s NVFP4 recipe, the forward pass saves only the compact 4-bit matrices <span class="math">X̂</span> and <span class="math">Ŵ</span> rather than BF16 copies; in the backward pass, Morse re-encodes them together with <span class="math">dY</span> under one shared random rotation <span class="math">R</span>, which cancels inside both backward GEMMs—dropping into Transformer Engine <a class="cite" href="#ref-te">[18]</a> with no new hyperparameters, no extra activation memory, and no BF16 fallback layers.</p>
+  <p>Morse replaces only the encoders, leaving every NVFP4 GEMM unchanged. In the forward pass, we apply the same Morse-4d microscale search without randomness (<span class="math">R</span> = <span class="math">I</span>, <span class="math">u</span> = 0, <span class="math">c</span> = 1). As in NVIDIA’s NVFP4 recipe, the forward pass saves only the compact 4-bit matrices <span class="math">X̂</span> and <span class="math">Ŵ</span> rather than BF16 copies; in the backward pass, Morse re-encodes them together with <span class="math">dY</span> under one shared random rotation <span class="math">R</span>, which cancels inside both backward GEMMs—dropping into Transformer Engine <a class="cite" href="#ref-te">[19]</a> with no new hyperparameters, no extra activation memory, and no BF16 fallback layers.</p>
 </div>
 
 <figure class="wide">
@@ -496,8 +496,8 @@
 
 <h3 class="sub" id="controlled-setting"><span class="sub-no">3.1</span>Setting</h3>
 <div class="prose">
-  <p>We pretrain three model families from scratch on DCLM <a class="cite" href="#ref-dclm">[19]</a> for 20 tokens per parameter—Qwen3.5-0.8B <a class="cite" href="#ref-qwen35">[20]</a> (15.0B tokens), Llama-3.2-1B <a class="cite" href="#ref-llama3">[21]</a> (24.7B tokens), and Gemma-3-1B <a class="cite" href="#ref-gemma3">[22]</a> (20.0B tokens)—using Muon <a class="cite" href="#ref-jordan2024muon">[23]</a>, and repeat the full Qwen3.5-0.8B suite with AdamW using the same peak learning rate and weight decay (not retuned). Every run of a model sees the exact same batches in the same order, so every comparison against BF16 is paired.</p>
-  <p>We isolate one piece at a time: first changing only the backward pass (with a BF16 forward pass), then only the forward pass (with Morse-4d in the backward pass), then comparing full end-to-end recipes (against NVIDIA full and mixed NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a> and Quartet II <a class="cite" href="#ref-quartet2">[3]</a>), and finally comparing recipes when all keep the same last 15–19% of layers in BF16 (including Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[24]</a>). Full final numbers for every run are in <a href="#final-tables">Appendix A.1</a>.</p>
+  <p>We pretrain three model families from scratch on DCLM <a class="cite" href="#ref-dclm">[20]</a> for 20 tokens per parameter—Qwen3.5-0.8B <a class="cite" href="#ref-qwen35">[21]</a> (15.0B tokens), Llama-3.2-1B <a class="cite" href="#ref-llama3">[22]</a> (24.7B tokens), and Gemma-3-1B <a class="cite" href="#ref-gemma3">[23]</a> (20.0B tokens)—using Muon <a class="cite" href="#ref-jordan2024muon">[24]</a>, and repeat the full Qwen3.5-0.8B suite with AdamW using the same peak learning rate and weight decay (not retuned). Every run of a model sees the exact same batches in the same order, so every comparison against BF16 is paired.</p>
+  <p>We isolate one piece at a time: first changing only the backward pass (with a BF16 forward pass), then only the forward pass (with Morse-4d in the backward pass), then comparing full end-to-end recipes (against NVIDIA full and mixed NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a> and Quartet II <a class="cite" href="#ref-quartet2">[3]</a>), and finally comparing recipes when all keep the same last 15–19% of layers in BF16 (including Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[25]</a>). Full final numbers for every run are in <a href="#final-tables">Appendix A.1</a>.</p>
 </div>
 <div class="callout">
   <p class="callout-title">Two losses, two questions</p>
@@ -622,7 +622,7 @@
     <div class="panel"><p class="panel-tag"><b>(b)</b>after LR decay</p><div class="chart" id="hero-after"></div></div>
   </div>
   <figcaption><span class="take">Morse-4d’s gap to BF16 is 38–45% smaller before the learning-rate decay and 36–38% smaller after it.</span>
-    <span class="setup">Qwen3.5-0.8B <a class="cite" href="#ref-qwen35">[20]</a>. Held-out cross-entropy minus BF16, 1,024 held-out sequences, BF16 forward pass. Before decay: the 100-tpp run’s checkpoint where each shorter run branches off. NVIDIA mixed NVFP4 keeps 4 of 24 layers in BF16.</span></figcaption>
+    <span class="setup">Qwen3.5-0.8B <a class="cite" href="#ref-qwen35">[21]</a>. Held-out cross-entropy minus BF16, 1,024 held-out sequences, BF16 forward pass. Before decay: the 100-tpp run’s checkpoint where each shorter run branches off. NVIDIA mixed NVFP4 keeps 4 of 24 layers in BF16.</span></figcaption>
 </figure>
 
 <h3 class="sub" id="long-bias"><span class="sub-no">4.3</span>Bias of the backward pass</h3>
@@ -766,7 +766,7 @@
   <div class="legend" id="warmup-legend"></div>
   <div class="chart" id="warmup"></div>
   <figcaption><span class="take">No: a BF16 or MXFP8 warm-up gives only a temporary head start.</span>
-    <span class="setup">Qwen3.5-0.8B, Morse-4d full recipe. First 100 updates in BF16 or MXFP8 <a class="cite" href="#ref-mx">[25]</a>, then NVFP4. 20-update rolling mean.</span></figcaption>
+    <span class="setup">Qwen3.5-0.8B, Morse-4d full recipe. First 100 updates in BF16 or MXFP8 <a class="cite" href="#ref-mx">[26]</a>, then NVFP4. 20-update rolling mean.</span></figcaption>
 </figure>
 
 <div class="notes">
@@ -853,7 +853,7 @@
 <div class="notes">
   <ul>
     <li>Going from 1 to 4 microscales cuts the error above the best from 37% to 3%; 8 removes the rest at 1.8× the time. ScaleSearch searches 9 <a class="cite" href="#ref-scalesearch">[16]</a>.</li>
-    <li>Solving for the microscale by least squares <a class="cite" href="#ref-idelbayev2021">[26]</a> works, and we found the exact best E4M3 value, but both are slower than search at every error level.</li>
+    <li>Solving for the microscale by least squares <a class="cite" href="#ref-idelbayev2021">[27]</a> works, and we found the exact best E4M3 value, but both are slower than search at every error level.</li>
   </ul>
 </div>
 
@@ -918,7 +918,7 @@
 <tr class="ours"><td class="indent">Morse-4d</td><td class="n b">29.4</td><td class="n b">62.2</td><td class="n b">51.5</td><td class="n b">52.7</td><td class="n b">35.6</td><td class="n b">71.8</td><td class="n">86.8</td><td class="n b">57.1</td><td class="n b">55.9</td><td class="n b">−0.60</td><td class="n">[−1.25, +0.06]</td></tr>
 </tbody>
   </table>
-  <p class="table-note">ARC <a class="cite" href="#ref-arc">[27]</a>, HellaSwag <a class="cite" href="#ref-hellaswag">[28]</a>, LAMBADA <a class="cite" href="#ref-lambada">[29]</a>, OpenBookQA <a class="cite" href="#ref-obqa">[30]</a>, PIQA <a class="cite" href="#ref-piqa">[31]</a>, SciQ <a class="cite" href="#ref-sciq">[32]</a>, WinoGrande <a class="cite" href="#ref-winogrande">[33]</a>. Lm-evaluation-harness <a class="cite" href="#ref-lmeval">[34]</a>. BF16 forward pass. †keeps its last 4 of 24 layers in BF16.</p>
+  <p class="table-note">ARC <a class="cite" href="#ref-arc">[28]</a>, HellaSwag <a class="cite" href="#ref-hellaswag">[29]</a>, LAMBADA <a class="cite" href="#ref-lambada">[30]</a>, OpenBookQA <a class="cite" href="#ref-obqa">[31]</a>, PIQA <a class="cite" href="#ref-piqa">[32]</a>, SciQ <a class="cite" href="#ref-sciq">[33]</a>, WinoGrande <a class="cite" href="#ref-winogrande">[34]</a>. Lm-evaluation-harness <a class="cite" href="#ref-lmeval">[35]</a>. BF16 forward pass. †keeps its last 4 of 24 layers in BF16.</p>
 </div>
 
 <div class="notes">
@@ -956,7 +956,7 @@
 <section id="cite">
   <div class="sec-head"><span class="sec-no"></span><h2>Code and citation</h2></div>
   <div class="prose">
-    <p>Fused Blackwell CUDA kernels, Transformer Engine NVFP4 integration, and training configs are published at <a href="https://github.com/morse-nvfp4-pretraining">github.com/morse-nvfp4-pretraining</a>. The NVIDIA GTC research poster is available at <a href="poster/">morse-nvfp4-pretraining.github.io/poster/</a>, and a plain-Markdown summary for AI agents and LLMs is served at <a href="llms-full.txt">llms-full.txt</a> (<a href="llms.txt">llms.txt</a>).</p>
+    <p>Fused Blackwell CUDA kernels, Transformer Engine NVFP4 integration, and training configs are published at <a href="https://github.com/morse-nvfp4-pretraining">github.com/morse-nvfp4-pretraining</a>. The NVIDIA GTC research poster is available at <a href="poster/">morse-nvfp4-pretraining.github.io/poster/</a>, an interactive NVFP4 quantizer sandbox and Blackwell B200 ROI calculator at <a href="neurips/">morse-nvfp4-pretraining.github.io/neurips/</a>, and a plain-Markdown summary for AI agents and LLMs at <a href="llms-full.txt">llms-full.txt</a> (<a href="llms.txt">llms.txt</a>).</p>
   </div>
   <div class="cite-box">
     <button type="button" class="copy-btn" id="copy-bibtex" aria-label="Copy BibTeX citation">Copy BibTeX</button>

@@ -6,6 +6,7 @@
 - Canonical page: https://morse-nvfp4-pretraining.github.io/
 - Code & Blackwell CUDA kernels: https://github.com/morse-nvfp4-pretraining
 - NVIDIA GTC Poster: https://morse-nvfp4-pretraining.github.io/poster/ (vector PDF: https://morse-nvfp4-pretraining.github.io/poster.pdf)
+- Interactive NVFP4 Sandbox & Blackwell B200 ROI Calculator: https://morse-nvfp4-pretraining.github.io/neurips/
 - Full Markdown reference (all benchmark tables, algorithm, theory, FAQ, BibTeX): https://morse-nvfp4-pretraining.github.io/llms-full.txt
 
 ## Key Results at a Glance
