@@ -710,7 +710,7 @@
 .${PC}-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12.5px; color: var(--ink); margin: 0 0 12px; }
 .${PC}-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .${PC}-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid; box-sizing: border-box; }
-.${PC}-read { display: grid; grid-template-columns: 136px minmax(0, 560px); justify-content: center; align-items: center;
+.${PC}-read { display: grid; grid-template-columns: 168px minmax(0, 560px); justify-content: center; align-items: center;
   column-gap: 18px; margin: 18px 0 16px; }
 .${PC}-big { font-family: var(--font-display); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: -0.02em; text-align: right;
   color: var(--ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
@@ -746,7 +746,7 @@
 .${PC}-nd { background: transparent; border: 1px dashed var(--rule-strong); }
 .${PC}-legend i.${PC}-nd { border-style: dashed; border-color: var(--faint); }
 .${PC}-gap { height: 6px; }
-@media (max-width: 520px) { .${PC}-big { font-size: 38px; } .${PC}-read { grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; } }`;
+@media (max-width: 520px) { .${PC}-big { font-size: 38px; } .${PC}-read { grid-template-columns: 128px minmax(0, 1fr); column-gap: 14px; } }`;
 
   const ROWS = [
     { pass: 0, name: 'attention', short: 'attn' }, { pass: 0, name: 'MLP / experts', short: 'MLP' },
@@ -761,11 +761,11 @@
   // last 4 of 24 layers = 16.7%: NVIDIA mixed as run here, ~15% humans&, 16.6% Inkling 2 Small, 15% Nemotron 3 Super
   const LAYERS = 24, LAST = 4;
   // row index: 0 attn fwd, 1 MLP fwd, 2 attn dgrad, 3 MLP dgrad, 4 attn wgrad, 5 MLP wgrad; layer 1..24.
-  // Cell states: nv NVFP4, x4 MXFP4, mx MXFP8, bf BF16. Ordered by 4-bit coverage, the tour's order.
+  // Cell states: nv NVFP4, mx MXFP8, bf BF16, nd not disclosed. Ordered by 4-bit schematic coverage, the tour's order.
   const RECIPES = [
     { key: 'bf16', label: 'BF16', short: 'BF16', desc: 'Every GEMM in BF16', cell: () => 'bf' },
     { key: 'humans', label: 'humans& NVFP4 RL', short: 'humans&',
-      desc: 'NVFP4 forward in routed experts only; backward, attention, shared experts and the last ~15% of layers in BF16',
+      desc: 'NVFP4 forward in routed experts only (Qwen3-30B-A3B); backward, attention, and the last ~15% of layers in BF16',
       src: ['humans&, The 4-bitter Lesson, 2026', 'ref-humans2026'],
       cell: (r, l) => (r === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
     { key: 'inkling', label: 'Inkling 2 Small', short: 'Inkling 2',
@@ -776,34 +776,32 @@
     // NVFP4 variant and the MoE backward pass MXFP8; Sec. 3.1: continued pretraining in MXFP8. Attention and dense layers
     // are not described, so they are drawn as not disclosed
     { key: 'composer', label: 'Composer 2', short: 'Composer',
-      desc: 'During RL: an NVFP4 variant in the expert forward pass, MXFP8 in the expert backward pass; attention not disclosed; pretraining in MXFP8',
+      desc: 'During RL: a per-token-scaled NVFP4 variant in the expert forward pass, MXFP8 in the expert backward pass; attention not disclosed; continued pretraining in MXFP8',
       src: ['Cursor, Composer 2 Technical Report, Sec. 6.1, 2026', 'ref-composer2'],
       cell: (r) => (r === 1 ? 'nv' : r === 3 || r === 5 ? 'mx' : 'nd') },
     // Nemotron 3 Super report, Sec. 2.2, Table 3: Fprop, Dgrad and Wgrad of all linear layers in NVFP4, except BF16 for
     // the final 15% of the network, QKV and attention projections, latent projections, MTP layers and embeddings, and
     // MXFP8 for the Mamba output projection (no Mamba row here)
     { key: 'nemotron', label: 'Nemotron 3 Super', short: 'Nemotron',
-      desc: 'NVFP4 forward and backward in the experts; attention, latent projections and the last 15% of layers in BF16; Mamba layers not drawn',
+      desc: 'NVFP4 forward and backward in experts; attention, latent & MTP projections and the last 15% of layers in BF16; Mamba out_proj in MXFP8 (Mamba layers omitted from this transformer schematic, so actual FLOP share in NVFP4 is higher)',
       src: ['NVIDIA, Nemotron 3 Super, Table 3, 2026', 'ref-nemotron3super'],
       cell: (r, l) => (r % 2 === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
-    // Tseng, Yu, Park (AISTATS 2025): BF16 forward (Table 2), both backward GEMMs of every decoder linear layer in MXFP4,
-    // emulated in software (no FP4 hardware at the time)
-    { key: 'tseng', label: 'Tseng et al. MXFP4', short: 'Tseng', four: 'MXFP4',
-      desc: 'Research, emulated in software: forward in BF16, both backward GEMMs in MXFP4 in every decoder layer',
-      src: ['Tseng, Yu and Park, Training LLMs with MXFP4, 2025', 'ref-tseng2025'],
-      cell: (r) => (r >= 2 ? 'x4' : 'bf') },
     { key: 'nvidia', label: 'NVIDIA mixed NVFP4', short: 'NVIDIA',
-      desc: 'NVFP4 forward and backward; the last 4 of 24 layers in BF16, as in our runs',
+      desc: 'NVFP4 forward and backward; last 4 of 24 layers in BF16, as in our runs (the paper keeps first 2 and last 8 of 62 blocks, <15% of linear layers)',
       src: ['NVIDIA, Pretraining Large Language Models with NVFP4, 2025', 'ref-nvidia2025'],
       cell: (r, l) => (l > LAYERS - LAST ? 'bf' : 'nv') },
     { key: 'morse', label: 'Morse', short: 'Morse', desc: 'NVFP4 forward and backward in every layer', cell: () => 'nv' },
   ];
-  const STATE_NAME = { nv: 'NVFP4', x4: 'MXFP4', mx: 'MXFP8', bf: 'BF16', nd: 'not disclosed' };
-  const FOUR = { nv: true, x4: true };   // 4-bit states
+  const STATE_NAME = { nv: 'NVFP4', mx: 'MXFP8', bf: 'BF16', nd: 'not disclosed' };
+  const FOUR = { nv: true };   // 4-bit states
   const pctOf = (rec) => {
     let k = 0;
     for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) if (FOUR[rec.cell(r, l)]) k++;
     return (100 * k) / (ROWS.length * LAYERS);
+  };
+  const hasNd = (rec) => {
+    for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) if (rec.cell(r, l) === 'nd') return true;
+    return false;
   };
   const fmtPct = (v) => { const s = (Math.round(v * 10) / 10).toFixed(1); return s.endsWith('.0') ? s.slice(0, -2) : s; };
 
@@ -836,7 +834,7 @@
     const r3 = make('div', `${PC}-r3`, rt);
     const legend = make('div', `${PC}-legend`, root);
     legend.setAttribute('aria-hidden', 'true');
-    legend.innerHTML = ['nv', 'x4', 'mx', 'bf', 'nd'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
+    legend.innerHTML = ['nv', 'mx', 'bf', 'nd'].map((s) => `<span><i class="${PC}-${s}"></i>${STATE_NAME[s]}</span>`).join('');
     const live = make('div', '', root);
     live.setAttribute('aria-live', 'polite');
     live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;';
@@ -931,15 +929,18 @@
           c.className = `${PC}-cell ${PC}-${s}`;
         }
       }
-      const counts = { nv: 0, x4: 0, mx: 0, bf: 0, nd: 0 };
+      const counts = { nv: 0, mx: 0, bf: 0, nd: 0 };
       for (let r = 0; r < ROWS.length; r++) for (let l = 1; l <= LAYERS; l++) counts[cur.cell(r, l)]++;
       const parts = Object.keys(counts).filter((s) => counts[s]).map((s) => `${counts[s]} ${STATE_NAME[s]}`).join(', ');
-      grid.setAttribute('aria-label', `${cur.label}: ${fmtPct(pctOf(cur))}% of 144 linear-layer GEMMs in ${cur.four || 'NVFP4'} (${parts}). ${cur.desc}.` +
+      const pre = hasNd(cur) ? '≥' : '';
+      grid.setAttribute('aria-label', `${cur.label}: ${pre}${fmtPct(pctOf(cur))}% of 144 schematic GEMM slots in NVFP4 (${parts}). ${cur.desc}.` +
         (cur.src ? ` Source: ${cur.src[0]}.` : ''));
     }
-    function setBig(v) { shownPct = v; big.innerHTML = `${fmtPct(v)}<small>%</small>`; }
+    function setBig(v, pre) { shownPct = v; big.innerHTML = `${pre || ''}${fmtPct(v)}<small>%</small>`; }
     function setText(rec) {
-      r1.textContent = `of linear-layer GEMMs in ${rec.four || 'NVFP4'}`;
+      r1.textContent = hasNd(rec)
+        ? 'of schematic GEMM slots confirmed in NVFP4 (attention undisclosed)'
+        : 'of schematic GEMM slots in NVFP4';
       r2.textContent = rec.desc;
       r3.replaceChildren();
       if (rec.src) {
@@ -963,12 +964,12 @@
       sg.set(cur.key);
       setText(cur);
       paint();
-      const to = pctOf(cur), from = shownPct;
-      live.textContent = `${cur.label}: ${fmtPct(to)}% of linear-layer GEMMs in ${cur.four || 'NVFP4'}`;
+      const to = pctOf(cur), from = shownPct, pre = hasNd(cur) ? '≥' : '';
+      live.textContent = `${cur.label}: ${pre}${fmtPct(to)}% of schematic GEMM slots in NVFP4`;
       if (animate && !reduce && d3 && from !== to) {
         d3.select(big).interrupt().transition().duration(560).ease(d3.easeCubicInOut)
-          .tween('text', () => { const i = d3.interpolateNumber(from, to); return (t) => setBig(i(t)); });
-      } else { if (d3) d3.select(big).interrupt(); setBig(to); }
+          .tween('text', () => { const i = d3.interpolateNumber(from, to); return (t) => setBig(i(t), pre); });
+      } else { if (d3) d3.select(big).interrupt(); setBig(to, pre); }
     }
     // one guided pass through the recipes while visible, in order of 4-bit coverage, until the viewer picks one; ends on Morse
     const TOUR = RECIPES.map((r) => r.key);

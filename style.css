@@ -454,8 +454,8 @@ dl.terms dd { margin: 0; color: var(--muted); }
 .viz { width: 100%; min-height: 160px; position: relative; }
 
 /* yes/no release table */
-table.yn-table { min-width: 760px; }
-table.yn-table th.c, table.yn-table td.c { text-align: center; padding-right: 0; padding-left: 0; }
+table.yn-table { min-width: 780px; }
+table.yn-table th.c, table.yn-table td.c { text-align: center; padding-right: 6px; padding-left: 6px; }
 table.yn-table th.grp { border-bottom: 1px solid var(--rule-strong); }
 table.yn-table thead tr:first-child th { vertical-align: bottom; }
 .yn { position: relative; display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; cursor: default; }
@@ -463,6 +463,7 @@ table.yn-table thead tr:first-child th { vertical-align: bottom; }
 .yn.y { background: var(--accent-soft); }
 .yn.y svg { stroke: var(--accent); }
 .yn.n svg { stroke: var(--faint); width: 11px; height: 11px; stroke-width: 1.7; }
+.yn-note { display: block; font-size: 11px; line-height: 1.25; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .chart .region-ours { fill: var(--accent-soft); }
 .chart .frontier { fill: none; stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 4 3; }
@@ -516,3 +517,22 @@ table.matrix .lab-logo.wm { font-family: var(--font-ui); font-weight: 600; font-
 .pending-strip b { font-weight: 600; color: var(--ink); margin-right: -4px; }
 /* controlled-run table: token counts under the model names, so four model blocks fit the wide column */
 #table-final th.c .faint { display: block; font-weight: 400; }
+
+/* ------------------------------------------------------------------ FAQ and citation */
+dl.faq { margin: 18px 0 8px; display: grid; gap: 22px; }
+dl.faq .faq-item { padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+dl.faq .faq-item:last-child { border-bottom: 0; padding-bottom: 0; }
+dl.faq dt { font-family: var(--font-display); font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--ink); margin: 0 0 8px; }
+dl.faq dd { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
+.cite-box { position: relative; margin: 18px 0 8px; }
+pre.bibtex {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 16px 88px 16px 18px;
+  overflow-x: auto; margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--ink);
+}
+.copy-btn {
+  position: absolute; top: 10px; right: 10px; appearance: none; border: 1px solid var(--rule-strong);
+  background: var(--bg); color: var(--muted); border-radius: 4px; padding: 4px 10px;
+  font-family: var(--font-ui); font-size: 12px; cursor: pointer; line-height: 1.4;
+}
+.copy-btn:hover { color: var(--ink); border-color: var(--ink); }
+.copy-btn.ok { color: var(--accent); border-color: var(--accent); }

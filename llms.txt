@@ -1,0 +1,25 @@
+# Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients
+
+> Morse (Mean-corrected, Orthogonally Rotated, Scale-shifted Encoding) is a near-optimal unbiased 4-bit (NVFP4) gradient encoder for LLM pretraining on NVIDIA Blackwell GPUs. It runs 100% of linear layers natively in NVFP4 with zero BF16 fallback layers, no new hyperparameters, and drop-in NVIDIA Transformer Engine integration.
+
+- Authors: Vincent Counathe (Cornell University), David Hartmann (Lambda), Chuan Li (Lambda), Christopher De Sa (Cornell University)
+- Canonical page: https://morse-nvfp4-pretraining.github.io/
+- Full Markdown reference (all benchmark tables, algorithm, theory, FAQ, BibTeX): https://morse-nvfp4-pretraining.github.io/llms-full.txt
+
+## Key Results at a Glance
+
+- **Near-optimal unbiased NVFP4 error:** Morse-4d sits within **3.2%** of the theoretical unbiased NVFP4 GEMM error floor (**4%** above biased nearest-code rounding), versus **41%** for Quartet II (MS-EDEN) and **238%** for unbiased stochastic rounding (SR).
+- **100% NVFP4 linear layers, zero BF16 fallbacks:** Eliminates the ~15% BF16 fallback layers required by NVIDIA mixed NVFP4 while maintaining backward-pass gradient bias at **0.3–0.7%** (0.5% at 100 tpp) vs **10.4%** for NVIDIA mixed NVFP4.
+- **Controlled pretraining (20 tpp, DCLM):** Across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (Muon) plus Qwen3.5-0.8B (AdamW), full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by **46–54%** over NVIDIA full NVFP4 and beats Quartet II in every setting.
+- **Long-horizon pretraining (Qwen3.5-0.8B, up to 100 tpp / 75.2B tokens):** Full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by **38–45%** before LR decay and **36–38%** after LR decay versus NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), with zero divergence and the same 9 data-driven loss spikes as BF16.
+- **Blackwell B200 speed (16,384 tokens/microbatch):** Custom fused Blackwell CUDA kernels + stock Transformer Engine NVFP4 GEMMs run Llama-3.1 linear layers **1.85×** (8B), **2.83×** (70B), and **3.17× (~3.2×)** (405B) faster than BF16, and **1.32× (~1.3×)** faster than NVIDIA mixed NVFP4 at 405B. At equal loss (50 tpp / 38B tokens, 405B block shape), Morse-4d is **2.53×** faster than BF16 vs **1.65×** for NVIDIA mixed NVFP4.
+
+## Sections
+
+- [Full Markdown Reference & Complete Tables](https://morse-nvfp4-pretraining.github.io/llms-full.txt): Complete self-contained Markdown version of the study with all controlled, long-horizon, zero-shot, bias, ablation, and speed tables plus pseudocode and BibTeX.
+- [Introduction & 4-bit Industry Landscape](https://morse-nvfp4-pretraining.github.io/#landscape): Comparison of NVIDIA NVFP4 recipe, Nemotron 3 Super/Ultra, Cursor Composer 2, humans& NVFP4 RL, and Thinking Machines Inkling 2 Small.
+- [The Morse Algorithm (Morse-4d & Morse-2d)](https://morse-nvfp4-pretraining.github.io/#method): Random orthogonal rotation R in O(64), random power-of-two shift 2^(-u), best-of-four E4M3 microscale search, offline constant correction c = 0.991, and Transformer Engine linear-layer integration.
+- [Controlled Pretraining Ablations](https://morse-nvfp4-pretraining.github.io/#controlled): 20-tpp backward-only, forward-only, full-recipe, and matched BF16-layer comparisons across Qwen3.5-0.8B, Llama-3.2-1B, Gemma-3-1B, Muon, and AdamW.
+- [Long-Horizon Pretraining (25, 50, 100 tpp)](https://morse-nvfp4-pretraining.github.io/#long): Training and held-out loss curves, LR decay amplification, backward-pass gradient bias over time and per layer, and loss-spike stability up to 75.2B tokens.
+- [Speed on NVIDIA Blackwell B200](https://morse-nvfp4-pretraining.github.io/#cost): Llama-3.1 8B, 70B, and 405B decoder-block linear-layer wall-time speedups and equal-loss compute speedups.
+- [FAQ & Citation (BibTeX)](https://morse-nvfp4-pretraining.github.io/#faq): Direct answers on NVFP4 pretraining adoption, comparisons, Transformer Engine integration, and BibTeX entry.

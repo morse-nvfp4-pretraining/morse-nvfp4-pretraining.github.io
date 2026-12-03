@@ -39,14 +39,18 @@
   const FORMATS = [
     { name: 'BF16', year: '2017', by: 'Google Brain', fields: [1, 8, 7], note: 'E8M7', bpv: '16', pf: 2.5, x: '1×',
       aria: '1 sign, 8 exponent and 7 mantissa bits' },
-    { name: 'FP8', year: '2022', by: 'NVIDIA, Arm, Intel', fields: [1, 4, 3], note: 'E4M3', bpv: '8', pf: 5, x: '2×',
-      aria: '1 sign, 4 exponent and 3 mantissa bits' },
+    { name: 'FP8', year: '2022', by: 'NVIDIA, Arm, Intel', fields: [1, 4, 3], tensor: true,
+      note: 'E4M3 (also E5M2), FP32 scale', bpv: '8', pf: 5, x: '2×',
+      aria: '1 sign, 4 exponent and 3 mantissa bits (E4M3; E5M2 also used for gradients), plus one FP32 scale per tensor' },
     { name: 'MXFP8', year: '2023', by: 'OCP microscaling', fields: [1, 4, 3], scale: [0, 8, 0], per: 32,
-      note: 'E4M3 values, E8M0 scale', bpv: '8.25', pf: 5, x: '2×',
+      note: 'E4M3 (or E5M2) values, E8M0 scale', bpv: '8.25', pf: 5, x: '2×',
       aria: '1 sign, 4 exponent and 3 mantissa bits, plus one 8-bit E8M0 scale per 32 values' },
-    { name: 'NVFP4', year: '2025', by: 'NVIDIA Blackwell', fields: [1, 2, 1], scale: [1, 4, 3], per: 16, tensor: true,
-      note: 'E2M1 values, E4M3 scale, FP32 scale', bpv: '4.5', pf: 15, x: '6×', hi: true,
-      aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit E4M3 scale per 16 values and one FP32 scale per tensor' },
+    { name: 'MXFP4', year: '2023', by: 'OCP microscaling', fields: [1, 2, 1], scale: [0, 8, 0], per: 32,
+      note: 'E2M1 values, E8M0 scale', bpv: '4.25', pf: 15, x: '6×',
+      aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit E8M0 scale per 32 values' },
+    { name: 'NVFP4', year: '2024–25', by: 'NVIDIA Blackwell', fields: [1, 2, 1], scalePad: 1, scale: [0, 4, 3], per: 16, tensor: true,
+      note: 'E2M1 values, UE4M3 scale, FP32 scale', bpv: '4.5', pf: 15, x: '6×', hi: true,
+      aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit unsigned E4M3 (UE4M3) scale per 16 values and one FP32 scale per tensor' },
   ];
   const PF_MAX = 15;
 
@@ -73,6 +77,7 @@
 .mv-formats-s { background: var(--h); }
 .mv-formats-e { background: var(--h); opacity: .42; }
 .mv-formats-m { box-shadow: inset 0 0 0 1.25px var(--h); }
+.mv-formats-z { border: 1px dashed var(--h); opacity: .55; box-sizing: border-box; }
 .mv-formats-unit { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .mv-formats-plus { font-family: var(--font-mono); font-size: 12px; color: var(--faint); }
 .mv-formats-scale, .mv-formats-tensor { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px 0 3px;
@@ -103,8 +108,12 @@
 .mv-formats.mv-formats-is-narrow .mv-formats-b { width: 10px; }
 `;
 
-  function fieldBoxes(fields) {
+  function fieldBoxes(fields, pad) {
     const wrap = make('span', 'mv-formats-fields');
+    if (pad) {
+      const f = make('span', 'mv-formats-f', null, wrap);
+      for (let k = 0; k < pad; k++) make('i', 'mv-formats-b mv-formats-z', null, f);
+    }
     ['s', 'e', 'm'].forEach((kind, i) => {
       if (!fields[i]) return;
       const f = make('span', 'mv-formats-f', null, wrap);
@@ -119,7 +128,7 @@
 
     const legend = make('div', 'mv-formats-legend', null, root);
     legend.setAttribute('aria-hidden', 'true');
-    [['s', 'sign'], ['e', 'exponent'], ['m', 'mantissa']].forEach(([k, t]) => {
+    [['s', 'sign'], ['e', 'exponent'], ['m', 'mantissa'], ['z', 'unused (0)']].forEach(([k, t]) => {
       const sp = make('span', null, null, legend);
       make('i', `mv-formats-b mv-formats-${k}`, null, sp);
       sp.appendChild(document.createTextNode(t));
@@ -131,10 +140,10 @@
 
     const table = make('div', 'mv-formats-table', null, root);
     table.setAttribute('role', 'table');
-    table.setAttribute('aria-label', 'Number formats: bit layout, bits per value, year introduced, and peak dense matrix throughput on GB300');
+    table.setAttribute('aria-label', 'Number formats: bit layout, bits per value, year introduced, and peak dense matrix throughput per Blackwell Ultra (B300) GPU');
     const head = make('div', 'mv-formats-row mv-formats-head', null, table);
     head.setAttribute('role', 'row');
-    ['Format', 'Bit layout', 'Bits per value', 'Dense PFLOPS, GB300'].forEach((t) => make('div', 'mv-formats-th', t, head).setAttribute('role', 'columnheader'));
+    ['Format', 'Bit layout', 'Bits per value', 'Dense PFLOPS, B300'].forEach((t) => make('div', 'mv-formats-th', t, head).setAttribute('role', 'columnheader'));
 
     FORMATS.forEach((f) => {
       const row = make('div', `mv-formats-row${f.hi ? ' mv-formats-is-hi' : ''}`, null, table);
@@ -154,7 +163,7 @@
         const unit = make('span', 'mv-formats-unit', null, boxes);
         make('span', 'mv-formats-plus', '+', unit);
         const p = make('span', 'mv-formats-scale', null, unit);
-        p.appendChild(fieldBoxes(f.scale));
+        p.appendChild(fieldBoxes(f.scale, f.scalePad));
         make('span', 'mv-formats-per', `per ${f.per}`, p);
       }
       if (f.tensor) {
@@ -693,30 +702,35 @@
 
   // ================================================================ (c) timeline of low-precision training
   // Three lanes. Each entry: a date, a name and one short line; citations are anchors the page numbers after mounting.
-  const LANES = ['Formats', 'Techniques', 'Training recipes'];
+  const LANES = ['Formats', 'Techniques', 'Pretraining recipes'];
   const mo = (y, m) => y + (m - 0.5) / 12; // the middle of month m
   const EVENTS = [
-    { d: mo(2017, 6), date: '2017', lane: 0, name: 'BF16', text: 'Google Brain, TPU v2', ref: 'bf16' },
+    { d: mo(2017, 5) - 0.01, date: '2017', lane: 0, name: 'FP16', text: 'NVIDIA Volta Tensor Cores', ref: 'micikevicius2018' },
+    { d: mo(2017, 5) + 0.01, date: '2017', lane: 0, name: 'BF16', text: 'Google Brain, TPU v2', ref: 'bf16' },
     { d: mo(2022, 9), date: 'Sep 2022', lane: 0, name: 'FP8', text: 'E4M3 and E5M2', ref: 'fp8' },
     { d: mo(2023, 10), date: 'Oct 2023', lane: 0, name: 'MX formats', text: 'MXFP8 and MXFP4, 32 values per scale', ref: 'mx' },
-    { d: mo(2025, 6), date: 'Jun 2025', lane: 0, name: 'NVFP4', text: '16 values per E4M3 scale', ref: 'nvfp4' },
+    { d: mo(2025, 1), date: '2024–25', lane: 0, name: 'NVFP4', text: 'Blackwell; 16 values per UE4M3 scale', ref: 'nvfp4' },
 
     { d: mo(2015, 2), date: 'Feb 2015', lane: 1, name: 'Stochastic rounding', text: 'unbiased on average', ref: 'gupta2015' },
     { d: mo(2017, 10), date: 'Oct 2017', lane: 1, name: 'Loss scaling', text: 'FP16 with FP32 master weights', ref: 'micikevicius2018' },
     { d: mo(2021, 8), date: 'Aug 2021', lane: 1, name: 'EDEN', text: 'random rotation, then an unbiased rescale', ref: 'eden' },
     { d: mo(2021, 12), date: 'Dec 2021', lane: 1, name: 'LUQ', text: 'unbiased 4\u2011bit gradients', ref: 'chmiel2023' },
     { d: mo(2022, 9), date: 'Sep 2022', lane: 1, name: 'Per-tensor scaling', text: 'one FP8 scale per tensor', ref: 'fp8' },
-    { d: mo(2024, 12), date: 'Dec 2024', lane: 1, name: 'Block scales', text: '1×128 and 128×128, FP32 accumulation', ref: 'deepseekv3' },
+    { d: mo(2024, 12), date: 'Dec 2024', lane: 1, name: 'Block scales', text: '1×128 and 128×128, periodic FP32 promotion', ref: 'deepseekv3' },
     { d: mo(2025, 2), date: 'Feb 2025', lane: 1, name: 'Hadamard + SR', text: 'in the backward pass', ref: 'tseng2025' },
     { d: mo(2025, 12), date: 'Dec 2025', lane: 1, name: 'Four Over Six', text: 'a max of 4 or 6 per block', ref: 'fouroversix' },
     { d: mo(2026, 1), date: 'Jan 2026', lane: 1, name: 'MS‑EDEN', text: 'Quartet II’s unbiased microscales', ref: 'quartet2' },
+    { d: mo(2026, 5), date: 'May 2026', lane: 1, name: 'ScaleSearch', text: 'searching E4M3 microscales', ref: 'scalesearch' },
+    { d: mo(2026, 10), date: 'Oct 2026', lane: 1, name: 'Power-of-two shift', text: 'grid-aligned scaling (OSFP4)', ref: 'bendavid2026' },
 
     { d: mo(2024, 12), date: 'Dec 2024', lane: 2, name: 'DeepSeek-V3', text: 'first large open model in FP8, 671B', ref: 'deepseekv3' },
     { d: mo(2025, 5), date: 'May 2025', lane: 2, name: 'Quartet', text: 'every linear layer in MXFP4', ref: 'quartet' },
-    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; 2D weight scales, 16% of layers in BF16', ref: 'nvidia2025' },
-    { d: mo(2026, 3), date: 'Mar 2026', lane: 2, name: 'Nemotron 3 Super, Ultra', text: 'first disclosed production NVFP4 pretraining', ref: ['nemotron3super', 'nemotron3ultra'] },
-    { d: mo(2026, 11) - 0.01, date: 'Nov 2026', lane: 2, name: 'Inkling 2 Small', text: 'NVFP4 forward in the expert layers', ref: 'tm4bit' },
-    { d: mo(2026, 11) + 0.01, date: 'Nov 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, near-optimal unbiased gradients', ours: true },
+    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; 2D weight scales, ~15% of layers in BF16', ref: 'nvidia2025' },
+    { d: mo(2026, 1), date: 'Jan 2026', lane: 2, name: 'Quartet II', text: 'every linear layer in NVFP4', ref: 'quartet2' },
+    { d: mo(2026, 3), date: 'Mar 2026', lane: 2, name: 'Nemotron 3 Super', text: 'first disclosed production NVFP4 pretraining', ref: 'nemotron3super' },
+    { d: mo(2026, 6), date: 'Jun 2026', lane: 2, name: 'Nemotron 3 Ultra', text: '550B MoE, 20T tokens in NVFP4', ref: 'nemotron3ultra' },
+    { d: mo(2026, 11), date: 'Nov 2026', lane: 2, name: 'Inkling 2 Small', text: 'NVFP4 forward in the expert layers', ref: 'tm4bit' },
+    { d: mo(2026, 12), date: 'Dec 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, near-optimal unbiased gradients', ours: true },
   ];
 
   const TIMELINE_CSS = `

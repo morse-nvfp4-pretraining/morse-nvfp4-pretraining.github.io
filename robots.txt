@@ -1,0 +1,44 @@
+# Allow all search engines and AI search/citation crawlers to index and cite Morse NVFP4 Pretraining.
+User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://morse-nvfp4-pretraining.github.io/sitemap.xml
+# Machine-readable LLM & AI-agent summary:
+# https://morse-nvfp4-pretraining.github.io/llms.txt
+# https://morse-nvfp4-pretraining.github.io/llms-full.txt

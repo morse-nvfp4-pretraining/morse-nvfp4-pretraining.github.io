@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#23408e"/>
+  <!-- Stylized rotated FP4 grid accent -->
+  <g transform="translate(32 32) rotate(-14)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2">
+    <line x1="-26" y1="-10" x2="26" y2="-10"/>
+    <line x1="-26" y1="10" x2="26" y2="10"/>
+    <line x1="-10" y1="-26" x2="-10" y2="26"/>
+    <line x1="10" y1="-26" x2="10" y2="26"/>
+  </g>
+  <!-- Crisp geometric M + Morse code (-- for M) -->
+  <path d="M16 42V20h5.4l10.6 14.4L42.6 20H48v22h-5.2V28.8L33.4 41.2h-2.8L21.2 28.8V42H16z" fill="#ffffff"/>
+  <rect x="17" y="48.5" width="12.5" height="3.6" rx="1.8" fill="#8fa7f2"/>
+  <rect x="34.5" y="48.5" width="12.5" height="3.6" rx="1.8" fill="#8fa7f2"/>
+</svg>

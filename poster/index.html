@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poster — Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients</title>
+<meta name="description" content="NVIDIA GTC research poster and link to the full blog post for Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients (Cornell University &amp; Lambda).">
+<link rel="canonical" href="https://morse-nvfp4-pretraining.github.io/poster/">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients (Poster)">
+<meta property="og:description" content="View the unmodified NVIDIA GTC poster, download the vector PDF, or jump straight to the full interactive Morse blog post.">
+<meta property="og:url" content="https://morse-nvfp4-pretraining.github.io/poster/">
+<meta property="og:image" content="https://morse-nvfp4-pretraining.github.io/assets/poster-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .poster-hero { padding-block: 56px 0; text-align: center; }
+  .poster-kicker {
+    margin: 0 0 12px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .cta-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 10px 12px; margin: 26px 0 0; font-family: var(--font-ui);
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px;
+    border-radius: 5px; font-size: 14.5px; font-weight: 500; line-height: 1.2;
+    text-decoration: none; transition: background-color 0.12s, border-color 0.12s, transform 0.12s;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg); border: 1px solid var(--accent);
+  }
+  .btn-primary:hover { filter: brightness(1.08); text-decoration: none; }
+  .btn-secondary {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong);
+  }
+  .btn-secondary:hover { background: var(--surface-2); border-color: var(--ink); text-decoration: none; }
+  .btn-ghost {
+    background: transparent; color: var(--muted); border: 1px solid transparent; padding-inline: 12px;
+  }
+  .btn-ghost:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  .btn .meta { font-family: var(--font-mono); font-size: 11.5px; opacity: 0.72; }
+
+  .poster-stage { margin: 34px 0 0; }
+  .poster-frame {
+    display: block; border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--rule-strong); background: #ffffff;
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.08);
+    transition: box-shadow 0.16s, border-color 0.16s;
+  }
+  .poster-frame:hover {
+    border-color: var(--accent);
+    box-shadow: 0 10px 34px rgba(35, 64, 142, 0.14);
+  }
+  .poster-frame img { display: block; width: 100%; height: auto; }
+  .poster-caption {
+    margin: 12px auto 0; max-width: 720px; text-align: center;
+    font-family: var(--font-ui); font-size: 13px; color: var(--muted);
+  }
+
+  .blog-banner {
+    margin-top: 40px; padding: 24px 26px; border-radius: 6px;
+    background: var(--accent-soft); border: 1px solid var(--rule);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
+  }
+  .blog-banner-copy { min-width: 240px; flex: 1 1 380px; }
+  .blog-banner-title {
+    margin: 0 0 4px; font-family: var(--font-display); font-size: 20px; font-weight: 500;
+    line-height: 1.25; color: var(--ink);
+  }
+  .blog-banner-sub {
+    margin: 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.5; color: var(--muted);
+  }
+
+  @media (max-width: 560px) {
+    .poster-hero { padding-top: 34px; }
+    .cta-bar { flex-direction: column; align-items: stretch; }
+    .cta-bar .btn { justify-content: center; }
+    .blog-banner { padding: 20px; }
+    .blog-banner .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero poster-hero wide" id="top">
+  <p class="poster-kicker">NVIDIA GTC Poster</p>
+  <h1>Morse: Full NVFP4 Pretraining with Near&#8209;Optimal Unbiased&nbsp;Gradients</h1>
+  <div class="byline">
+    <p class="names"><span>Vincent&nbsp;Counathe<sup>1</sup></span><span>David&nbsp;Hartmann<sup>2</sup></span><span>Chuan&nbsp;Li<sup>2</sup></span><span>Christopher&nbsp;De&nbsp;Sa<sup>1</sup></span></p>
+    <div class="orgs">
+      <span class="org"><sup>1</sup><img class="logo" src="../assets/logos/cornell.svg" alt="Cornell University" height="30"></span>
+      <span class="org"><sup>2</sup><img class="logo" src="../assets/logos/lambda.svg" alt="Lambda" height="19"></span>
+    </div>
+  </div>
+  <div class="cta-bar">
+    <a class="btn btn-primary" href="../">Read the full blog post &rarr;</a>
+    <a class="btn btn-secondary" href="../poster.pdf">Download poster PDF <span class="meta">1.1 MB</span></a>
+    <a class="btn btn-ghost" href="https://github.com/morse-nvfp4-pretraining">Code</a>
+  </div>
+</header>
+
+<main class="wide poster-stage">
+  <a class="poster-frame" href="../poster.pdf" aria-label="Open full-resolution vector poster PDF">
+    <picture>
+      <source srcset="../assets/poster-preview.webp" type="image/webp">
+      <img src="../assets/poster-preview.png" alt="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients — NVIDIA GTC Research Poster" width="3096" height="1728" decoding="async">
+    </picture>
+  </a>
+  <p class="poster-caption">NVIDIA GTC poster (43 &times; 24 in). Click or tap the poster to open the full-resolution vector PDF for zooming.</p>
+
+  <div class="blog-banner">
+    <div class="blog-banner-copy">
+      <p class="blog-banner-title">Explore the full interactive blog post</p>
+      <p class="blog-banner-sub">Interactive 3D quantization visualizers, controlled ablations across Qwen3.5, Llama-3.2, and Gemma-3, 100-token-per-parameter long runs, and B200 speedups.</p>
+    </div>
+    <a class="btn btn-primary" href="../">Open the blog post &rarr;</a>
+  </div>
+</main>
+
+<footer class="wide">
+  <p><b>Acknowledgments.</b> We thank Lambda for providing the compute used in this work.</p>
+</footer>
+
+</div>
+</body>
+</html>
