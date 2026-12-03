@@ -947,4 +947,17 @@
     }, { rootMargin: '-30% 0px -60% 0px' });
     map.forEach((a, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
   })();
+
+  // ================================================================ copy BibTeX button
+  (() => {
+    const btn = document.getElementById('copy-bibtex'), code = document.getElementById('bibtex-code');
+    if (!btn || !code || !navigator.clipboard) return;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent.trim());
+        btn.textContent = 'Copied'; btn.classList.add('ok');
+        setTimeout(() => { btn.textContent = 'Copy BibTeX'; btn.classList.remove('ok'); }, 1800);
+      } catch (e) {}
+    });
+  })();
 })();
