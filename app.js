@@ -13,24 +13,6 @@
   const gfmt = (v) => minus(d3.format('~g')(v));
   const tick = (d) => (v) => fx(v, d);
 
-  // Zero-phase exponential moving average in x-units (tokens per parameter or billions of tokens)
-  function emaPass(xs, ys, tau) {
-    if (!ys.length) return [];
-    const out = [ys[0]];
-    for (let i = 1; i < ys.length; i++) {
-      const dx = Math.max(0, Math.abs(xs[i] - xs[i - 1]));
-      const a = 1 - Math.exp(-dx / tau);
-      out.push(out[i - 1] + a * (ys[i] - out[i - 1]));
-    }
-    return out;
-  }
-  function emaSmooth(xs, ys, tau) {
-    if (ys.length < 3 || !tau) return ys.slice();
-    const fwd = emaPass(xs, ys, tau);
-    const rx = xs.slice().reverse(), rf = fwd.slice().reverse();
-    return emaPass(rx, rf, tau).reverse();
-  }
-
   // ---------------------------------------------------------------- tooltip
   const tip = document.getElementById('tip');
   function showTip(html, ev) {
@@ -554,7 +536,7 @@
   const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
     backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]], mixed: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]] };
 
-  function drawTrainPanel(host, w, name, model, arms, ours, base, smoothTau = 0) {
+  function drawTrainPanel(host, w, name, model, arms, ours, base) {
     const M = TR.models[model];
     const compact = w < 420;
     const h = compact ? clamp(w * 0.78, 230, 320) : clamp(w * 0.66, 260, 380);
@@ -569,18 +551,17 @@
     arms.forEach((arm) => {
       const c = M.curves[arm], a = armOf(name, arm);
       if (!c) return;
-      const ys = (arm === 'bf16' || !smoothTau) ? c.y : emaSmooth(c.x, c.y, smoothTau);
       const style = a.style === 'dot' || a.style === 'dash' ? a.style : '';
       pa.append('path').attr('class', `line k-${a.k} ${style} ${arm === ours ? '' : 'thin'}`)
-        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(ys));
-      if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys, fmt: (v) => sg(v, 4) });
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
+      if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
     });
     const ya = M.tail[base], yb = M.tail[ours];
     if (ya != null && yb != null) vArrow(g, x(20) + 8, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
     hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
   }
 
-  // Main Muon controlled ablations (original 20-update curves; AdamW moved to Appendix; Llama removed from Same BF16 layers)
+  // Main Muon controlled ablations (AdamW reported in Appendix A.1 Table; Llama removed from Same BF16 layers)
   const MAIN_MODELS = {
     backward: ['qwen', 'llama', 'gemma'],
     forward: ['qwen', 'llama', 'gemma'],
@@ -590,18 +571,8 @@
   ['backward', 'forward', 'recipe', 'mixed'].forEach((name) => {
     const spec = TR.specs[name];
     MAIN_MODELS[name].forEach((model) => chart(`train-${name}-${model}`, (host, w) =>
-      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base, 0)));
+      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base)));
     legend(`train-legend-${name}`, spec.arms.map((arm) => { const a = armOf(name, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
-  });
-
-  // Appendix: Qwen3.5-0.8B with AdamW (backward and forward only, without Morse-2d; EMA-smoothed)
-  const ADAMW_SPECS = [
-    { id: 'backward', arms: ['bf16', 'ms_eden', 'morse_4d'], ours: 'morse_4d', base: 'ms_eden' },
-    { id: 'forward', arms: ['bf16', 'fwd_stock', 'fwd_quasar', 'morse_full'], ours: 'morse_full', base: 'fwd_stock' },
-  ];
-  ADAMW_SPECS.forEach((s) => {
-    chart(`train-adamw-${s.id}`, (host, w) => drawTrainPanel(host, w, s.id, 'qwen_adamw', s.arms, s.ours, s.base, 0.45));
-    legend(`train-legend-adamw-${s.id}`, s.arms.map((arm) => { const a = armOf(s.id, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
   });
 
   // Appendix zero-hole final results tables

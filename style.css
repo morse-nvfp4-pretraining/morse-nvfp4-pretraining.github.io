@@ -404,6 +404,14 @@ ol.refs a { word-break: break-word; }
 .stat .l { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .stat .s { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--faint); }
 .ng-note { margin: 12px 0 0; font-size: 12px; color: var(--faint); }
+.numbers-foot {
+  margin: 14px auto 0; text-align: center; font-family: var(--font-ui); font-size: 12.5px;
+  line-height: 1.45; color: var(--muted); max-width: 780px;
+}
+.numbers-foot a { color: var(--accent); text-decoration: none; }
+.numbers-foot a:hover { text-decoration: underline; }
+.stat .l a { color: inherit; text-decoration: none; }
+.stat .l sup { font-size: 0.72em; color: var(--accent); margin-left: 1px; }
 @media (max-width: 900px) {
   .numbers { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .ngroup { padding: 0; }
@@ -504,13 +512,15 @@ th.n { font-family: var(--font-ui); font-size: 12px; }
 #table-downstream th:first-child, #table-downstream td:first-child { width: 160px; }
 #table-downstream th:nth-child(10), #table-downstream td:nth-child(10) { background: var(--surface); padding-right: 10px; }
 #table-downstream th.n { padding-left: 6px; letter-spacing: 0; }
-table.recipes td { font-size: 13px; line-height: 1.45; }
-table.recipes th:first-child, table.recipes td:first-child { white-space: nowrap; }
+table.recipes { table-layout: fixed; width: 100%; min-width: 620px; }
+table.recipes th, table.recipes td { font-size: 13.5px; line-height: 1.45; padding: 9px 14px 9px 0; }
+table.recipes th:first-child, table.recipes td:first-child { white-space: nowrap; padding-left: 10px; }
+table.recipes th:last-child, table.recipes td:last-child { padding-right: 10px; }
+table.recipes tr.ours td { background: var(--accent-soft); font-weight: 400; color: var(--ink); }
+table.recipes tr.ours td:first-child { font-weight: 600; color: var(--accent); }
 #table-downstream th:nth-child(11), #table-downstream td:nth-child(11) { width: 72px; }
 #table-downstream th:nth-child(12), #table-downstream td:nth-child(12) { width: 128px; white-space: nowrap; }
 #table-long tr.section td, #table-long tr.group td { padding-top: 10px; padding-bottom: 4px; }
-table.recipes tr.ours td { font-weight: 400; color: var(--ink); }
-table.recipes tr.ours td:first-child { font-weight: 600; color: var(--accent); }
 table.matrix .lab-logo.wm { font-family: var(--font-ui); font-weight: 600; font-size: 16px; letter-spacing: -0.01em; line-height: 19px; color: var(--ink); filter: none; }
 
 /* 2.3: each metric sits on its own chart */
