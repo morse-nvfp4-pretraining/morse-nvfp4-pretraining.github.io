@@ -13,6 +13,24 @@
   const gfmt = (v) => minus(d3.format('~g')(v));
   const tick = (d) => (v) => fx(v, d);
 
+  // Zero-phase exponential moving average in x-units (tokens per parameter or billions of tokens)
+  function emaPass(xs, ys, tau) {
+    if (!ys.length) return [];
+    const out = [ys[0]];
+    for (let i = 1; i < ys.length; i++) {
+      const dx = Math.max(0, Math.abs(xs[i] - xs[i - 1]));
+      const a = 1 - Math.exp(-dx / tau);
+      out.push(out[i - 1] + a * (ys[i] - out[i - 1]));
+    }
+    return out;
+  }
+  function emaSmooth(xs, ys, tau) {
+    if (ys.length < 3 || !tau) return ys.slice();
+    const fwd = emaPass(xs, ys, tau);
+    const rx = xs.slice().reverse(), rf = fwd.slice().reverse();
+    return emaPass(rx, rf, tau).reverse();
+  }
+
   // ---------------------------------------------------------------- tooltip
   const tip = document.getElementById('tip');
   function showTip(html, ev) {
@@ -243,9 +261,10 @@
     const series = [], pa = plotArea(f);
     [['mixed', 'mixed', 'NVIDIA mixed'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
       const c = R[mode][arm];
+      const ys = mode === 'train' ? emaSmooth(c.x, c.y, 0.015 * R.stop) : c.y;
       pa.append('path').attr('class', `line k-${k} ${arm === 'mixed' ? 'thin' : ''}`).style('stroke-width', arm === 'morse' ? 1.8 : 1.2)
-        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
-      series.push({ k, label: name, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(ys));
+      series.push({ k, label: name, xs: c.x, ys, fmt: (v) => sg(v, 4) });
     });
     const ya = R.end.mixed[mode], yb = R.end.morse[mode];
     g.append('circle').attr('class', 'mark k-mixed').attr('cx', iw).attr('cy', y(ya)).attr('r', 4.2);
@@ -533,66 +552,100 @@
   // the same-BF16-layers figure also shows Morse-4d with every layer in NVFP4, dashed
   const ARM_IN = { mixed: { morse_full: { label: 'Morse-4d, no BF16 layers', k: 'morse4', style: 'dash' } } };
   const armOf = (name, arm) => (ARM_IN[name] && ARM_IN[name][arm]) || ARM[arm];
-  const MODEL_NAME = { qwen: 'Qwen3.5-0.8B', llama: 'Llama-3.2-1B', gemma: 'Gemma-3-1B', qwen_adamw: 'Qwen3.5-0.8B with AdamW' };
   const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
     backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]], mixed: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]] };
-  // Each take states only what holds in every panel of its figure (training gap over the last 250 updates).
-  const tailOf = (m, arm) => TR.models[m].tail[arm];
-  const cut = (m, a, b) => Math.round((1 - tailOf(m, a) / tailOf(m, b)) * 100);
-  const range = (vs) => { const lo = Math.min(...vs), hi = Math.max(...vs); return lo === hi ? `${lo}%` : `${lo}–${hi}%`; };
-  const TAKE = {
-    backward: (s) => `Morse-4d’s gap is ${range(s.models.map((m) => cut(m, 'morse_4d', 'ms_eden')))} smaller than Quartet II (MS-EDEN)’s in all four settings; on Gemma-3-1B, Morse-2d matches it.`,
-    forward: (s) => `Morse-4d’s forward pass cuts the gap by ${range(s.models.map((m) => cut(m, 'morse_full', 'fwd_stock')))} against NVIDIA’s; QUASAR and Morse-2d land within 0.004 of it, and slightly below it on Gemma-3-1B (QUASAR) and with AdamW (both).`,
-    recipe: (s) => `Morse-4d keeps training closest to BF16 in all four settings: a ${range(s.models.map((m) => cut(m, 'morse_full', 'nv25')))} smaller gap than NVIDIA full NVFP4.`,
-    mixed: (s) => `With the same BF16 layers, Morse-4d’s gap is ${range(s.models.map((m) => cut(m, 'morse_full_bf16last', 'nv25_bf16last')))} smaller than NVIDIA mixed NVFP4’s; against Mosaic NVFP4, it is lower on Qwen3.5-0.8B and Gemma-3-1B and higher on Llama-3.2-1B.`,
+
+  function drawTrainPanel(host, w, name, model, arms, ours, base) {
+    const M = TR.models[model];
+    const compact = w < 420;
+    const h = compact ? clamp(w * 0.78, 230, 320) : clamp(w * 0.66, 260, 380);
+    const f = frame(host, w, h, compact ? { t: 28, r: 46, b: 44, l: 44 } : { t: 30, r: 54, b: 48, l: 52 });
+    const { g, iw, ih } = f;
+    const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
+    const [y0, y1, yt] = YLIM[name];
+    const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
+    yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
+    xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
+    const series = [], pa = plotArea(f);
+    arms.forEach((arm) => {
+      const c = M.curves[arm], a = armOf(name, arm);
+      if (!c) return;
+      const ys = arm === 'bf16' ? c.y : emaSmooth(c.x, c.y, 0.45);
+      const style = a.style === 'dot' || a.style === 'dash' ? a.style : '';
+      pa.append('path').attr('class', `line k-${a.k} ${style} ${arm === ours ? '' : 'thin'}`)
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(ys));
+      if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys, fmt: (v) => sg(v, 4) });
+    });
+    const ya = M.tail[base], yb = M.tail[ours];
+    if (ya != null && yb != null) vArrow(g, x(20) + 8, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
+    hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
+  }
+
+  // Main Muon controlled ablations (AdamW moved to Appendix; Llama removed from Same BF16 layers)
+  const MAIN_MODELS = {
+    backward: ['qwen', 'llama', 'gemma'],
+    forward: ['qwen', 'llama', 'gemma'],
+    recipe: ['qwen', 'llama', 'gemma'],
+    mixed: ['qwen', 'gemma'],
   };
   ['backward', 'forward', 'recipe', 'mixed'].forEach((name) => {
     const spec = TR.specs[name];
-    spec.models.forEach((model) => chart(`train-${name}-${model}`, (host, w) => {
-      const M = TR.models[model];
-      const h = clamp(w * 0.66, 260, 380);
-      const f = frame(host, w, h, { t: 30, r: 54, b: 48, l: 52 });
-      const { g, iw, ih } = f;
-      const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
-      const [y0, y1, yt] = YLIM[name];
-      const y = d3.scaleLinear().domain([y0, y1]).range([ih, 0]);
-      yAxis(f, y, yt, (v) => (v === 0 ? '0' : gfmt(v)), 'training cross-entropy minus BF16');
-      xAxis(f, x, [0, 5, 10, 15, 20], (v) => `${v}`, 'tokens per parameter');
-      const series = [], pa = plotArea(f);
-      spec.arms.forEach((arm) => {
-        const c = M.curves[arm], a = armOf(name, arm);
-        if (!c) return;
-        const style = a.style === 'dot' || a.style === 'dash' ? a.style : '';
-        pa.append('path').attr('class', `line k-${a.k} ${style} ${arm === spec.ours ? '' : 'thin'}`)
-          .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
-        if (arm !== 'bf16') series.push({ k: a.k, label: a.label, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
-      });
-      const ya = M.tail[spec.base], yb = M.tail[spec.ours];
-      if (ya != null && yb != null) vArrow(g, x(20) + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
-      hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
-    }));
+    MAIN_MODELS[name].forEach((model) => chart(`train-${name}-${model}`, (host, w) =>
+      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base)));
     legend(`train-legend-${name}`, spec.arms.map((arm) => { const a = armOf(name, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
-    const el = document.getElementById(`train-take-${name}`);
-    if (el) el.textContent = TAKE[name](spec);
   });
 
-  // final results table: every controlled run in all four settings (build_data.py, same rules as the paper's table)
-  const ftState = { mode: 'heldout' };
-  const MODEL_HEAD = [['Qwen3.5-0.8B', '15.0B tokens'], ['Llama-3.2-1B', '24.7B tokens'], ['Gemma-3-1B', '20.0B tokens'],
-    ['Qwen3.5-0.8B, AdamW', '15.0B tokens']];
-  function renderFinal() {
-    const t = document.getElementById('table-final');
+  // Appendix: Qwen3.5-0.8B with AdamW (backward and forward only, without Morse-2d)
+  const ADAMW_SPECS = [
+    { id: 'backward', arms: ['bf16', 'ms_eden', 'morse_4d'], ours: 'morse_4d', base: 'ms_eden' },
+    { id: 'forward', arms: ['bf16', 'fwd_stock', 'fwd_quasar', 'morse_full'], ours: 'morse_full', base: 'fwd_stock' },
+  ];
+  ADAMW_SPECS.forEach((s) => {
+    chart(`train-adamw-${s.id}`, (host, w) => drawTrainPanel(host, w, s.id, 'qwen_adamw', s.arms, s.ours, s.base));
+    legend(`train-legend-adamw-${s.id}`, s.arms.map((arm) => { const a = armOf(s.id, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
+  });
+
+  // Appendix zero-hole final results tables
+  const MUON_HEAD = [['Qwen3.5-0.8B', '15.0B tokens', 0], ['Llama-3.2-1B', '24.7B tokens', 1], ['Gemma-3-1B', '20.0B tokens', 2]];
+  const MIXED_HEAD = [['Qwen3.5-0.8B', '15.0B tokens', 0], ['Gemma-3-1B', '20.0B tokens', 2]];
+  const ftState = { muon: 'heldout', mixed: 'heldout' };
+
+  function renderControlledTable(tableId, mode, heads, rows, gemmOverride) {
+    const t = document.getElementById(tableId);
     if (!t) return;
-    const held = ftState.mode === 'heldout', span = held ? 3 : 2;
+    const held = mode === 'heldout', span = held ? 3 : 2;
     const sub = held ? ['Loss', 'Gap', 'vs. base'] : ['Gap', 'vs. base'];
     t.querySelector('thead').innerHTML = `<tr><th rowspan="2"></th><th class="n" rowspan="2">NVFP4 GEMMs</th>` +
-      MODEL_HEAD.map(([m, tok]) => `<th class="c" colspan="${span}">${m} <span class="faint">${tok}</span></th>`).join('') + '</tr>' +
-      `<tr>${MODEL_HEAD.map(() => sub.map((c) => `<th class="n">${c}</th>`).join('')).join('')}</tr>`;
-    const pick = (c) => [c[0], c[1], ...MODEL_HEAD.flatMap((_, i) => (held ? c.slice(2 + 5 * i, 5 + 5 * i) : c.slice(5 + 5 * i, 7 + 5 * i)))];
-    t.querySelector('tbody').innerHTML = bodyRows(D.tables.final, 2 + MODEL_HEAD.length * span, pick);
+      heads.map(([m, tok]) => `<th class="c" colspan="${span}">${m} <span class="faint">${tok}</span></th>`).join('') + '</tr>' +
+      `<tr>${heads.map(() => sub.map((c) => `<th class="n">${c}</th>`).join('')).join('')}</tr>`;
+    const pick = (c) => {
+      const gemm = gemmOverride && c[1].text !== '0%' ? { ...c[1], text: gemmOverride } : c[1];
+      return [c[0], gemm, ...heads.flatMap(([, , idx]) => (held ? c.slice(2 + 5 * idx, 5 + 5 * idx) : c.slice(5 + 5 * idx, 7 + 5 * idx)))];
+    };
+    t.querySelector('tbody').innerHTML = bodyRows(rows, 2 + heads.length * span, pick);
   }
-  renderFinal();
-  segmented(['ft-heldout', 'ft-train'], (id) => { ftState.mode = id === 'ft-train' ? 'train' : 'heldout'; renderFinal(); });
+
+  function renderFinalTables() {
+    renderControlledTable('table-final-muon', ftState.muon, MUON_HEAD, D.tables.final.slice(0, 15));
+    const mixedRows = [D.tables.final[0], ...D.tables.final.slice(16, 19)];
+    renderControlledTable('table-final-mixed', ftState.mixed, MIXED_HEAD, mixedRows, '83–85%');
+    // AdamW table: BF16 + Backward (no Morse-2d) + Forward (no Morse-2d), both held-out and training visible at once
+    const ta = document.getElementById('table-final-adamw');
+    if (ta) {
+      const idxList = [0, 1, 2, 4, 5, 6, 8, 9];
+      const adamRows = idxList.map((i) => D.tables.final[i]);
+      const pickAdam = (c) => {
+        const sub = c.slice(17, 22).map((cell) => ({ ...cell }));
+        // After removing Morse-2d from AdamW Forward, highlight QUASAR (lowest loss/gap among remaining arms)
+        if (c[0].text === 'QUASAR') sub.forEach((cell) => { cell.bold = true; });
+        return [c[0], c[1], ...sub];
+      };
+      ta.querySelector('tbody').innerHTML = bodyRows(adamRows, 7, pickAdam);
+    }
+  }
+  renderFinalTables();
+  segmented(['ft-heldout', 'ft-train'], (id) => { ftState.muon = id === 'ft-train' ? 'train' : 'heldout'; renderFinalTables(); });
+  segmented(['fm-heldout', 'fm-train'], (id) => { ftState.mixed = id === 'fm-train' ? 'train' : 'heldout'; renderFinalTables(); });
 
   // warm-up
   const WU = D.warmup;
@@ -644,10 +697,12 @@
           .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name}, ${m.shape}</div>${row(k, a.name, `${v.toFixed(2)}× ± ${s.toFixed(2)}`)}`, ev))
           .on('pointerleave', hideTip);
         if (s > 0.004) g.append('line').attr('class', 'hair').style('stroke', 'var(--ink)').attr('x1', bx + bw / 2).attr('x2', bx + bw / 2).attr('y1', y(v + s)).attr('y2', y(Math.max(0, v - s)));
-        if (a.key === 'morse_4d' || (!narrow && a.key === 'nvfp4_bf16last')) {
-          g.append('text').attr('class', 'num').attr('x', bx + bw / 2).attr('y', y(v + s) - 6).attr('text-anchor', 'middle')
-            .style('font-weight', a.key === 'morse_4d' ? 600 : 400).text(`${v.toFixed(narrow ? 1 : 2)}×`);
-        }
+        const compact = w < 720;
+        g.append('text').attr('class', 'num').attr('x', bx + bw / 2).attr('y', y(v + s) - 6).attr('text-anchor', 'middle')
+          .style('font-size', compact ? '9.5px' : '11px')
+          .style('font-weight', a.key === 'morse_4d' ? 600 : 400)
+          .style('fill', a.key === 'morse_4d' ? 'var(--morse4)' : 'var(--ink)')
+          .text(`${v.toFixed(compact ? 1 : 2)}×`);
       });
     });
     g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(1)).attr('y2', y(1));

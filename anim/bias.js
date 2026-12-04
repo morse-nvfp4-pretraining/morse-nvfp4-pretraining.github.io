@@ -776,18 +776,15 @@
     // NVFP4 variant and the MoE backward pass MXFP8; Sec. 3.1: continued pretraining in MXFP8. Attention and dense layers
     // are not described, so they are drawn as not disclosed
     { key: 'composer', label: 'Composer 2', short: 'Composer',
-      desc: 'During RL: a per-token-scaled NVFP4 variant in the expert forward pass, MXFP8 in the expert backward pass; attention not disclosed; continued pretraining in MXFP8',
+      desc: 'During RL: NVFP4 in the expert forward pass and MXFP8 in the expert backward pass; attention not disclosed; pretraining in MXFP8',
       src: ['Cursor, Composer 2 Technical Report, Sec. 6.1, 2026', 'ref-composer2'],
       cell: (r) => (r === 1 ? 'nv' : r === 3 || r === 5 ? 'mx' : 'nd') },
-    // Nemotron 3 Super report, Sec. 2.2, Table 3: Fprop, Dgrad and Wgrad of all linear layers in NVFP4, except BF16 for
-    // the final 15% of the network, QKV and attention projections, latent projections, MTP layers and embeddings, and
-    // MXFP8 for the Mamba output projection (no Mamba row here)
     { key: 'nemotron', label: 'Nemotron 3 Super', short: 'Nemotron',
-      desc: 'NVFP4 forward and backward in experts; attention, latent & MTP projections and the last 15% of layers in BF16; Mamba out_proj in MXFP8 (Mamba layers omitted from this transformer schematic, so actual FLOP share in NVFP4 is higher)',
+      desc: 'NVFP4 forward and backward in experts; attention and the last 15% of layers in BF16',
       src: ['NVIDIA, Nemotron 3 Super, Table 3, 2026', 'ref-nemotron3super'],
       cell: (r, l) => (r % 2 === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
     { key: 'nvidia', label: 'NVIDIA mixed NVFP4', short: 'NVIDIA',
-      desc: 'NVFP4 forward and backward; last 4 of 24 layers in BF16, as in our runs (the paper keeps first 2 and last 8 of 62 blocks, <15% of linear layers)',
+      desc: 'NVFP4 forward and backward; about 15% of layers kept in BF16',
       src: ['NVIDIA, Pretraining Large Language Models with NVFP4, 2025', 'ref-nvidia2025'],
       cell: (r, l) => (l > LAYERS - LAST ? 'bf' : 'nv') },
     { key: 'morse', label: 'Morse', short: 'Morse', desc: 'NVFP4 forward and backward in every layer', cell: () => 'nv' },
