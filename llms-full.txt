@@ -13,22 +13,21 @@ Pretraining large language models (LLMs) natively in 4-bit precision (**NVFP4**)
 
 We prove that unbiasedness in NVFP4 costs only **0.7%** extra error over biased nearest-code rounding: applying a dense random orthogonal rotation and a random power-of-two tensor-scale shift before rounding makes deterministic nearest-code FP4 and E4M3 microscale rounding exactly unbiased on any input after dividing by one offline constant. Building on this, we introduce **Morse** (*Mean-corrected, Orthogonally Rotated, Scale-shifted Encoding*), pairing these transforms with a deterministic best-of-four E4M3 microscale search (**Morse-4d**).
 
-- **Unbiased & near-optimal error:** Morse-4d is unbiased on arbitrary inputs (Gaussian, heavy-tailed, outlier spikes, sparse MoE blocks) and sits within **3.2%** of the theoretical unbiased NVFP4 GEMM error floor (**4%** above biased nearest-code rounding), versus **41%** for Quartet II (MS-EDEN) and **238%** for unbiased SR.
+- **Unbiased & near-optimal error:** Morse-4d is unbiased on arbitrary inputs (Gaussian, heavy-tailed, outlier spikes, sparse MoE blocks) and sits within **4%** of the lowest achievable NVFP4 rounding error (**3.2%** above the theoretical unbiased NVFP4 GEMM error floor), versus **42%** for Quartet II (MS-EDEN) and **186%** for stochastic rounding (SR).
 - **100% NVFP4 linear layers:** Runs every linear layer (forward and backward) natively in NVFP4 with zero BF16 fallback layers, zero new hyperparameters, and zero extra activation memory.
-- **Controlled pretraining (20 tpp):** Cuts held-out BF16 loss gap by **46–54%** over NVIDIA full NVFP4 across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (with both Muon and AdamW), beating Quartet II in every setting.
-- **Long-horizon pretraining (up to 100 tpp / 75.2B tokens on Qwen3.5-0.8B):** Cuts held-out BF16 loss gap by **38–45%** before learning-rate decay and **36–38%** after decay versus NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), while keeping backward-pass gradient bias at **0.3–0.7%** vs **10.4%** for NVIDIA mixed NVFP4, with zero divergence and the exact same 9 data-driven loss spikes as BF16.
-- **Speed on NVIDIA B200:** Custom fused Blackwell CUDA encode kernels feeding stock Transformer Engine NVFP4 GEMMs run linear layers of a Llama-3.1 405B decoder block **3.17× (~3.2×)** faster than BF16 and **1.32× (~1.3×)** faster than NVIDIA mixed NVFP4 (**2.53×** faster than BF16 at equal held-out loss vs **1.65×** for NVIDIA mixed NVFP4).
+- **Controlled pretraining (20 tpp):** Cuts held-out BF16 loss gap by **47–53%** over NVIDIA full NVFP4 across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B with Muon (**46–53%** including Qwen3.5-0.8B AdamW), beating Quartet II in every setting.
+- **Long-horizon pretraining (up to 100 tpp / 75.2B tokens on Qwen3.5-0.8B):** Cuts held-out BF16 loss gap by **38–45%** before learning-rate decay and **36–38%** after decay versus NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), while keeping backward-pass gradient bias at **0.3–0.7%** vs **10.4%** for NVIDIA mixed NVFP4, with zero divergence and zero extra loss spikes across all five matched full-recipe runs (13/13 shared with BF16).
+- **Speed on NVIDIA B200:** Custom fused Blackwell CUDA encode kernels feeding stock Transformer Engine NVFP4 GEMMs run linear layers of a Llama-3.1 405B decoder block **3.14×** faster than BF16 and **1.32×** faster than NVIDIA mixed NVFP4 (**2.51×** faster than BF16 at equal held-out loss at 50 tpp vs **1.64×** for NVIDIA mixed NVFP4; **2.18×** vs **1.31×** at 100 tpp).
 
 ## 1. Industry Status of Native 4-Bit (NVFP4) Pretraining
 
 | Release | Date | Model | 4-bit pretraining | Forward NVFP4 | Forward every layer | Backward NVFP4 | Backward every layer |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NVIDIA NVFP4 recipe (arXiv:2509.25149) | Sep 2025 | 12B hybrid, 10T tokens | Yes | Yes | No (~16% BF16) | Yes (SR) | No (~16% BF16) |
-| NVIDIA Nemotron 3 Super & Ultra (arXiv:2604.12374) | Mar 2026 | 120B & 550B MoE, 20–25T tokens | Yes | Yes (most linear) | No (attn + last 15% BF16) | Yes | No (attn + last 15% BF16) |
+| NVIDIA NVFP4 recipe (arXiv:2509.25149) | Sep 2025 | 12B hybrid, 10T tokens | Yes | Yes | No (~15% BF16) | Yes (SR) | No (~15% BF16) |
+| NVIDIA Nemotron 3 Super & Ultra (arXiv:2604.12374) | Mar & Jun 2026 | 120B & 550B MoE, 20–25T tokens | Yes | Yes (most linear) | No (attn + last 15% BF16) | Yes | No (attn + last 15% BF16) |
 | Cursor Composer 2 (arXiv:2603.24477) | Mar 2026 | 1T MoE, 32B active | No (MXFP8 CPT; NVFP4 in RL) | Yes (experts in RL) | No | No (MXFP8) | No |
-| humans& NVFP4 RL | Jul 2026 | Qwen3-30B-A3B | No (RL only) | Yes (MoE layers) | No (last ~15% + shared experts) | No (higher precision) | No |
-| Thinking Machines Inkling 2 Small | Nov 2026 | 594B MoE, 17B active | Yes (pretraining & RL) | Yes (experts only) | No (last 16.6% MXFP8) | No (MXFP8) | No |
-| **Morse-4d (This work)** | **2026** | **Dense up to 1B (75B tokens)** | **Yes** | **Yes** | **Yes (100% NVFP4)** | **Yes** | **Yes (100% NVFP4)** |
+| humans& NVFP4 RL | Jul 2026 | Qwen3-30B-A3B | No (RL only) | Yes (MoE layers) | No (attn + last ~15% BF16) | No (BF16) | No |
+| Thinking Machines Inkling 2 Small | Nov 2026 | 594B MoE, 17B active | Yes (pretraining & RL) | Yes (experts only) | No (attn + last 16.6% MXFP8) | No (MXFP8) | No |
 
 ## 2. The Morse Algorithm (Morse-4d)
 
@@ -132,36 +131,36 @@ Linear layer integration (Transformer Engine NVFP4 GEMMs unchanged):
 | **Before LR decay** | | | | | | | | |
 | **25 tokens per parameter, 14.9B tokens** | | | | | | | | |
 | BF16 | 0% | 2.9583 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.9735 | 0.0152 | — | 0.0312 | — | +10% | 2.18× |
-| **Morse-4d** | 100% | **2.9677** | **0.0094** | **−38%** | **0.0272** | **−13%** | **+6%** | **2.98×** |
+| NVIDIA mixed NVFP4† | 83% | 2.9735 | 0.0152 | — | 0.0312 | — | +10% | 2.16× |
+| **Morse-4d** | 100% | **2.9677** | **0.0094** | **−38%** | **0.0272** | **−13%** | **+6%** | **2.96×** |
 | **50 tokens per parameter, 30.0B tokens** | | | | | | | | |
 | BF16 | 0% | 2.8626 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.8799 | 0.0173 | — | 0.0324 | — | +17% | 2.05× |
-| **Morse-4d** | 100% | **2.8729** | **0.0103** | **−40%** | **0.0287** | **−11%** | **+10%** | **2.89×** |
+| NVIDIA mixed NVFP4† | 83% | 2.8799 | 0.0173 | — | 0.0324 | — | +17% | 2.03× |
+| **Morse-4d** | 100% | **2.8729** | **0.0103** | **−40%** | **0.0287** | **−11%** | **+10%** | **2.87×** |
 | **100 tokens per parameter, 60.2B tokens** | | | | | | | | |
 | BF16 | 0% | 2.7945 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.8129 | 0.0184 | — | 0.0358 | — | +27%‡ | 1.89×‡ |
-| **Morse-4d** | 100% | **2.8047** | **0.0102** | **−45%** | **0.0310** | **−13%** | **+14%‡** | **2.79×‡** |
+| NVIDIA mixed NVFP4† | 83% | 2.8129 | 0.0184 | — | 0.0358 | — | +27%‡ | 1.88×‡ |
+| **Morse-4d** | 100% | **2.8047** | **0.0102** | **−45%** | **0.0310** | **−13%** | **+14%‡** | **2.77×‡** |
 | **After LR decay** | | | | | | | | |
 | **25 tokens per parameter, 18.8B tokens** | | | | | | | | |
 | BF16 | 0% | 2.8766 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.9089 | 0.0323 | — | 0.0384 | — | +26% | 1.90× |
-| **Morse-4d** | 100% | **2.8970** | **0.0204** | **−37%** | **0.0326** | **−15%** | **+15%** | **2.75×** |
+| NVIDIA mixed NVFP4† | 83% | 2.9089 | 0.0323 | — | 0.0384 | — | +26% | 1.89× |
+| **Morse-4d** | 100% | **2.8970** | **0.0204** | **−37%** | **0.0326** | **−15%** | **+15%** | **2.73×** |
 | **50 tokens per parameter, 37.6B tokens** | | | | | | | | |
 | BF16 | 0% | 2.7840 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.8216 | 0.0376 | — | 0.0412 | — | +46% | 1.65× |
-| **Morse-4d** | 100% | **2.8075** | **0.0235** | **−38%** | **0.0352** | **−15%** | **+25%** | **2.53×** |
+| NVIDIA mixed NVFP4† | 83% | 2.8216 | 0.0376 | — | 0.0412 | — | +46% | 1.64× |
+| **Morse-4d** | 100% | **2.8075** | **0.0235** | **−38%** | **0.0352** | **−15%** | **+25%** | **2.51×** |
 | **100 tokens per parameter, 75.2B tokens** | | | | | | | | |
 | BF16 | 0% | 2.7142 | — | — | — | — | — | — |
-| NVIDIA mixed NVFP4† | 83% | 2.7567 | 0.0424 | — | 0.0486 | — | +82%‡ | 1.32×‡ |
-| **Morse-4d** | 100% | **2.7416** | **0.0273** | **−36%** | **0.0409** | **−16%** | **+44%‡** | **2.20×‡** |
+| NVIDIA mixed NVFP4† | 83% | 2.7567 | 0.0424 | — | 0.0486 | — | +82%‡ | 1.31×‡ |
+| **Morse-4d** | 100% | **2.7416** | **0.0273** | **−36%** | **0.0409** | **−16%** | **+44%‡** | **2.18×‡** |
 
 *Notes:* † NVIDIA mixed NVFP4 keeps its last 4 of 24 layers in BF16 (83% NVFP4 GEMMs). Morse-4d runs 100% of linear-layer GEMMs in NVFP4. ‡ Extrapolated beyond measured points.
 
-### Gradient Bias & Training Stability (100 tpp)
+### Gradient Bias & Training Stability (100 tpp & All Matched Runs)
 
 - **Backward-pass gradient bias (`||E[g_hat] - g|| / ||g||`, 8 draws):** NVIDIA mixed NVFP4 doubles from **5.1%** to **10.4%** across training (affecting all 20 NVFP4 layers), while Morse-4d stays at **0.3–0.7%** (0.5% at end) across all 24 NVFP4 layers.
-- **Loss spikes:** Both BF16 and Morse-4d exhibit the exact same **9 data-driven spikes**, zero non-finite losses, and zero skipped updates.
+- **Loss spikes:** Across all five matched full-recipe runs (Qwen3.5-0.8B at 20, 25, 50, and 100 tpp, plus Llama-3.2-1B at 20 tpp), Morse-4d triggers zero extra loss spikes (13/13 shared with BF16: 9 at Qwen 100 tpp, 3 at Qwen 50 tpp, 0 at Qwen 25/20 tpp, 1 at Llama 20 tpp), zero non-finite losses, and zero skipped updates.
 - **Warm-up ablation:** A 100-update BF16 or MXFP8 warm-up gives only a temporary head start; all three runs match by ~0.7 tpp, so training in NVFP4 from update 0 suffices.
 
 ### Zero-Shot Accuracy (%, 8 lm-evaluation-harness tasks, BF16 forward pass)
@@ -187,20 +186,20 @@ Forward + backward linear layers of one Llama-3.1 decoder block on 1× NVIDIA B2
 
 | Method | Llama-3.1 8B (4096×14336) | Llama-3.1 70B (8192×28672) | Llama-3.1 405B (16384×53248) |
 | --- | --- | --- | --- |
-| MXFP8 | 1.57× ± 0.06 | 1.72× ± 0.03 | 1.78× ± 0.02 |
-| NVIDIA full NVFP4 | 2.18× ± 0.11 | 3.07× ± 0.02 | 3.34× ± 0.03 |
-| NVIDIA mixed NVFP4 (4 of 24 layers in BF16) | 1.82× ± 0.06 | 2.28× ± 0.01 | 2.40× ± 0.01 |
-| Quartet II | 1.63× ± 0.04 | 2.65× ± 0.02 | 2.96× ± 0.02 |
-| **Morse-4d** | 1.85× ± 0.04 | 2.83× ± 0.04 | 3.17× ± 0.03 |
+| MXFP8 | 1.60× ± 0.05 | 1.74× ± 0.03 | 1.78× ± 0.01 |
+| NVIDIA full NVFP4 | 2.16× ± 0.03 | 3.08× ± 0.03 | 3.30× ± 0.02 |
+| NVIDIA mixed NVFP4 (4 of 24 layers in BF16) | 1.81× ± 0.02 | 2.29× ± 0.01 | 2.39× ± 0.01 |
+| Quartet II | 1.66× ± 0.04 | 2.67× ± 0.04 | 2.93× ± 0.02 |
+| **Morse-4d** | **1.98× ± 0.05** | **2.89× ± 0.04** | **3.14× ± 0.02** |
 
-- **At 405B (16,384 × 53,248):** Morse-4d runs **3.17×** faster than BF16, **1.32×** faster than NVIDIA mixed NVFP4 (2.40×), faster than Quartet II (2.96×), and within 5% of NVIDIA full NVFP4 (3.34×).
-- **Equal-loss speedup (50 tpp / 38B tokens, 405B block shape):** Morse-4d needs +25% extra tokens → **2.53×** net speedup over BF16; NVIDIA mixed NVFP4 needs +46% extra tokens → **1.65×** net speedup over BF16.
+- **At 405B (16,384 × 53,248):** Morse-4d runs **3.14×** faster than BF16 (74.5 ms vs. 234.0 ms, adding only 3.6 ms over stock NVIDIA full NVFP4's 70.9 ms), **1.32×** faster than NVIDIA mixed NVFP4 (2.39×), faster than Quartet II (2.93×), and within 5% of NVIDIA full NVFP4 (3.30×).
+- **Equal-loss speedup (50 tpp / 38B tokens, 405B block shape):** Morse-4d needs +25% extra tokens → **2.51×** net speedup over BF16; NVIDIA mixed NVFP4 needs +46% extra tokens → **1.64×** net speedup over BF16 (at 100 tpp, **2.18×** vs **1.31×**).
 
 ## 6. Key Takeaways & Limitations
 
 - **LR decay multiplies the NVFP4 gap by 2.1–2.7×:** 4-bit pretraining recipes must be evaluated after learning-rate decay.
 - **Forward pass now dominates:** With Morse-4d closing the backward pass to within 0.0003 held-out loss of the optimal unbiased encoder, **74–85%** of the remaining gap to BF16 comes from the forward pass.
-- **Scale & hardware scope:** Pretraining experiments cover dense models up to 1B parameters up to 100 tpp (75.2B tokens) on NVIDIA B200; MoE at scale, NVFP4 RL, and GB300 measurements are ongoing/future work.
+- **Scale & hardware scope:** Pretraining experiments cover dense models up to 1B parameters up to 100 tpp (75.2B tokens) on NVIDIA B200; pretraining on a 35B MoE model (Qwen3.5-35B-A3B) is currently underway, and NVFP4 RL and GB300 measurements are left to future work.
 
 ## 7. Frequently Asked Questions (NVFP4 Pretraining)
 
@@ -214,11 +213,11 @@ Morse (Mean-corrected, Orthogonally Rotated, Scale-shifted Encoding) separates b
 
 ### How does Morse compare to NVIDIA’s NVFP4 recipe, Quartet II (MS-EDEN), and stochastic rounding?
 
-On Gaussian inputs, Morse-4d sits within 3.2% of the theoretical unbiased NVFP4 GEMM error floor (4% above biased nearest-code rounding), versus 41% for Quartet II (MS-EDEN) and 238% for unbiased stochastic rounding. On 20-tpp controlled pretraining across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (with Muon and AdamW), full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by 46–54% versus NVIDIA full NVFP4 and outperforms Quartet II in every setting. On 100-tpp Qwen3.5-0.8B runs (75.2B tokens), full-NVFP4 Morse-4d (100% NVFP4 GEMMs) achieves a 45% smaller BF16 loss gap before LR decay and 36% smaller after decay than NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), while keeping backward-pass gradient bias at 0.3–0.7% versus 10.4% for NVIDIA mixed NVFP4.
+On Gaussian inputs, Morse-4d sits within 4% of the lowest achievable NVFP4 rounding error (3.2% above the theoretical unbiased NVFP4 GEMM error floor), versus 42% for Quartet II (MS-EDEN) and 186% for stochastic rounding. On 20-tpp controlled pretraining across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B with Muon, full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by 47–53% versus NVIDIA full NVFP4 (46–53% including Qwen3.5-0.8B AdamW) and outperforms Quartet II in every setting. On 100-tpp Qwen3.5-0.8B runs (75.2B tokens), full-NVFP4 Morse-4d (100% NVFP4 GEMMs) achieves a 45% smaller BF16 loss gap before LR decay and 36% smaller after decay than NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), while keeping backward-pass gradient bias at 0.3–0.7% versus 10.4% for NVIDIA mixed NVFP4.
 
 ### How fast is Morse NVFP4 pretraining on NVIDIA Blackwell GPUs?
 
-Using custom fused Blackwell CUDA encode kernels feeding stock NVIDIA Transformer Engine NVFP4 GEMMs (16,384 tokens per microbatch on one B200 GPU), Morse-4d runs the forward and backward linear layers of a Llama-3.1 decoder block 1.85× faster than BF16 at 8B, 2.83× faster at 70B, and 3.17× (~3.2×) faster at 405B (hidden size 16,384, MLP size 53,248). At 405B, Morse-4d is 1.32× (~1.3×) faster than NVIDIA mixed NVFP4 (2.40×), faster than Quartet II (2.96×), and within 5% of NVIDIA full NVFP4 (3.34×). Accounting for extra tokens to match BF16 loss at 50 tpp (38B tokens), Morse-4d delivers a 2.53× equal-loss linear-layer speedup over BF16 versus 1.65× for NVIDIA mixed NVFP4.
+Using custom fused Blackwell CUDA encode kernels feeding stock NVIDIA Transformer Engine NVFP4 GEMMs (16,384 tokens per microbatch on one B200 GPU), Morse-4d runs the forward and backward linear layers of a Llama-3.1 decoder block 1.98× faster than BF16 at 8B, 2.89× faster at 70B, and 3.14× faster at 405B (hidden size 16,384, MLP size 53,248). At 405B, Morse-4d is 1.32× faster than NVIDIA mixed NVFP4 (2.39×), faster than Quartet II (2.93×), and within 5% of NVIDIA full NVFP4 (3.30×). Accounting for extra tokens to match BF16 loss at 50 tpp (38B tokens), Morse-4d delivers a 2.51× equal-loss linear-layer speedup over BF16 versus 1.64× for NVIDIA mixed NVFP4 (and 2.18× vs 1.31× at 100 tpp).
 
 ### Does Morse work with NVIDIA Transformer Engine, Muon, and AdamW without new hyperparameters?
 
@@ -240,6 +239,7 @@ Yes. Morse replaces only the NVFP4 tensor encoders and leaves every stock Transf
 - NVIDIA (2025). *Pretraining Large Language Models with NVFP4*. arXiv:2509.25149.
 - Panferov et al. (2026). *Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation*. arXiv:2601.22813.
 - Cook et al. (2025). *Four Over Six: More Accurate NVFP4 Quantization with Adaptive Block Scaling*. arXiv:2512.02010.
+- Counathe et al. (2026). *QUASAR: Lowering the Loss Floor of Quantization-Aware Training with Loss-Aware Reconstruction*. arXiv:2608.13966.
 - Gupta et al. (2026). *Search Your Block Floating Point Scales!* arXiv:2605.12464.
 - Agrusa et al. (2026). *What Matters for NVFP4 Training? A Comparative Study of Low-Precision Pretraining Recipes*. arXiv:2610.24343.
 - Tseng, Yu, Park (2025). *Training LLMs with MXFP4*. AISTATS 2025, arXiv:2502.20586.

@@ -11,11 +11,11 @@
 
 ## Key Results at a Glance
 
-- **Near-optimal unbiased NVFP4 error:** Morse-4d sits within **3.2%** of the theoretical unbiased NVFP4 GEMM error floor (**4%** above biased nearest-code rounding), versus **41%** for Quartet II (MS-EDEN) and **238%** for unbiased stochastic rounding (SR).
+- **Near-optimal unbiased NVFP4 error:** Morse-4d sits within **4%** of the lowest achievable NVFP4 rounding error (and within **3.2%** of the theoretical unbiased NVFP4 GEMM error floor), versus **42%** for Quartet II (MS-EDEN) and **186%** for stochastic rounding (SR).
 - **100% NVFP4 linear layers, zero BF16 fallbacks:** Eliminates the ~15% BF16 fallback layers required by NVIDIA mixed NVFP4 while maintaining backward-pass gradient bias at **0.3–0.7%** (0.5% at 100 tpp) vs **10.4%** for NVIDIA mixed NVFP4.
-- **Controlled pretraining (20 tpp, DCLM):** Across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (Muon) plus Qwen3.5-0.8B (AdamW), full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by **46–54%** over NVIDIA full NVFP4 and beats Quartet II in every setting.
+- **Controlled pretraining (20 tpp, DCLM):** Across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (Muon), full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by **47–53%** over NVIDIA full NVFP4 (**46–53%** including Qwen3.5-0.8B AdamW) and beats Quartet II in every setting.
 - **Long-horizon pretraining (Qwen3.5-0.8B, up to 100 tpp / 75.2B tokens):** Full-NVFP4 Morse-4d cuts the held-out BF16 loss gap by **38–45%** before LR decay and **36–38%** after LR decay versus NVIDIA mixed NVFP4 (which keeps 4 of 24 layers in BF16), with zero divergence, zero non-finite gradients, zero skipped updates, and zero extra loss spikes across all five matched full-recipe runs (13/13 shared with BF16).
-- **Blackwell B200 speed (16,384 tokens/microbatch):** Custom fused Blackwell CUDA kernels + stock Transformer Engine NVFP4 GEMMs run Llama-3.1 linear layers **1.98×** (8B), **2.89×** (70B), and **3.14×** (405B) faster than BF16, and **1.32×** faster than NVIDIA mixed NVFP4 at 405B. At equal loss (50 tpp / 38B tokens, 405B block shape), Morse-4d is **2.51×** faster than BF16 vs **1.64×** for NVIDIA mixed NVFP4.
+- **Blackwell B200 speed (16,384 tokens/microbatch):** Custom fused Blackwell CUDA kernels + stock Transformer Engine NVFP4 GEMMs run Llama-3.1 linear layers **1.98×** (8B), **2.89×** (70B), and **3.14×** (405B) faster than BF16, and **1.32×** faster than NVIDIA mixed NVFP4 at 405B. At equal loss (50 tpp / 38B tokens, 405B block shape), Morse-4d is **2.51×** faster than BF16 vs **1.64×** for NVIDIA mixed NVFP4 (and **2.18×** vs **1.31×** at 100 tpp).
 
 ## Sections
 

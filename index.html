@@ -27,7 +27,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients: 100% NVFP4 GEMMs, 4% above the NVFP4 rounding floor, 47–53% smaller BF16 loss gap, 3.14× faster on NVIDIA B200">
 <meta property="article:published_time" content="2026-12-03">
-<meta property="article:modified_time" content="2026-12-03">
+<meta property="article:modified_time" content="2026-12-04">
 <meta property="article:author" content="Vincent Counathe">
 <meta property="article:author" content="David Hartmann">
 <meta property="article:author" content="Chuan Li">
@@ -99,7 +99,7 @@
         "height": 630
       },
       "datePublished": "2026-12-03",
-      "dateModified": "2026-12-03",
+      "dateModified": "2026-12-04",
       "inLanguage": "en",
       "sameAs": ["https://github.com/morse-nvfp4-pretraining"],
       "keywords": [
@@ -140,6 +140,7 @@
         "https://arxiv.org/abs/2601.22813",
         "https://arxiv.org/abs/2512.02010",
         "https://arxiv.org/abs/2605.12464",
+        "https://arxiv.org/abs/2608.13966",
         "https://arxiv.org/abs/2610.24343",
         "https://arxiv.org/abs/2502.20586",
         "https://github.com/NVIDIA/TransformerEngine"
@@ -196,6 +197,7 @@
 <!-- ============================================================ HEADER -->
 <header class="hero wide" id="top">
   <h1>Morse: Full NVFP4 Pretraining with Near&#8209;Optimal Unbiased&nbsp;Gradients</h1>
+  <p class="subtitle">Separating bias removal from rounding error lets every linear layer train natively in 4 bits on NVIDIA Blackwell, cutting the loss gap to BF16 in half with no BF16 fallback layers.</p>
   <div class="byline">
     <p class="names"><span>Vincent&nbsp;Counathe<sup>1</sup></span><span>David&nbsp;Hartmann<sup>2</sup></span><span>Chuan&nbsp;Li<sup>2</sup></span><span>Christopher&nbsp;De&nbsp;Sa<sup>1</sup></span></p>
     <div class="orgs">
@@ -213,7 +215,7 @@
     <p class="ng-label"><a href="#method">The algorithm</a></p>
     <div class="stats">
       <div class="stat"><p class="n">4<small>%</small></p><p class="l">above the lowest achievable error for NVFP4 rounding</p></div>
-      <div class="stat"><p class="n">11<small>×</small></p><p class="l">closer to that floor than Quartet II (42%)</p></div>
+      <div class="stat"><p class="n">~11<small>×</small></p><p class="l">closer to that floor than Quartet II (42%)</p></div>
     </div>
   </div>
   <div class="ngroup">
@@ -227,7 +229,7 @@
     <p class="ng-label"><a href="#controlled">The results</a></p>
     <div class="stats">
       <div class="stat"><p class="n">47–53<small>%</small></p><p class="l">smaller BF16 loss gap than NVIDIA full NVFP4 across 3 models (36–45% vs. NVIDIA mixed at 100 tpp)</p></div>
-      <div class="stat"><p class="n">3.14<small>×</small></p><p class="l">linear-layer speedup over BF16 on B200 (1.3× faster than NVIDIA mixed)</p></div>
+      <div class="stat"><p class="n">3.14<small>×</small></p><p class="l">linear-layer speedup over BF16 on B200 (1.32× faster than NVIDIA mixed)</p></div>
     </div>
   </div>
 </div>
@@ -332,15 +334,6 @@
           <td class="c"><span class="yn n" title="expert layers only; attention and the last 16.6% of layers in MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: expert layers only; attention and the last 16.6% of layers in MXFP8</span></span><span class="yn-note">experts only</span></td>
           <td class="c"><span class="yn n" title="MXFP8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no: MXFP8</span></span><span class="yn-note">MXFP8</span></td>
           <td class="c"><span class="yn n" title=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span class="sr">no</span></span></td>
-        </tr>
-        <tr class="us">
-          <td><span class="lab">Morse</span><span class="sub">this work</span></td>
-          <td class="date">Dec 2026</td>
-          <td class="c"><span class="yn y" title="pretraining"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: pretraining</span></span></td>
-          <td class="c"><span class="yn y" title="NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4</span></span></td>
-          <td class="c"><span class="yn y" title="every linear layer in NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: every linear layer in NVFP4</span></span></td>
-          <td class="c"><span class="yn y" title="NVFP4 with Morse-4d"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: NVFP4 with Morse-4d</span></span></td>
-          <td class="c"><span class="yn y" title="every linear layer in NVFP4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="sr">yes: every linear layer in NVFP4</span></span></td>
         </tr>
       </tbody>
     </table>
@@ -465,6 +458,159 @@
   </div></div>
 </figure>
 
+<div class="prose">
+  <p>Zooming out to a full transformer, every linear projection runs in NVFP4 with Morse-4d in both the forward and backward passes, with zero layers held back in BF16. Only the small non-GEMM operations (embeddings, norms, softmax, recurrent gates, MoE routers, and FP32 master weights and optimizer states) remain in higher precision.</p>
+</div>
+
+<figure class="wide" id="precision-map">
+  <div class="fig-head"><p class="fig-title">What runs in NVFP4 and what stays in high precision</p></div>
+  <div class="diagram-wrap"><div class="diagram">
+  <svg viewBox="0 0 1060 540" role="img" aria-label="Precision map for Qwen3.5-0.8B dense (24 layers) and Qwen3.5-35B-A3B MoE (40 layers, ongoing): every linear projection runs in NVFP4 with Morse-4d across all layers with zero BF16 fallback layers, while embeddings, norms, softmax, GDN conv/recurrence, MoE router and shared-expert gate, LM head, loss, and FP32 master weights and optimizer states stay in high precision">
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+    </defs>
+
+    <!-- (a) Dense Qwen3.5-0.8B -->
+    <text x="12" y="22" class="tag">(a) Dense: Qwen3.5-0.8B (24 layers)</text>
+    <rect x="134" y="38" width="240" height="32" rx="6" class="box-stock"/>
+    <text x="254" y="59" text-anchor="middle" style="font-size:13px">Input embedding (BF16)</text>
+    <path d="M254,70 V86" class="wire" marker-end="url(#ah2)"/>
+
+    <rect x="12" y="88" width="484" height="306" rx="10" class="box-group"/>
+    <text x="24" y="107" class="sub-t" style="font-weight:600">× 24 layers · all 24 in NVFP4 (0 BF16 fallback layers)</text>
+
+    <rect x="174" y="116" width="160" height="24" rx="5" class="box-stock"/>
+    <text x="254" y="132" text-anchor="middle" class="sub-t">RMSNorm (BF16)</text>
+    <path d="M254,140 V149 H136 V156" class="wire" marker-end="url(#ah2)"/>
+    <path d="M254,149 H372 V156" class="wire" marker-end="url(#ah2)"/>
+
+    <!-- GDN sub-column -->
+    <text x="136" y="170" text-anchor="middle" class="tiny-t">18 layers: Gated DeltaNet</text>
+    <rect x="34" y="177" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="136" y="195" text-anchor="middle" class="box-rand-text" style="font-size:12.5px">in_proj (Q, K, V, Z, β, α)</text>
+    <path d="M136,205 V214" class="wire" marker-end="url(#ah2)"/>
+    <rect x="34" y="216" width="204" height="26" rx="6" class="box-stock"/>
+    <text x="136" y="233" text-anchor="middle" class="tiny-t">conv1d + delta rule (BF16 / FP32)</text>
+    <path d="M136,242 V251" class="wire" marker-end="url(#ah2)"/>
+    <rect x="34" y="253" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="136" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">out_proj</text>
+
+    <!-- Full attention sub-column -->
+    <text x="372" y="170" text-anchor="middle" class="tiny-t">6 layers: Full attention</text>
+    <rect x="270" y="177" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="372" y="195" text-anchor="middle" class="box-rand-text" style="font-size:13px">QKV + gate</text>
+    <path d="M372,205 V214" class="wire" marker-end="url(#ah2)"/>
+    <rect x="270" y="216" width="204" height="26" rx="6" class="box-stock"/>
+    <text x="372" y="233" text-anchor="middle" class="tiny-t">QK-norm + RoPE + softmax (BF16)</text>
+    <path d="M372,242 V251" class="wire" marker-end="url(#ah2)"/>
+    <rect x="270" y="253" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="372" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">output proj</text>
+
+    <!-- Merge to MLP -->
+    <path d="M136,281 V290 H372 V281" class="wire"/>
+    <path d="M254,290 V298" class="wire" marker-end="url(#ah2)"/>
+    <rect x="134" y="300" width="240" height="24" rx="5" class="box-stock"/>
+    <text x="254" y="316" text-anchor="middle" class="sub-t">Residual add + RMSNorm (BF16)</text>
+    <path d="M254,324 V329 H107 V335" class="wire" marker-end="url(#ah2)"/>
+
+    <rect x="34" y="336" width="146" height="36" rx="6" class="box-rand"/>
+    <text x="107" y="358" text-anchor="middle" class="box-rand-text" style="font-size:13px">gate + up (fc1)</text>
+    <path d="M180,354 H202" class="wire" marker-end="url(#ah2)"/>
+    <rect x="204" y="339" width="100" height="30" rx="5" class="box-stock"/>
+    <text x="254" y="358" text-anchor="middle" class="tiny-t">SiLU × (BF16)</text>
+    <path d="M304,354 H326" class="wire" marker-end="url(#ah2)"/>
+    <rect x="328" y="336" width="146" height="36" rx="6" class="box-rand"/>
+    <text x="401" y="358" text-anchor="middle" class="box-rand-text" style="font-size:13px">down (fc2)</text>
+    <text x="254" y="387" text-anchor="middle" class="tiny-t">residual add (BF16)</text>
+
+    <path d="M254,394 V410" class="wire" marker-end="url(#ah2)"/>
+    <rect x="44" y="412" width="420" height="34" rx="6" class="box-stock"/>
+    <text x="254" y="434" text-anchor="middle" style="font-size:13px">Final RMSNorm · LM head (tied, BF16) · Loss (FP32)</text>
+
+    <!-- Center separator -->
+    <line x1="530" y1="8" x2="530" y2="452" class="sep"/>
+
+    <!-- (b) MoE Qwen3.5-35B-A3B -->
+    <text x="564" y="22" class="tag">(b) MoE: Qwen3.5-35B-A3B (40 layers, ongoing)</text>
+    <rect x="686" y="38" width="240" height="32" rx="6" class="box-stock"/>
+    <text x="806" y="59" text-anchor="middle" style="font-size:13px">Input embedding (BF16)</text>
+    <path d="M806,70 V86" class="wire" marker-end="url(#ah2)"/>
+
+    <rect x="564" y="88" width="484" height="306" rx="10" class="box-group"/>
+    <text x="576" y="107" class="sub-t" style="font-weight:600">× 40 layers · all 40 in NVFP4 (0 BF16 fallback layers)</text>
+
+    <rect x="726" y="116" width="160" height="24" rx="5" class="box-stock"/>
+    <text x="806" y="132" text-anchor="middle" class="sub-t">RMSNorm (BF16)</text>
+    <path d="M806,140 V149 H688 V156" class="wire" marker-end="url(#ah2)"/>
+    <path d="M806,149 H924 V156" class="wire" marker-end="url(#ah2)"/>
+
+    <!-- GDN sub-column -->
+    <text x="688" y="170" text-anchor="middle" class="tiny-t">30 layers: Gated DeltaNet</text>
+    <rect x="586" y="177" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="688" y="195" text-anchor="middle" class="box-rand-text" style="font-size:12.5px">in_proj (Q, K, V, Z, β, α)</text>
+    <path d="M688,205 V214" class="wire" marker-end="url(#ah2)"/>
+    <rect x="586" y="216" width="204" height="26" rx="6" class="box-stock"/>
+    <text x="688" y="233" text-anchor="middle" class="tiny-t">conv1d + delta rule (BF16 / FP32)</text>
+    <path d="M688,242 V251" class="wire" marker-end="url(#ah2)"/>
+    <rect x="586" y="253" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="688" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">out_proj</text>
+
+    <!-- Full attention sub-column -->
+    <text x="924" y="170" text-anchor="middle" class="tiny-t">10 layers: Full attention</text>
+    <rect x="822" y="177" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="924" y="195" text-anchor="middle" class="box-rand-text" style="font-size:13px">QKV + gate</text>
+    <path d="M924,205 V214" class="wire" marker-end="url(#ah2)"/>
+    <rect x="822" y="216" width="204" height="26" rx="6" class="box-stock"/>
+    <text x="924" y="233" text-anchor="middle" class="tiny-t">QK-norm + RoPE + softmax (BF16)</text>
+    <path d="M924,242 V251" class="wire" marker-end="url(#ah2)"/>
+    <rect x="822" y="253" width="204" height="28" rx="6" class="box-rand"/>
+    <text x="924" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">output proj</text>
+
+    <!-- Merge to MoE FFN -->
+    <path d="M688,281 V290 H924 V281" class="wire"/>
+    <path d="M806,290 V298" class="wire" marker-end="url(#ah2)"/>
+    <rect x="686" y="300" width="240" height="24" rx="5" class="box-stock"/>
+    <text x="806" y="316" text-anchor="middle" class="sub-t">Residual add + RMSNorm (BF16)</text>
+    <path d="M806,324 V330 H625 V335" class="wire" marker-end="url(#ah2)"/>
+    <path d="M806,330 H880 V335" class="wire" marker-end="url(#ah2)"/>
+
+    <!-- Routed branch -->
+    <rect x="578" y="336" width="94" height="36" rx="6" class="box-stock"/>
+    <text x="625" y="352" text-anchor="middle" style="font-size:12px;font-weight:500">Router</text>
+    <text x="625" y="366" text-anchor="middle" class="tiny-t">top-8 (FP32)</text>
+    <path d="M672,354 H684" class="wire" marker-end="url(#ah2)"/>
+    <rect x="686" y="336" width="150" height="36" rx="6" class="box-rand"/>
+    <text x="761" y="352" text-anchor="middle" class="box-rand-text" style="font-size:12px">256 Routed experts</text>
+    <text x="761" y="366" text-anchor="middle" class="box-rand-sub">grouped fc1 &amp; fc2</text>
+
+    <!-- Shared branch -->
+    <rect x="850" y="336" width="60" height="36" rx="6" class="box-stock"/>
+    <text x="880" y="352" text-anchor="middle" style="font-size:12px;font-weight:500">Gate</text>
+    <text x="880" y="366" text-anchor="middle" class="tiny-t">(BF16)</text>
+    <path d="M910,354 H922" class="wire" marker-end="url(#ah2)"/>
+    <rect x="924" y="336" width="110" height="36" rx="6" class="box-rand"/>
+    <text x="979" y="352" text-anchor="middle" class="box-rand-text" style="font-size:12px">Shared expert</text>
+    <text x="979" y="366" text-anchor="middle" class="box-rand-sub">fc1 &amp; fc2</text>
+    <text x="806" y="387" text-anchor="middle" class="tiny-t">combine + residual add (BF16)</text>
+
+    <path d="M806,394 V410" class="wire" marker-end="url(#ah2)"/>
+    <rect x="596" y="412" width="420" height="34" rx="6" class="box-stock"/>
+    <text x="806" y="434" text-anchor="middle" style="font-size:13px">Final RMSNorm · LM head (untied, BF16) · Loss (FP32)</text>
+
+    <!-- Full-width FP32 training state bar -->
+    <rect x="12" y="464" width="1036" height="30" rx="6" class="box-fp32"/>
+    <text x="530" y="483" text-anchor="middle" class="sub-t">Training state (both models): FP32 master weights · FP32 gradient accumulation &amp; reduction · FP32 optimizer states (Muon / AdamW)</text>
+
+    <!-- Legend -->
+    <rect x="234" y="510" width="32" height="18" rx="5" class="box-rand"/>
+    <text x="276" y="524" class="sub-t">NVFP4 with Morse-4d (forward &amp; backward)</text>
+    <rect x="596" y="510" width="32" height="18" rx="5" class="box-stock"/>
+    <text x="638" y="524" class="sub-t">High precision (BF16 / FP32)</text>
+  </svg>
+  </div></div>
+  <figcaption>Precision layout for (a) our dense Qwen3.5-0.8B pretraining runs (Llama-3.2-1B and Gemma-3-1B follow the same dense pattern without GDN layers) and (b) our ongoing Qwen3.5-35B-A3B MoE pretraining run. Every dense and routed-expert linear projection runs in NVFP4 across all layers.</figcaption>
+</figure>
+
 <h3 class="sub" id="error"><span class="sub-no">2.3</span>Why it works: low error, no bias</h3>
 <div class="prose">
   <p>On average over the random rotation and random rescaling, Morse recovers any input matrix <span class="math">Z</span> with zero bias: <span class="math">E</span>[Morse(<span class="math">Z</span>)] = <span class="math">Z</span>, whether <span class="math">Z</span> is heavy-tailed, contains large outliers, or is sparse as in MoE gradients. Its average squared error is a fixed fraction <span class="math">ω</span> of ‖<span class="math">Z</span>‖²: for Morse-4d, <span class="math">ω</span> = 6.86 × 10<sup>−3</sup>, which is only 4% above the lowest error for NVFP4 rounding, compared to 42% for Quartet II (MS-EDEN) and 186% for stochastic rounding. Detailed bias, ablation, and headroom checks are in <a href="#bias-ablations">Appendix A.3</a>.</p>
@@ -497,7 +643,7 @@
   <p>We isolate one component at a time: first changing only the backward pass (with a BF16 forward pass), then only the forward pass (with Morse-4d in the backward pass), then comparing full end-to-end recipes (against NVIDIA full and mixed NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a> and Quartet II <a class="cite" href="#ref-quartet2">[3]</a>), and finally comparing recipes when all keep the same last 15–17% of layers in BF16 (including Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[25]</a>). Complete final numbers for every run are in <a href="#final-tables">Appendix A.1</a>.</p>
 </div>
 <div class="callout">
-  <p>Training loss uses each recipe’s own NVFP4 forward pass, whereas held-out loss is evaluated on 1,024 unseen sequences with a BF16 forward pass for every recipe. Held-out loss is the true loss to look at, because it isolates the quality of the learned weights without adding forward-pass quantization error at evaluation time.</p>
+  <p>Training loss is computed with each recipe’s own NVFP4 forward pass, so it includes forward-pass quantization error. Held-out loss is evaluated on 1,024 unseen sequences with a BF16 forward pass for every recipe, isolating the quality of the learned weights.</p>
 </div>
 
 <div class="wide table-wrap" id="recipes-table">
@@ -523,6 +669,7 @@
       <tr><td>Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[25]</a></td><td>4/6</td><td>MS-EDEN</td><td>Last 15–19%</td></tr>
     </tbody>
   </table>
+  <p class="table-note">We also include Morse-2d (searching two microscales instead of four) in the backward and forward ablations, and Morse-4d mixed (Morse-4d with the same last 15–19% BF16 layers) in the matched BF16-layer comparison.</p>
 </div>
 
 <figure class="wide">
@@ -535,6 +682,9 @@
   </div>
   <figcaption>Every run uses a BF16 forward pass and trains with Muon. Training cross-entropy minus BF16; arrows compare Morse-4d against Quartet II over the last 250 updates.</figcaption>
 </figure>
+<div class="prose takeaway">
+  <p><b>Takeaway:</b> Across all three model families (and with AdamW in <a href="#table-final-adamw">Appendix A.1</a>), Morse-4d brings the backward pass close to the NVFP4 rounding floor. Further improvements to unbiased backward quantization alone have very little loss left to recover (<a href="#bias-ablations">Appendix A.3</a>).</p>
+</div>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Forward only: gap to BF16 over training, 20 tokens per parameter</p></div>
@@ -546,6 +696,9 @@
   </div>
   <figcaption>Every run uses the Morse-4d backward pass and trains with Muon. Training cross-entropy minus BF16; arrows compare Morse-4d against NVIDIA full NVFP4 over the last 250 updates.</figcaption>
 </figure>
+<div class="prose takeaway">
+  <p><b>Takeaway:</b> Once backward gradients are unbiased and low-error, most of the remaining gap to BF16 (74–85%) moves to the forward pass. Reusing Morse-4d’s simple deterministic microscale search in the forward pass matches heavier loss-aware weight quantization (QUASAR) with the same fast kernel.</p>
+</div>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Full recipe: gap to BF16 over training, 20 tokens per parameter</p></div>
@@ -557,6 +710,9 @@
   </div>
   <figcaption>Both forward and backward passes change, trained with Muon. Training cross-entropy minus BF16; arrows compare Morse-4d against NVIDIA full NVFP4 over the last 250 updates.</figcaption>
 </figure>
+<div class="prose takeaway">
+  <p><b>Takeaway:</b> Running 100% of linear layers in NVFP4 with Morse-4d beats not only NVIDIA full NVFP4 and Quartet II across every model, it also outperforms NVIDIA mixed NVFP4 despite keeping zero layers in BF16.</p>
+</div>
 
 <figure class="wide">
   <div class="fig-head"><p class="fig-title">Same BF16 layers: gap to BF16 over training, 20 tokens per parameter</p></div>
@@ -567,11 +723,14 @@
   </div>
   <figcaption>Every solid NVFP4 run keeps its last 4 of 24 (Qwen3.5-0.8B) or 4 of 26 (Gemma-3-1B) layers in BF16; the dashed curve shows Morse-4d with every layer in NVFP4. Training cross-entropy minus BF16 with Muon; arrows compare Morse-4d mixed against NVIDIA mixed over the last 250 updates.</figcaption>
 </figure>
+<div class="prose takeaway">
+  <p><b>Takeaway:</b> Keeping the last 15–19% of layers in BF16 buys only a small extra reduction in loss over full-NVFP4 Morse-4d (dashed line) while giving back a large share of the 4-bit speedup. With unbiased, low-error gradients, BF16 fallback layers are no longer worth paying for.</p>
+</div>
 
 <!-- 3.2 LONG-HORIZON RUNS -->
 <h3 class="sub" id="long"><span class="sub-no">3.2</span>Long-horizon pretraining runs</h3>
 <div class="prose">
-  <p>To test whether these gains hold over longer horizons and through learning-rate decay, we train Qwen3.5-0.8B with Muon on DCLM for 25, 50, and 100 tokens per parameter (up to 75B tokens), branching the 25- and 50-token runs off the 100-token run to decay early. We compare BF16 against NVIDIA mixed NVFP4 (which keeps its last 4 of 24 layers in BF16, 83% of GEMMs in NVFP4) and Morse-4d (100% of linear-layer GEMMs in NVFP4; see <a href="#recipes-table">Table 2</a>). Final numbers and zero-shot evaluations on eight tasks are in <a href="#final-tables">Appendix A.1</a> and <a href="#long-zeroshot">Appendix A.6</a>.</p>
+  <p>To test whether these gains hold over longer horizons and through learning-rate decay, we train Qwen3.5-0.8B with Muon on DCLM for 25, 50, and 100 tokens per parameter (up to 75B tokens), branching the 25- and 50-token runs off the 100-token run to decay early. We compare BF16 against NVIDIA mixed NVFP4 (which keeps its last 4 of 24 layers in BF16, 83% of GEMMs in NVFP4) and Morse-4d (100% of linear-layer GEMMs in NVFP4; see <a href="#recipes-table">Table 2</a>). Final numbers and zero-shot evaluations on eight tasks are in <a href="#final-tables">Appendix A.1</a> and <a href="#long-zeroshot">Appendix A.5</a>.</p>
 </div>
 
 <figure class="wide">
@@ -605,6 +764,9 @@
   </div>
   <figcaption>Held-out cross-entropy minus BF16 on Qwen3.5-0.8B <a class="cite" href="#ref-qwen35">[22]</a> (1,024 unseen sequences, BF16 forward pass).</figcaption>
 </figure>
+<div class="prose takeaway">
+  <p><b>Takeaway:</b> Learning-rate decay more than doubles the held-out gap to BF16 for both NVFP4 recipes (2.1–2.7×), so constant-LR ablations understate the true precision penalty and 4-bit recipes must be judged after cooldown. Full-NVFP4 Morse-4d holds its lead after decay across every horizon, and on eight zero-shot benchmarks at 100 tpp (<a href="#long-zeroshot">Appendix A.5</a>) it cuts NVIDIA mixed NVFP4’s accuracy drop in half, landing within statistical noise of BF16.</p>
+</div>
 
 <h4 class="sub2" id="long-bias">Bias of the backward pass</h4>
 <div class="prose">
@@ -663,7 +825,7 @@
 <!-- 3.3 SPEED AND SYSTEMS -->
 <h3 class="sub" id="cost"><span class="sub-no">3.3</span>Speed and systems</h3>
 <div class="prose">
-  <p>We time the forward and backward pass of the linear layers in one decoder block of Llama-3.1 8B, 70B, and 405B on a single NVIDIA B200 GPU (16,384 tokens per microbatch). With our fused Blackwell kernels feeding stock Transformer Engine NVFP4 GEMMs, Morse-4d’s speedup over BF16 grows with layer size, from 1.98× at 8B to 2.89× at 70B and 3.14× at 405B. Even at 8B it runs 9% faster than NVIDIA mixed NVFP4; at 405B it runs 1.32× faster than NVIDIA mixed NVFP4 (which loses speed to its BF16 fallback layers) and within 5% of NVIDIA full NVFP4.</p>
+  <p>We time the forward and backward pass of the linear layers in one decoder block of Llama-3.1 8B, 70B, and 405B on a single NVIDIA B200 GPU (16,384 tokens per microbatch). Linear layers dominate step time at frontier model sizes (whereas attention and norms take a larger share at 0.8B). With our fused Blackwell kernels feeding stock Transformer Engine NVFP4 GEMMs, Morse-4d’s linear-layer speedup over BF16 grows with layer size, from 1.98× at 8B to 2.89× at 70B and 3.14× at 405B. Even at 8B it runs 9% faster than NVIDIA mixed NVFP4; at 405B it runs 1.32× faster than NVIDIA mixed NVFP4 (which loses speed to its BF16 fallback layers) and within 5% of NVIDIA full NVFP4.</p>
 </div>
 
 <figure class="wide">
@@ -673,13 +835,39 @@
   <figcaption>Llama-3.1 8B, 70B, and 405B decoder blocks on one NVIDIA B200 GPU (16,384 tokens per microbatch; whiskers show 2 standard deviations). NVIDIA mixed keeps 4 of 24 layers (16.7%) in BF16.</figcaption>
 </figure>
 
+<h4 class="sub2" id="cost-kernels">How the Blackwell kernels stay fast</h4>
+<div class="prose">
+  <p>A dense 64×64 rotation and four-way microscale search sound expensive, yet on a Llama-3.1 405B block Morse-4d adds only 3.6 ms over stock NVIDIA full NVFP4 (74.5 ms vs. 70.9 ms, compared to 234.0 ms in BF16) and runs faster than Quartet II (2.93×). Four Blackwell design choices keep the encoding overhead small:</p>
+  <ul class="compact">
+    <li><b>Tensor-core rotation:</b> Blackwell’s <code>tcgen05</code> tensor cores run the 64×64 block rotations fast enough that the extra math is nearly hidden behind memory traffic.</li>
+    <li><b>Read <span class="math">dY</span> once, encode both ways:</b> A persistent warp-specialized kernel loads each 128×128 tile of <span class="math">dY</span> once via asynchronous TMA and rotates it into both backward orientations in Tensor Memory, avoiding a second read from HBM.</li>
+    <li><b>No-communication microscale search:</b> One GPU thread searches all four candidate microscales for its 16-value group entirely in registers, with zero warp communication (<a href="#microscales">Appendix A.4</a>).</li>
+    <li><b>Single-pass scaling and MoE support:</b> Each warp writes its own power-of-two scale directly into the final swizzled E4M3 layout and reconciles the global tensor scale in a tiny scale-only pass. The same kernels support CUDA graphs and include a single-launch grouped-GEMM encoder for MoE experts.</li>
+  </ul>
+</div>
+
+<h4 class="sub2" id="speed-detail">Speedup at equal loss</h4>
+<div class="prose">
+  <p>Raw step speed is only half the picture: if a 4-bit recipe finishes at a higher loss, you must train on more tokens to match BF16 quality. Fitting how many extra tokens each recipe needs to reach BF16’s held-out loss across our 25-, 50-, and 100-tpp runs, Morse-4d needs roughly half as many extra tokens as NVIDIA mixed NVFP4 (+25% vs. +46% at 50 tpp). On a Llama-3.1 405B block shape, that keeps Morse-4d 2.51× faster than BF16 at equal loss (and 2.18× at 100 tpp), whereas NVIDIA mixed NVFP4 drops to 1.64× at 50 tpp and 1.31× at 100 tpp.</p>
+</div>
+
+<figure class="wide">
+  <div class="fig-head"><p class="fig-title">Effective speedup at equal loss</p></div>
+  <div class="legend" id="compute-legend"></div>
+  <div class="panels r-11">
+    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B: loss against tokens</p><div class="chart" id="compute-a"></div></div>
+    <div class="panel"><p class="panel-tag"><b>(b)</b>speedup over BF16 at equal loss</p><div class="chart" id="compute-b"></div></div>
+  </div>
+  <figcaption>(a) Final held-out loss of the 25-, 50-, and 100-tpp runs with a power-law fit per recipe; open dots show where each reaches BF16’s loss at 38B tokens. (b) Linear-layer speedups above divided by the extra tokens in (a).</figcaption>
+</figure>
+
 <!-- ============================================================ 4 CONCLUSION -->
 <section id="conclusion">
   <div class="sec-head"><span class="sec-no">4</span><h2>Conclusion</h2></div>
 <div class="prose">
   <p>Morse enables full NVFP4 pretraining across every linear layer with no BF16 fallback layers and no new hyperparameters. By separating bias removal (random rotation and random rescaling) from error reduction (best-of-four microscale search), Morse-4d brings backward-pass quantization within 4% of the NVFP4 rounding floor, runs up to 3.14× faster than BF16 on large decoder blocks, and cuts the held-out gap to BF16 by 47–53% over NVIDIA full NVFP4 and 36–45% over NVIDIA mixed NVFP4 with zero extra loss spikes.</p>
   <p>Because Morse-4d brings the backward pass close to the NVFP4 floor, 74–85% of the remaining held-out gap to BF16 now comes from the forward pass, and a BF16 or MXFP8 warm-up gives no lasting benefit (<a href="#warmup-sec">Appendix A.2</a>).</p>
-  <p>Our completed pretraining experiments cover dense models up to 1B parameters (trained up to 100 tokens per parameter / 75B tokens) on NVIDIA B200 GPUs. Pretraining experiments on a 35B model are currently underway, and we leave NVFP4 reinforcement learning and Blackwell Ultra (GB300) hardware to future work.</p>
+  <p>Our completed pretraining experiments cover dense models up to 1B parameters (trained up to 100 tokens per parameter / 75B tokens) on NVIDIA B200 GPUs. Pretraining experiments on a 35B MoE model (Qwen3.5-35B-A3B) are currently underway, and we leave NVFP4 reinforcement learning and Blackwell Ultra (GB300) hardware to future work.</p>
 </div>
 </section>
 
@@ -872,18 +1060,7 @@
   <figcaption>(a) Searching 1 to 8 microscales (gray) compared against optimized least-squares kernels (diamonds) in the same benchmark. (b) One parabola per code vector (gray) and their lower envelope (black), showing why rounding onto a discrete grid creates multiple local minima.</figcaption>
 </figure>
 
-<h3 class="sub" id="speed-detail"><span class="sub-no">A.5</span>Speedup at equal loss</h3>
-<figure class="wide">
-  <div class="fig-head"><p class="fig-title">Effective speedup at equal loss</p></div>
-  <div class="legend" id="compute-legend"></div>
-  <div class="panels r-11">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B: loss against tokens</p><div class="chart" id="compute-a"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>speedup over BF16 at equal loss</p><div class="chart" id="compute-b"></div></div>
-  </div>
-  <figcaption>(a) Final held-out loss of the 25-, 50-, and 100-tpp runs with a power-law fit per recipe; open dots show where each reaches BF16’s loss at 38B tokens. (b) Speedups from <a href="#cost">Section 3.3</a> divided by the extra tokens in (a).</figcaption>
-</figure>
-
-<h3 class="sub" id="long-zeroshot"><span class="sub-no">A.6</span>Zero-shot accuracy</h3>
+<h3 class="sub" id="long-zeroshot"><span class="sub-no">A.5</span>Zero-shot accuracy</h3>
 <div class="wide table-wrap">
   <table class="data" id="table-downstream">
     <caption>Zero-shot accuracy (%) at the end of each long run</caption>
@@ -938,21 +1115,21 @@
     <li id="ref-tseng2025">Tseng, Yu, Park. Training LLMs with MXFP4. AISTATS, 2025. <a href="https://arxiv.org/abs/2502.20586">arxiv.org/abs/2502.20586</a></li>
     <li id="ref-gupta2015">Gupta, Agrawal, Gopalakrishnan, Narayanan. Deep Learning with Limited Numerical Precision. ICML, 2015. <a href="https://arxiv.org/abs/1502.02551">arxiv.org/abs/1502.02551</a></li>
     <li id="ref-fouroversix">Cook et al. Four Over Six: More Accurate NVFP4 Quantization with Adaptive Block Scaling. arXiv:2512.02010, 2025. <a href="https://arxiv.org/abs/2512.02010">arxiv.org/abs/2512.02010</a></li>
-    <li id="ref-quasar">Counathe et al. QUASAR. arXiv, 2026.</li>
-    <li id="ref-vargaftik2021">Vargaftik, Ben Basat, Portnoy, Mendelson, Ben-Itzhak, Mitzenmacher. DRIVE: One-bit Distributed Mean Estimation. NeurIPS, 2021.</li>
-    <li id="ref-ordentlich2026">Ordentlich and Polyanskiy. High-Rate Quantized Matrix Multiplication I. IEEE BITS the Information Theory Magazine, 2026.</li>
+    <li id="ref-quasar">Counathe, Athiwaratkun, De Sa, Zhang. QUASAR: Lowering the Loss Floor of Quantization-Aware Training with Loss-Aware Reconstruction. arXiv:2608.13966, 2026. <a href="https://arxiv.org/abs/2608.13966">arxiv.org/abs/2608.13966</a></li>
+    <li id="ref-vargaftik2021">Vargaftik, Ben Basat, Portnoy, Mendelson, Ben-Itzhak, Mitzenmacher. DRIVE: One-bit Distributed Mean Estimation. NeurIPS, 2021. <a href="https://arxiv.org/abs/2105.08339">arxiv.org/abs/2105.08339</a></li>
+    <li id="ref-ordentlich2026">Ordentlich and Polyanskiy. High-Rate Quantized Matrix Multiplication I. IEEE BITS the Information Theory Magazine, 2026. <a href="https://arxiv.org/abs/2601.17187">arxiv.org/abs/2601.17187</a></li>
     <li id="ref-bendavid2026">Ben David, Meir, Ordentlich. OSFP4: Joint Optimization of Diagonal Smoothing and Block Scales for NVFP4 Quantization. arXiv:2610.08231, 2026. <a href="https://arxiv.org/abs/2610.08231">arxiv.org/abs/2610.08231</a></li>
     <li id="ref-scalesearch">Gupta et al. Search Your Block Floating Point Scales! arXiv:2605.12464, 2026. <a href="https://arxiv.org/abs/2605.12464">arxiv.org/abs/2605.12464</a></li>
     <li id="ref-humans2026">Li and humans&amp;. The 4-bitter Lesson: Balancing Stability and Performance in NVFP4 RL. 2026. <a href="https://humansand.ai/blog/nvfp4-rl">humansand.ai/blog/nvfp4-rl</a></li>
     <li id="ref-te">NVIDIA. Transformer Engine. <a href="https://github.com/NVIDIA/TransformerEngine">github.com/NVIDIA/TransformerEngine</a></li>
     <li id="ref-jordan2024muon">Jordan et al. Muon: An optimizer for hidden layers in neural networks. 2024. <a href="https://kellerjordan.github.io/posts/muon/">kellerjordan.github.io/posts/muon</a></li>
     <li id="ref-dclm">Li et al. DataComp-LM: In Search of the Next Generation of Training Sets for Language Models. NeurIPS, 2024. <a href="https://arxiv.org/abs/2406.11794">arxiv.org/abs/2406.11794</a></li>
-    <li id="ref-qwen35">Qwen Team. Qwen3.5. 2026.</li>
+    <li id="ref-qwen35">Qwen Team. Qwen3.5. 2026. <a href="https://qwen.ai/blog?id=qwen3.5">qwen.ai/blog?id=qwen3.5</a></li>
     <li id="ref-llama3">Grattafiori et al. The Llama 3 Herd of Models. arXiv:2407.21783, 2024. <a href="https://arxiv.org/abs/2407.21783">arxiv.org/abs/2407.21783</a></li>
     <li id="ref-gemma3">Gemma Team. Gemma 3 Technical Report. arXiv:2503.19786, 2025. <a href="https://arxiv.org/abs/2503.19786">arxiv.org/abs/2503.19786</a></li>
     <li id="ref-mosaic">Agrusa et al. What Matters for NVFP4 Training? A Comparative Study of Low-Precision Pretraining Recipes. arXiv:2610.24343, 2026. <a href="https://arxiv.org/abs/2610.24343">arxiv.org/abs/2610.24343</a></li>
     <li id="ref-mx">Rouhani et al. Microscaling Data Formats for Deep Learning. arXiv:2310.10537, 2023. <a href="https://arxiv.org/abs/2310.10537">arxiv.org/abs/2310.10537</a></li>
-    <li id="ref-idelbayev2021">Idelbayev et al. Optimal Quantization Using Scaled Codebook. CVPR, 2021.</li>
+    <li id="ref-idelbayev2021">Idelbayev et al. Optimal Quantization Using Scaled Codebook. CVPR, 2021. <a href="https://openaccess.thecvf.com/content/CVPR2021/html/Idelbayev_Optimal_Quantization_Using_Scaled_Codebook_CVPR_2021_paper.html">openaccess.thecvf.com</a></li>
     <li id="ref-arc">Clark et al. Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge. arXiv:1803.05457, 2018.</li>
     <li id="ref-hellaswag">Zellers et al. HellaSwag: Can a Machine Really Finish Your Sentence? ACL, 2019.</li>
     <li id="ref-lambada">Paperno et al. The LAMBADA Dataset: Word Prediction Requiring a Broad Discourse Context. ACL, 2016.</li>
@@ -967,9 +1144,6 @@
     <li id="ref-deepseekv3">DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437, 2024. <a href="https://arxiv.org/abs/2412.19437">arxiv.org/abs/2412.19437</a></li>
     <li id="ref-micikevicius2018">Micikevicius et al. Mixed Precision Training. ICLR, 2018. <a href="https://arxiv.org/abs/1710.03740">arxiv.org/abs/1710.03740</a></li>
     <li id="ref-quartet">Castro et al. Quartet: Native FP4 Training Can Be Optimal for Large Language Models. NeurIPS, 2025. <a href="https://arxiv.org/abs/2505.14669">arxiv.org/abs/2505.14669</a></li>
-    <li id="ref-liu2025muon">Liu et al. Muon is Scalable for LLM Training. arXiv:2502.16982, 2025. <a href="https://arxiv.org/abs/2502.16982">arxiv.org/abs/2502.16982</a></li>
-    <li id="ref-megatron">Shoeybi et al. Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. arXiv:1909.08053, 2019. <a href="https://arxiv.org/abs/1909.08053">arxiv.org/abs/1909.08053</a></li>
-    <li id="ref-nvblog">Eassa. 3 Ways NVFP4 Accelerates AI Training and Inference. NVIDIA Technical Blog, 2026. <a href="https://developer.nvidia.com/blog/3-ways-nvfp4-accelerates-ai-training-and-inference">developer.nvidia.com</a></li>
     <li id="ref-chmiel2023">Chmiel et al. Accurate Neural Training with 4-bit Matrix Multiplications at Standard Formats. ICLR, 2023. <a href="https://arxiv.org/abs/2112.10769">arxiv.org/abs/2112.10769</a></li>
     <li id="ref-eden">Vargaftik et al. EDEN: Communication-Efficient and Robust Distributed Mean Estimation for Federated Learning. ICML, 2022. <a href="https://arxiv.org/abs/2108.08842">arxiv.org/abs/2108.08842</a></li>
   </ol>
