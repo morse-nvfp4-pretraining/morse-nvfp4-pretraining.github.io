@@ -1,6 +1,6 @@
 # Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients
 
-> Morse (Mean-corrected, Orthogonally Rotated, Scale-shifted Encoding) is a near-optimal unbiased 4-bit (NVFP4) gradient encoder for LLM pretraining on NVIDIA Blackwell GPUs. It runs 100% of linear layers natively in NVFP4 with zero BF16 fallback layers, no new hyperparameters, and drop-in NVIDIA Transformer Engine integration.
+> Morse (Mean-corrected gradient, Orthogonally Rotated blocks, Scale-shifted Encoding) is a near-optimal unbiased 4-bit (NVFP4) gradient encoder for LLM pretraining on NVIDIA Blackwell GPUs. It runs 100% of linear layers natively in NVFP4 with zero BF16 fallback layers, no new hyperparameters, and drop-in NVIDIA Transformer Engine integration.
 
 - Authors: Vincent Counathe (Cornell University), David Hartmann (Lambda), Chuan Li (Lambda), Christopher De Sa (Cornell University)
 - Canonical page: https://morse-nvfp4-pretraining.github.io/

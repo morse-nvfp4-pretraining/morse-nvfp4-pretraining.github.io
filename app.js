@@ -261,10 +261,9 @@
     const series = [], pa = plotArea(f);
     [['mixed', 'mixed', 'NVIDIA mixed'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
       const c = R[mode][arm];
-      const ys = mode === 'train' ? emaSmooth(c.x, c.y, 0.015 * R.stop) : c.y;
       pa.append('path').attr('class', `line k-${k} ${arm === 'mixed' ? 'thin' : ''}`).style('stroke-width', arm === 'morse' ? 1.8 : 1.2)
-        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(ys));
-      series.push({ k, label: name, xs: c.x, ys, fmt: (v) => sg(v, 4) });
+        .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
+      series.push({ k, label: name, xs: c.x, ys: c.y, fmt: (v) => sg(v, 4) });
     });
     const ya = R.end.mixed[mode], yb = R.end.morse[mode];
     g.append('circle').attr('class', 'mark k-mixed').attr('cx', iw).attr('cy', y(ya)).attr('r', 4.2);
@@ -287,7 +286,7 @@
   }
   (() => {
     const tb = document.querySelector('#table-long tbody');
-    if (tb) tb.innerHTML = bodyRows(D.tables.long, 9);
+    if (tb) tb.innerHTML = bodyRows(D.tables.long, 9, (cells) => cells.map((c) => ({ ...c, text: c.text.replace(/‡/g, '') })));
     const td = document.querySelector('#table-downstream tbody');
     if (td) td.innerHTML = bodyRows(D.tables.downstream, 12);
   })();
@@ -555,7 +554,7 @@
   const YLIM = { recipe: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]], forward: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]],
     backward: [-0.0012, 0.0155, [0, 0.005, 0.01, 0.015]], mixed: [-0.003, 0.075, [0, 0.02, 0.04, 0.06]] };
 
-  function drawTrainPanel(host, w, name, model, arms, ours, base) {
+  function drawTrainPanel(host, w, name, model, arms, ours, base, smoothTau = 0) {
     const M = TR.models[model];
     const compact = w < 420;
     const h = compact ? clamp(w * 0.78, 230, 320) : clamp(w * 0.66, 260, 380);
@@ -570,7 +569,7 @@
     arms.forEach((arm) => {
       const c = M.curves[arm], a = armOf(name, arm);
       if (!c) return;
-      const ys = arm === 'bf16' ? c.y : emaSmooth(c.x, c.y, 0.45);
+      const ys = (arm === 'bf16' || !smoothTau) ? c.y : emaSmooth(c.x, c.y, smoothTau);
       const style = a.style === 'dot' || a.style === 'dash' ? a.style : '';
       pa.append('path').attr('class', `line k-${a.k} ${style} ${arm === ours ? '' : 'thin'}`)
         .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(ys));
@@ -581,7 +580,7 @@
     hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
   }
 
-  // Main Muon controlled ablations (AdamW moved to Appendix; Llama removed from Same BF16 layers)
+  // Main Muon controlled ablations (original 20-update curves; AdamW moved to Appendix; Llama removed from Same BF16 layers)
   const MAIN_MODELS = {
     backward: ['qwen', 'llama', 'gemma'],
     forward: ['qwen', 'llama', 'gemma'],
@@ -591,17 +590,17 @@
   ['backward', 'forward', 'recipe', 'mixed'].forEach((name) => {
     const spec = TR.specs[name];
     MAIN_MODELS[name].forEach((model) => chart(`train-${name}-${model}`, (host, w) =>
-      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base)));
+      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base, 0)));
     legend(`train-legend-${name}`, spec.arms.map((arm) => { const a = armOf(name, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
   });
 
-  // Appendix: Qwen3.5-0.8B with AdamW (backward and forward only, without Morse-2d)
+  // Appendix: Qwen3.5-0.8B with AdamW (backward and forward only, without Morse-2d; EMA-smoothed)
   const ADAMW_SPECS = [
     { id: 'backward', arms: ['bf16', 'ms_eden', 'morse_4d'], ours: 'morse_4d', base: 'ms_eden' },
     { id: 'forward', arms: ['bf16', 'fwd_stock', 'fwd_quasar', 'morse_full'], ours: 'morse_full', base: 'fwd_stock' },
   ];
   ADAMW_SPECS.forEach((s) => {
-    chart(`train-adamw-${s.id}`, (host, w) => drawTrainPanel(host, w, s.id, 'qwen_adamw', s.arms, s.ours, s.base));
+    chart(`train-adamw-${s.id}`, (host, w) => drawTrainPanel(host, w, s.id, 'qwen_adamw', s.arms, s.ours, s.base, 0.45));
     legend(`train-legend-adamw-${s.id}`, s.arms.map((arm) => { const a = armOf(s.id, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
   });
 
