@@ -465,147 +465,130 @@
 <figure class="wide" id="precision-map">
   <div class="fig-head"><p class="fig-title">What runs in NVFP4 and what stays in high precision</p></div>
   <div class="diagram-wrap"><div class="diagram">
-  <svg viewBox="0 0 1060 540" role="img" aria-label="Precision map for Qwen3.5-0.8B dense (24 layers) and Qwen3.5-35B-A3B MoE (40 layers, ongoing): every linear projection runs in NVFP4 with Morse-4d across all layers with zero BF16 fallback layers, while embeddings, norms, softmax, GDN conv/recurrence, MoE router and shared-expert gate, LM head, loss, and FP32 master weights and optimizer states stay in high precision">
+  <svg viewBox="0 0 1120 758" role="img" aria-label="Precision map for Qwen3.5-0.8B dense (24 layers) and Qwen3.5-35B-A3B MoE (40 layers, ongoing): every linear projection runs in NVFP4 with Morse-4d across all layers with zero BF16 fallback layers, while embeddings, norms, softmax, GDN conv/recurrence, MoE router and shared-expert gate, LM head, loss, and FP32 master weights and optimizer states stay in high precision">
     <defs>
-      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
     </defs>
 
-    <!-- (a) Dense Qwen3.5-0.8B -->
-    <text x="12" y="22" class="tag">(a) Dense: Qwen3.5-0.8B (24 layers)</text>
-    <rect x="134" y="38" width="240" height="32" rx="6" class="box-stock"/>
-    <text x="254" y="59" text-anchor="middle" style="font-size:13px">Input embedding (BF16)</text>
-    <path d="M254,70 V86" class="wire" marker-end="url(#ah2)"/>
+    <!-- (a) Dense: Qwen3.5-0.8B (24 layers) -->
+    <text x="0" y="24" class="tag">(a) Dense: Qwen3.5-0.8B (24 layers)</text>
+    <rect x="140" y="44" width="260" height="36" rx="6" class="box-stock"/>
+    <text x="270" y="67" text-anchor="middle">Input embedding (BF16)</text>
+    <path d="M270,80 V100" class="wire" marker-end="url(#ah2)"/>
+    <rect x="1" y="102" width="538" height="498" rx="10" class="box-group"/>
+    <text x="16" y="126" class="grp-t">× 24 layers · all 24 in NVFP4 (0 BF16 fallback layers)</text>
+    <rect x="170" y="140" width="200" height="36" rx="6" class="box-stock"/>
+    <text x="270" y="163" text-anchor="middle">RMSNorm (BF16)</text>
+    <path d="M270,176 V204" class="wire"/>
+    <path d="M270,204 H139 V224" class="wire" marker-end="url(#ah2)"/>
+    <path d="M270,204 H401 V224" class="wire" marker-end="url(#ah2)"/>
+    <text x="139" y="196" text-anchor="middle" class="sub-t">18 layers: Gated DeltaNet</text>
+    <text x="401" y="196" text-anchor="middle" class="sub-t">6 layers: Full attention</text>
+    <rect x="16" y="226" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="139" y="249" text-anchor="middle" class="box-rand-text">in_proj (Q, K, V, Z, β, α)</text>
+    <path d="M139,262 V280" class="wire" marker-end="url(#ah2)"/>
+    <rect x="16" y="282" width="246" height="36" rx="6" class="box-stock"/>
+    <text x="139" y="305" text-anchor="middle">conv1d + delta rule (BF16 / FP32)</text>
+    <path d="M139,318 V336" class="wire" marker-end="url(#ah2)"/>
+    <rect x="16" y="338" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="139" y="361" text-anchor="middle" class="box-rand-text">out_proj</text>
+    <rect x="278" y="226" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="401" y="249" text-anchor="middle" class="box-rand-text">QKV + gate</text>
+    <path d="M401,262 V280" class="wire" marker-end="url(#ah2)"/>
+    <rect x="278" y="282" width="246" height="36" rx="6" class="box-stock"/>
+    <text x="401" y="305" text-anchor="middle">QK-norm + RoPE + softmax (BF16)</text>
+    <path d="M401,318 V336" class="wire" marker-end="url(#ah2)"/>
+    <rect x="278" y="338" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="401" y="361" text-anchor="middle" class="box-rand-text">output proj</text>
+    <path d="M139,374 V386 H401 V374" class="wire"/>
+    <path d="M270,386 V404" class="wire" marker-end="url(#ah2)"/>
+    <rect x="130" y="406" width="280" height="36" rx="6" class="box-stock"/>
+    <text x="270" y="429" text-anchor="middle">Residual add + RMSNorm (BF16)</text>
+    <path d="M270,442 V454" class="wire"/>
+    <path d="M270,454 H96 V472" class="wire" marker-end="url(#ah2)"/>
+    <rect x="16" y="474" width="160" height="44" rx="6" class="box-rand"/>
+    <text x="96" y="501" text-anchor="middle" class="box-rand-text">gate + up (fc1)</text>
+    <path d="M176,496 H202" class="wire" marker-end="url(#ah2)"/>
+    <rect x="204" y="474" width="132" height="44" rx="6" class="box-stock"/>
+    <text x="270" y="501" text-anchor="middle">SiLU × (BF16)</text>
+    <path d="M336,496 H362" class="wire" marker-end="url(#ah2)"/>
+    <rect x="364" y="474" width="160" height="44" rx="6" class="box-rand"/>
+    <text x="444" y="501" text-anchor="middle" class="box-rand-text">down (fc2)</text>
+    <path d="M444,518 V530 H270 V548" class="wire" marker-end="url(#ah2)"/>
+    <rect x="140" y="550" width="260" height="36" rx="6" class="box-stock"/>
+    <text x="270" y="573" text-anchor="middle">residual add (BF16)</text>
+    <path d="M270,586 V620" class="wire" marker-end="url(#ah2)"/>
+    <rect x="30" y="622" width="480" height="36" rx="6" class="box-stock"/>
+    <text x="270" y="645" text-anchor="middle">Final RMSNorm · LM head (tied, BF16) · Loss (FP32)</text>
 
-    <rect x="12" y="88" width="484" height="306" rx="10" class="box-group"/>
-    <text x="24" y="107" class="sub-t" style="font-weight:600">× 24 layers · all 24 in NVFP4 (0 BF16 fallback layers)</text>
+    <line x1="560" y1="8" x2="560" y2="658" class="sep"/>
 
-    <rect x="174" y="116" width="160" height="24" rx="5" class="box-stock"/>
-    <text x="254" y="132" text-anchor="middle" class="sub-t">RMSNorm (BF16)</text>
-    <path d="M254,140 V149 H136 V156" class="wire" marker-end="url(#ah2)"/>
-    <path d="M254,149 H372 V156" class="wire" marker-end="url(#ah2)"/>
+    <!-- (b) MoE: Qwen3.5-35B-A3B (40 layers, ongoing) -->
+    <text x="580" y="24" class="tag">(b) MoE: Qwen3.5-35B-A3B (40 layers, ongoing)</text>
+    <rect x="720" y="44" width="260" height="36" rx="6" class="box-stock"/>
+    <text x="850" y="67" text-anchor="middle">Input embedding (BF16)</text>
+    <path d="M850,80 V100" class="wire" marker-end="url(#ah2)"/>
+    <rect x="581" y="102" width="538" height="498" rx="10" class="box-group"/>
+    <text x="596" y="126" class="grp-t">× 40 layers · all 40 in NVFP4 (0 BF16 fallback layers)</text>
+    <rect x="750" y="140" width="200" height="36" rx="6" class="box-stock"/>
+    <text x="850" y="163" text-anchor="middle">RMSNorm (BF16)</text>
+    <path d="M850,176 V204" class="wire"/>
+    <path d="M850,204 H719 V224" class="wire" marker-end="url(#ah2)"/>
+    <path d="M850,204 H981 V224" class="wire" marker-end="url(#ah2)"/>
+    <text x="719" y="196" text-anchor="middle" class="sub-t">30 layers: Gated DeltaNet</text>
+    <text x="981" y="196" text-anchor="middle" class="sub-t">10 layers: Full attention</text>
+    <rect x="596" y="226" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="719" y="249" text-anchor="middle" class="box-rand-text">in_proj (Q, K, V, Z, β, α)</text>
+    <path d="M719,262 V280" class="wire" marker-end="url(#ah2)"/>
+    <rect x="596" y="282" width="246" height="36" rx="6" class="box-stock"/>
+    <text x="719" y="305" text-anchor="middle">conv1d + delta rule (BF16 / FP32)</text>
+    <path d="M719,318 V336" class="wire" marker-end="url(#ah2)"/>
+    <rect x="596" y="338" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="719" y="361" text-anchor="middle" class="box-rand-text">out_proj</text>
+    <rect x="858" y="226" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="981" y="249" text-anchor="middle" class="box-rand-text">QKV + gate</text>
+    <path d="M981,262 V280" class="wire" marker-end="url(#ah2)"/>
+    <rect x="858" y="282" width="246" height="36" rx="6" class="box-stock"/>
+    <text x="981" y="305" text-anchor="middle">QK-norm + RoPE + softmax (BF16)</text>
+    <path d="M981,318 V336" class="wire" marker-end="url(#ah2)"/>
+    <rect x="858" y="338" width="246" height="36" rx="6" class="box-rand"/>
+    <text x="981" y="361" text-anchor="middle" class="box-rand-text">output proj</text>
+    <path d="M719,374 V386 H981 V374" class="wire"/>
+    <path d="M850,386 V404" class="wire" marker-end="url(#ah2)"/>
+    <rect x="710" y="406" width="280" height="36" rx="6" class="box-stock"/>
+    <text x="850" y="429" text-anchor="middle">Residual add + RMSNorm (BF16)</text>
+    <path d="M850,442 V454" class="wire"/>
+    <path d="M850,454 H646 V472" class="wire" marker-end="url(#ah2)"/>
+    <path d="M850,454 H934 V472" class="wire" marker-end="url(#ah2)"/>
+    <rect x="596" y="474" width="100" height="44" rx="6" class="box-stock"/>
+    <text x="646" y="492" text-anchor="middle">Router</text>
+    <text x="646" y="509" text-anchor="middle" class="sub-t">top-8 (FP32)</text>
+    <path d="M696,496 H714" class="wire" marker-end="url(#ah2)"/>
+    <rect x="716" y="474" width="156" height="44" rx="6" class="box-rand"/>
+    <text x="794" y="492" text-anchor="middle" class="box-rand-text">256 Routed experts</text>
+    <text x="794" y="509" text-anchor="middle" class="box-rand-sub">grouped fc1 &amp; fc2</text>
+    <rect x="896" y="474" width="76" height="44" rx="6" class="box-stock"/>
+    <text x="934" y="492" text-anchor="middle">Gate</text>
+    <text x="934" y="509" text-anchor="middle" class="sub-t">(BF16)</text>
+    <path d="M972,496 H990" class="wire" marker-end="url(#ah2)"/>
+    <rect x="992" y="474" width="112" height="44" rx="6" class="box-rand"/>
+    <text x="1048" y="492" text-anchor="middle" class="box-rand-text">Shared expert</text>
+    <text x="1048" y="509" text-anchor="middle" class="box-rand-sub">fc1 &amp; fc2</text>
+    <path d="M794,518 V530 H1048 V518" class="wire"/>
+    <path d="M850,530 V548" class="wire" marker-end="url(#ah2)"/>
+    <rect x="720" y="550" width="260" height="36" rx="6" class="box-stock"/>
+    <text x="850" y="573" text-anchor="middle">combine + residual add (BF16)</text>
+    <path d="M850,586 V620" class="wire" marker-end="url(#ah2)"/>
+    <rect x="610" y="622" width="480" height="36" rx="6" class="box-stock"/>
+    <text x="850" y="645" text-anchor="middle">Final RMSNorm · LM head (untied, BF16) · Loss (FP32)</text>
 
-    <!-- GDN sub-column -->
-    <text x="136" y="170" text-anchor="middle" class="tiny-t">18 layers: Gated DeltaNet</text>
-    <rect x="34" y="177" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="136" y="195" text-anchor="middle" class="box-rand-text" style="font-size:12.5px">in_proj (Q, K, V, Z, β, α)</text>
-    <path d="M136,205 V214" class="wire" marker-end="url(#ah2)"/>
-    <rect x="34" y="216" width="204" height="26" rx="6" class="box-stock"/>
-    <text x="136" y="233" text-anchor="middle" class="tiny-t">conv1d + delta rule (BF16 / FP32)</text>
-    <path d="M136,242 V251" class="wire" marker-end="url(#ah2)"/>
-    <rect x="34" y="253" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="136" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">out_proj</text>
-
-    <!-- Full attention sub-column -->
-    <text x="372" y="170" text-anchor="middle" class="tiny-t">6 layers: Full attention</text>
-    <rect x="270" y="177" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="372" y="195" text-anchor="middle" class="box-rand-text" style="font-size:13px">QKV + gate</text>
-    <path d="M372,205 V214" class="wire" marker-end="url(#ah2)"/>
-    <rect x="270" y="216" width="204" height="26" rx="6" class="box-stock"/>
-    <text x="372" y="233" text-anchor="middle" class="tiny-t">QK-norm + RoPE + softmax (BF16)</text>
-    <path d="M372,242 V251" class="wire" marker-end="url(#ah2)"/>
-    <rect x="270" y="253" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="372" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">output proj</text>
-
-    <!-- Merge to MLP -->
-    <path d="M136,281 V290 H372 V281" class="wire"/>
-    <path d="M254,290 V298" class="wire" marker-end="url(#ah2)"/>
-    <rect x="134" y="300" width="240" height="24" rx="5" class="box-stock"/>
-    <text x="254" y="316" text-anchor="middle" class="sub-t">Residual add + RMSNorm (BF16)</text>
-    <path d="M254,324 V329 H107 V335" class="wire" marker-end="url(#ah2)"/>
-
-    <rect x="34" y="336" width="146" height="36" rx="6" class="box-rand"/>
-    <text x="107" y="358" text-anchor="middle" class="box-rand-text" style="font-size:13px">gate + up (fc1)</text>
-    <path d="M180,354 H202" class="wire" marker-end="url(#ah2)"/>
-    <rect x="204" y="339" width="100" height="30" rx="5" class="box-stock"/>
-    <text x="254" y="358" text-anchor="middle" class="tiny-t">SiLU × (BF16)</text>
-    <path d="M304,354 H326" class="wire" marker-end="url(#ah2)"/>
-    <rect x="328" y="336" width="146" height="36" rx="6" class="box-rand"/>
-    <text x="401" y="358" text-anchor="middle" class="box-rand-text" style="font-size:13px">down (fc2)</text>
-    <text x="254" y="387" text-anchor="middle" class="tiny-t">residual add (BF16)</text>
-
-    <path d="M254,394 V410" class="wire" marker-end="url(#ah2)"/>
-    <rect x="44" y="412" width="420" height="34" rx="6" class="box-stock"/>
-    <text x="254" y="434" text-anchor="middle" style="font-size:13px">Final RMSNorm · LM head (tied, BF16) · Loss (FP32)</text>
-
-    <!-- Center separator -->
-    <line x1="530" y1="8" x2="530" y2="452" class="sep"/>
-
-    <!-- (b) MoE Qwen3.5-35B-A3B -->
-    <text x="564" y="22" class="tag">(b) MoE: Qwen3.5-35B-A3B (40 layers, ongoing)</text>
-    <rect x="686" y="38" width="240" height="32" rx="6" class="box-stock"/>
-    <text x="806" y="59" text-anchor="middle" style="font-size:13px">Input embedding (BF16)</text>
-    <path d="M806,70 V86" class="wire" marker-end="url(#ah2)"/>
-
-    <rect x="564" y="88" width="484" height="306" rx="10" class="box-group"/>
-    <text x="576" y="107" class="sub-t" style="font-weight:600">× 40 layers · all 40 in NVFP4 (0 BF16 fallback layers)</text>
-
-    <rect x="726" y="116" width="160" height="24" rx="5" class="box-stock"/>
-    <text x="806" y="132" text-anchor="middle" class="sub-t">RMSNorm (BF16)</text>
-    <path d="M806,140 V149 H688 V156" class="wire" marker-end="url(#ah2)"/>
-    <path d="M806,149 H924 V156" class="wire" marker-end="url(#ah2)"/>
-
-    <!-- GDN sub-column -->
-    <text x="688" y="170" text-anchor="middle" class="tiny-t">30 layers: Gated DeltaNet</text>
-    <rect x="586" y="177" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="688" y="195" text-anchor="middle" class="box-rand-text" style="font-size:12.5px">in_proj (Q, K, V, Z, β, α)</text>
-    <path d="M688,205 V214" class="wire" marker-end="url(#ah2)"/>
-    <rect x="586" y="216" width="204" height="26" rx="6" class="box-stock"/>
-    <text x="688" y="233" text-anchor="middle" class="tiny-t">conv1d + delta rule (BF16 / FP32)</text>
-    <path d="M688,242 V251" class="wire" marker-end="url(#ah2)"/>
-    <rect x="586" y="253" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="688" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">out_proj</text>
-
-    <!-- Full attention sub-column -->
-    <text x="924" y="170" text-anchor="middle" class="tiny-t">10 layers: Full attention</text>
-    <rect x="822" y="177" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="924" y="195" text-anchor="middle" class="box-rand-text" style="font-size:13px">QKV + gate</text>
-    <path d="M924,205 V214" class="wire" marker-end="url(#ah2)"/>
-    <rect x="822" y="216" width="204" height="26" rx="6" class="box-stock"/>
-    <text x="924" y="233" text-anchor="middle" class="tiny-t">QK-norm + RoPE + softmax (BF16)</text>
-    <path d="M924,242 V251" class="wire" marker-end="url(#ah2)"/>
-    <rect x="822" y="253" width="204" height="28" rx="6" class="box-rand"/>
-    <text x="924" y="271" text-anchor="middle" class="box-rand-text" style="font-size:13px">output proj</text>
-
-    <!-- Merge to MoE FFN -->
-    <path d="M688,281 V290 H924 V281" class="wire"/>
-    <path d="M806,290 V298" class="wire" marker-end="url(#ah2)"/>
-    <rect x="686" y="300" width="240" height="24" rx="5" class="box-stock"/>
-    <text x="806" y="316" text-anchor="middle" class="sub-t">Residual add + RMSNorm (BF16)</text>
-    <path d="M806,324 V330 H625 V335" class="wire" marker-end="url(#ah2)"/>
-    <path d="M806,330 H880 V335" class="wire" marker-end="url(#ah2)"/>
-
-    <!-- Routed branch -->
-    <rect x="578" y="336" width="94" height="36" rx="6" class="box-stock"/>
-    <text x="625" y="352" text-anchor="middle" style="font-size:12px;font-weight:500">Router</text>
-    <text x="625" y="366" text-anchor="middle" class="tiny-t">top-8 (FP32)</text>
-    <path d="M672,354 H684" class="wire" marker-end="url(#ah2)"/>
-    <rect x="686" y="336" width="150" height="36" rx="6" class="box-rand"/>
-    <text x="761" y="352" text-anchor="middle" class="box-rand-text" style="font-size:12px">256 Routed experts</text>
-    <text x="761" y="366" text-anchor="middle" class="box-rand-sub">grouped fc1 &amp; fc2</text>
-
-    <!-- Shared branch -->
-    <rect x="850" y="336" width="60" height="36" rx="6" class="box-stock"/>
-    <text x="880" y="352" text-anchor="middle" style="font-size:12px;font-weight:500">Gate</text>
-    <text x="880" y="366" text-anchor="middle" class="tiny-t">(BF16)</text>
-    <path d="M910,354 H922" class="wire" marker-end="url(#ah2)"/>
-    <rect x="924" y="336" width="110" height="36" rx="6" class="box-rand"/>
-    <text x="979" y="352" text-anchor="middle" class="box-rand-text" style="font-size:12px">Shared expert</text>
-    <text x="979" y="366" text-anchor="middle" class="box-rand-sub">fc1 &amp; fc2</text>
-    <text x="806" y="387" text-anchor="middle" class="tiny-t">combine + residual add (BF16)</text>
-
-    <path d="M806,394 V410" class="wire" marker-end="url(#ah2)"/>
-    <rect x="596" y="412" width="420" height="34" rx="6" class="box-stock"/>
-    <text x="806" y="434" text-anchor="middle" style="font-size:13px">Final RMSNorm · LM head (untied, BF16) · Loss (FP32)</text>
-
-    <!-- Full-width FP32 training state bar -->
-    <rect x="12" y="464" width="1036" height="30" rx="6" class="box-fp32"/>
-    <text x="530" y="483" text-anchor="middle" class="sub-t">Training state (both models): FP32 master weights · FP32 gradient accumulation &amp; reduction · FP32 optimizer states (Muon / AdamW)</text>
-
-    <!-- Legend -->
-    <rect x="234" y="510" width="32" height="18" rx="5" class="box-rand"/>
-    <text x="276" y="524" class="sub-t">NVFP4 with Morse-4d (forward &amp; backward)</text>
-    <rect x="596" y="510" width="32" height="18" rx="5" class="box-stock"/>
-    <text x="638" y="524" class="sub-t">High precision (BF16 / FP32)</text>
+    <!-- training state, legend -->
+    <rect x="1" y="678" width="1118" height="36" rx="6" class="box-fp32"/>
+    <text x="560" y="701" text-anchor="middle">Training state (both models): FP32 master weights · FP32 gradient accumulation &amp; reduction · FP32 optimizer states (Muon / AdamW)</text>
+    <rect x="0" y="734" width="34" height="20" rx="6" class="box-rand"/>
+    <text x="44" y="749">NVFP4 with Morse-4d (forward &amp; backward)</text>
+    <rect x="580" y="734" width="34" height="20" rx="6" class="box-stock"/>
+    <text x="624" y="749">High precision (BF16 / FP32)</text>
   </svg>
   </div></div>
   <figcaption>Precision layout for (a) our dense Qwen3.5-0.8B pretraining runs (Llama-3.2-1B and Gemma-3-1B follow the same dense pattern without GDN layers) and (b) our ongoing Qwen3.5-35B-A3B MoE pretraining run. Every dense and routed-expert linear projection runs in NVFP4 across all layers.</figcaption>
