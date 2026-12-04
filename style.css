@@ -518,6 +518,8 @@ table.recipes th:first-child, table.recipes td:first-child { white-space: nowrap
 table.recipes th:last-child, table.recipes td:last-child { padding-right: 10px; }
 table.recipes tr.ours td { background: var(--accent-soft); font-weight: 400; color: var(--ink); }
 table.recipes tr.ours td:first-child { font-weight: 600; color: var(--accent); }
+table.recipes tr.group td { padding: 12px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--rule); }
+table.recipes tr.group.split td { padding-top: 16px; border-top: 1px solid var(--rule-strong); }
 #table-downstream th:nth-child(11), #table-downstream td:nth-child(11) { width: 72px; }
 #table-downstream th:nth-child(12), #table-downstream td:nth-child(12) { width: 128px; white-space: nowrap; }
 #table-long tr.section td, #table-long tr.group td { padding-top: 10px; padding-bottom: 4px; }

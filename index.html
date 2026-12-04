@@ -513,12 +513,15 @@
       <tr><th>Recipe</th><th>Forward rounding</th><th>Backward rounding</th><th>BF16 layers</th></tr>
     </thead>
     <tbody>
+      <tr class="group"><td colspan="4">Full NVFP4</td></tr>
       <tr><td>NVIDIA full NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a></td><td>Round to nearest</td><td>Stochastic rounding</td><td>None (100% NVFP4)</td></tr>
-      <tr><td>NVIDIA mixed NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a></td><td>Round to nearest</td><td>Stochastic rounding</td><td>Last 15–19%</td></tr>
       <tr><td>Quartet II <a class="cite" href="#ref-quartet2">[3]</a></td><td>Round to nearest</td><td>MS-EDEN</td><td>None (100% NVFP4)</td></tr>
-      <tr><td>Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[25]</a></td><td>4/6</td><td>MS-EDEN</td><td>Last 15–19%</td></tr>
       <tr><td>QUASAR <a class="cite" href="#ref-quasar">[12]</a></td><td>Loss-aware weight reconstruction</td><td>Paired with Morse-4d</td><td>None (100% NVFP4)</td></tr>
       <tr class="ours"><td>Morse-4d</td><td>Morse-4d (no randomness)</td><td>Morse-4d</td><td>None (100% NVFP4)</td></tr>
+      <tr class="group split"><td colspan="4">Mixed-precision NVFP4</td></tr>
+      <tr><td>NVIDIA mixed NVFP4 <a class="cite" href="#ref-nvidia2025">[2]</a></td><td>Round to nearest</td><td>Stochastic rounding</td><td>Last 15–19%</td></tr>
+      <tr><td>Mosaic NVFP4 <a class="cite" href="#ref-mosaic">[25]</a></td><td>4/6</td><td>MS-EDEN</td><td>Last 15–19%</td></tr>
+      <tr class="ours"><td>Morse-4d mixed NVFP4</td><td>Morse-4d (no randomness)</td><td>Morse-4d</td><td>Last 15–19%</td></tr>
     </tbody>
   </table>
 </div>
