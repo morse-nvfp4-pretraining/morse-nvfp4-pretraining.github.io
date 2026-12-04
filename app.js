@@ -226,7 +226,7 @@
     [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]));
   ['train', 'heldout'].forEach((mode) => ['100', '25', '50'].forEach((t) => chart(`lr-${mode}-${t}`, (host, w) => {
     const R = LR.runs[t], big = t === '100' && w > 700;
-    const h = big ? clamp(w * 0.4, 300, 440) : clamp(w * 0.62, 260, 360);
+    const h = big ? clamp(w * 0.32, 290, 345) : clamp(w * 0.65, 280, 345);
     const f = frame(host, w, h, { t: 30, r: 54, b: 46, l: 48 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, R.stop]).range([0, iw]);
@@ -415,7 +415,7 @@
   legend('health-legend', [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', marker: true },
     { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', marker: true }]);
   chart('health-a', (host, w) => {
-    const h = clamp(w * 0.62, 240, 320);
+    const h = clamp(w * 0.68, 260, 330);
     const f = frame(host, w, h, { t: 30, r: 46, b: 48, l: 36 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, 100]).range([0, iw]);
@@ -436,7 +436,7 @@
     hover(f, x, y, series, (xv) => `${xv.toFixed(0)} tokens per parameter`);
   });
   chart('health-b', (host, w) => {
-    const h = clamp(w * 0.52, 240, 320);
+    const h = clamp(w * 0.57, 260, 330);
     const f = frame(host, w, h, { t: 30, r: 8, b: 48, l: 36 });
     const { g, iw, ih } = f;
     const layers = d3.range(24);
@@ -562,7 +562,7 @@
   // headroom panels
   const HR = D.headroom;
   ['qwen', 'llama'].forEach((model) => chart(`headroom-${model}`, (host, w) => {
-    const h = clamp(w * 0.6, 230, 300);
+    const h = clamp(w * 0.63, 270, 335);
     const f = frame(host, w, h, { t: 30, r: 16, b: 48, l: 52 });
     const { g, iw, ih, svg } = f;
     const x = d3.scaleLinear().domain([5.35, 9.75]).range([0, iw]);
@@ -617,7 +617,7 @@
   function drawTrainPanel(host, w, name, model, arms, ours, base) {
     const M = TR.models[model];
     const compact = w < 420;
-    const h = compact ? clamp(w * 0.78, 230, 320) : clamp(w * 0.66, 260, 380);
+    const h = compact ? clamp(w * 0.72, 260, 320) : clamp(w * 0.65, 280, 345);
     const f = frame(host, w, h, compact ? { t: 28, r: 46, b: 44, l: 44 } : { t: 30, r: 54, b: 48, l: 52 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
@@ -700,7 +700,7 @@
   legend('warmup-legend', [{ k: 'morse4', label: 'NVFP4 from the start' }, { k: 'morse4', label: 'BF16 warm-up first', style: 'tint' },
     { k: 'morse4', label: 'MXFP8 warm-up first', style: 'dash' }]);
   chart('warmup', (host, w) => {
-    const h = clamp(w * 0.5, 240, 320);
+    const h = clamp(w * 0.5, 280, 340);
     const f = frame(host, w, h, { t: 30, r: 14, b: 48, l: 50 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, WU.xmax]).range([0, iw]);
@@ -726,7 +726,7 @@
   legend('speed-legend', SP.arms.map((a) => ({ k: SPK[a.key], label: a.name, type: 'bar' })));
   chart('speed', (host, w) => {
     const narrow = w < 600;
-    const h = clamp(w * 0.38, 280, 380);
+    const h = clamp(w * 0.33, 280, 350);
     const f = frame(host, w, h, { t: 30, r: 10, b: 58, l: 44 });
     const { g, iw, ih } = f;
     const x0 = d3.scaleBand().domain(SP.models.map((m) => m.key)).range([0, iw]).paddingInner(0.22).paddingOuter(0.06);
@@ -841,7 +841,7 @@
 
   const SC = D.scales;
   chart('scales-a', (host, w) => {
-    const h = clamp(w * 0.62, 240, 310);
+    const h = clamp(w * 0.63, 270, 335);
     const f = frame(host, w, h, { t: 30, r: 16, b: 48, l: 44 });
     const { g, iw, ih } = f;
     const tmax = d3.max(SC.points, (p) => p[1]) * 1.25;
@@ -868,7 +868,7 @@
     lg.className = 'legend';
     host.appendChild(lg);
     legend(lg, Object.values(LK).map(([k, style, label]) => ({ k, style, label })));
-    const h = clamp(w * 0.52, 220, 280);
+    const h = clamp(w * 0.56, 250, 305);
     const f = frame(host, w, h, { t: 26, r: 12, b: 48, l: 44 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0.7, 9.3]).range([0, iw]);
