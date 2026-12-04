@@ -620,14 +620,42 @@
 </figure>
 
 <h4 class="sub2" id="long-spikes">Loss spikes</h4>
+<div class="prose">
+  <p>Across all five matched full-recipe runs (Qwen3.5-0.8B at 20, 25, 50, and 100 tokens per parameter, and Llama-3.2-1B at 20 tokens per parameter), Morse-4d triggers zero extra loss spikes, zero non-finite gradients, and zero skipped updates. Every spike occurs on the exact same batch and at the same magnitude as BF16.</p>
+</div>
+
 <figure class="wide">
-  <div class="fig-head"><p class="fig-title">Loss spikes over the 100-tpp run</p></div>
+  <div class="fig-head"><p class="fig-title">Loss spikes across all five matched full-recipe runs</p></div>
   <div class="legend" id="stab-legend"></div>
-  <div class="panels r-11">
-    <div class="panel"><p class="panel-tag"><b>(a)</b>training loss at every update</p><div class="chart" id="stab-a"></div></div>
-    <div class="panel"><p class="panel-tag"><b>(b)</b>size of each spike</p><div class="chart" id="stab-b"></div></div>
+  <div class="stab-top">
+    <div class="panel stab-lead">
+      <p class="panel-tag"><b>(a)</b>Qwen3.5-0.8B, 100 tpp<span class="stab-badge">9/9 shared</span></p>
+      <div class="chart" id="stab-a"></div>
+    </div>
+    <div class="stab-minis">
+      <div class="panel stab-mini">
+        <p class="panel-tag"><b>(b)</b>Qwen 50 tpp<span class="stab-badge">3/3 shared</span></p>
+        <div class="chart" id="stab-mini-qwen-50"></div>
+      </div>
+      <div class="panel stab-mini">
+        <p class="panel-tag"><b>(c)</b>Qwen 25 tpp<span class="stab-badge">0 spikes</span></p>
+        <div class="chart" id="stab-mini-qwen-25"></div>
+      </div>
+      <div class="panel stab-mini">
+        <p class="panel-tag"><b>(d)</b>Qwen 20 tpp<span class="stab-badge">0 spikes</span></p>
+        <div class="chart" id="stab-mini-qwen-20"></div>
+      </div>
+      <div class="panel stab-mini">
+        <p class="panel-tag"><b>(e)</b>Llama 20 tpp<span class="stab-badge">1/1 shared</span></p>
+        <div class="chart" id="stab-mini-llama-20"></div>
+      </div>
+    </div>
   </div>
-  <figcaption>Training loss across the 100-tpp run. A spike is an update whose loss is more than 6 standard deviations above the median of the previous 200 updates.</figcaption>
+  <div class="panel stab-bars-wrap">
+    <p class="panel-tag"><b>(f)</b>size of every spike across all five runs</p>
+    <div class="chart" id="stab-b"></div>
+  </div>
+  <figcaption>Per-update training loss and spike sizes for BF16 and Morse-4d on identical batch streams. A spike is an update whose loss exceeds 6 standard deviations above the median of the previous 200 updates.</figcaption>
 </figure>
 
 <!-- 3.3 SPEED AND SYSTEMS -->

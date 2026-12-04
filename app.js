@@ -273,7 +273,7 @@
     if (td) td.innerHTML = bodyRows(D.tables.downstream, 12);
   })();
 
-  // ---------------------------------------------------------------- 3: loss spikes (fig_stability.py)
+  // ---------------------------------------------------------------- 3: loss spikes (fig_stability.py + fig_spikes_all.py)
   const STB = D.stability;
   legend('stab-legend', [{ k: 'bf16', label: 'BF16', type: 'bar' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', type: 'bar' },
     { k: 'spike', label: 'spike' }]);
@@ -282,8 +282,8 @@
     if (el) el.innerHTML = '<path d="M8,1 L18,1 L13,9 Z" style="fill:var(--spike)"/>';
   })();
   chart('stab-a', (host, w) => {
-    const h = clamp(w * 0.62, 260, 330);
-    const f = frame(host, w, h, { t: 26, r: 12, b: 46, l: 44 });
+    const h = w < 480 ? clamp(w * 0.62, 260, 322) : 322;
+    const f = frame(host, w, h, { t: 24, r: 12, b: 44, l: 42 });
     const { g, iw, ih } = f;
     const x = d3.scaleLinear().domain([0, STB.stop]).range([0, iw]);
     const gap = 14, sh = (ih - gap) / 2;
@@ -300,36 +300,114 @@
       g.append('path').attr('class', `line k-${k}`).style('stroke-width', 0.8).attr('d', d3.line().x((d) => x(d[0])).y((d) => y(clamp(d[3], 2.45, 3.75)))(L));
       STB.spikes[arm].forEach((sp) => g.append('path').attr('d', d3.symbol(d3.symbolTriangle, 34)).style('fill', 'var(--spike)')
         .attr('transform', `translate(${x(sp[1])},${y(Math.min(sp[3] + 0.06, 3.72))}) rotate(180)`)
-        .on('pointermove', (ev) => showTip(`<div class="t-head">spike at ${sp[1].toFixed(1)}B tokens (update ${sp[0].toLocaleString()})</div>${row(k, name, `+${sp[2].toFixed(3)}`)}`, ev))
+        .on('pointermove', (ev) => showTip(`<div class="t-head">Qwen3.5-0.8B, 100 tpp: spike at ${sp[1].toFixed(1)}B tokens (update ${sp[0].toLocaleString()})</div>${row(k, name, `+${sp[2].toFixed(3)}`)}`, ev))
         .on('pointerleave', hideTip));
       g.append('text').attr('class', `label-strong k-${k} tc`).attr('x', 6).attr('y', y0 + sh - 6).style('paint-order', 'stroke')
         .style('stroke', 'var(--bg)').style('stroke-width', 4).text(name);
     });
     g.append('text').attr('class', 'faint italic').attr('x', (x(STB.decay) + iw) / 2).attr('y', -6).attr('text-anchor', 'middle').text('LR decay');
-    g.append('text').attr('class', 'axis-label').attr('x', -f.m.l).attr('y', -14).text('training loss');
+    g.append('text').attr('class', 'axis-label').attr('x', -f.m.l).attr('y', -12).text('training loss');
     xAxis(f, x, [0, 25, 50, 75], (v) => (v ? `${v}B` : '0'), 'training tokens');
   });
+
+  // Compact 2x2 mini dual-strip panels for the other 4 matched full-recipe runs
+  const MINI_XTICKS = { 'qwen-50': [0, 18, 36], 'qwen-25': [0, 9, 18], 'qwen-20': [0, 7, 14], 'llama-20': [0, 12, 24] };
+  (STB.all || []).filter((run) => run.name !== 'qwen-100').forEach((run) => {
+    chart(`stab-mini-${run.name}`, (host, w) => {
+      const h = 144;
+      const f = frame(host, w, h, { t: 8, r: 6, b: 22, l: 28 });
+      const { g, iw, ih } = f;
+      const x = d3.scaleLinear().domain([0, run.stop]).range([0, iw]);
+      const gap = 8, sh = (ih - gap) / 2;
+      const [yLo, yHi] = run.ylim;
+      const yTicks = [Math.ceil(yLo * 5) / 5, Math.floor(yHi * 5) / 5];
+      [['bf16', 'bf16', 'BF16', 3, 2], ['morse', 'morse4', 'Morse-4d', 5, 4]].forEach(([arm, k, name, valIdx, jumpIdx], j) => {
+        const y0 = j * (sh + gap);
+        const y = d3.scaleLinear().domain([yLo, yHi]).range([y0 + sh, y0]);
+        if (run.decay != null) {
+          g.append('rect').attr('class', 'band').attr('x', x(run.decay)).attr('width', iw - x(run.decay)).attr('y', y0).attr('height', sh);
+        }
+        g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues(yTicks).tickSize(2.5).tickPadding(3).tickFormat((v) => v.toFixed(1)));
+        run.events.forEach((ev) => g.append('line').attr('class', 'cross').attr('x1', x(ev[1])).attr('x2', x(ev[1])).attr('y1', y0).attr('y2', y0 + sh));
+        const L = run.loss[arm];
+        g.append('path').attr('class', `area k-${k}`).style('opacity', 0.55)
+          .attr('d', d3.area().x((d) => x(d[0])).y0((d) => y(clamp(d[1], yLo, yHi))).y1((d) => y(clamp(d[2], yLo, yHi)))(L));
+        g.append('path').attr('class', `line k-${k}`).style('stroke-width', 0.75)
+          .attr('d', d3.line().x((d) => x(d[0])).y((d) => y(clamp(d[3], yLo, yHi)))(L));
+        run.events.forEach((ev) => g.append('path').attr('d', d3.symbol(d3.symbolTriangle, 20)).style('fill', 'var(--spike)')
+          .attr('transform', `translate(${x(ev[1])},${y(Math.min(ev[valIdx] + 0.08, yHi - 0.03))}) rotate(180)`)
+          .on('pointermove', (pe) => showTip(`<div class="t-head">${run.model}, ${run.run}: spike at ${ev[1].toFixed(1)}B tokens (update ${ev[0].toLocaleString()})</div>` +
+            row('bf16', 'BF16', `+${ev[2].toFixed(3)}`) + row('morse4', 'Morse-4d', `+${ev[4].toFixed(3)}`), pe))
+          .on('pointerleave', hideTip));
+        g.append('text').attr('class', `label-strong k-${k} tc`).style('font-size', '9.5px').attr('x', 4).attr('y', y0 + sh - 4)
+          .style('paint-order', 'stroke').style('stroke', 'var(--bg)').style('stroke-width', 3.5).text(name);
+        if (!run.events.length && j === 0) {
+          g.append('text').attr('class', 'faint').style('font-size', '9.5px').attr('x', iw - 2).attr('y', y0 + 10)
+            .attr('text-anchor', 'end').text('no spikes');
+        }
+      });
+      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
+        .call(d3.axisBottom(x).tickValues(MINI_XTICKS[run.name] || [0, Math.round(run.stop)]).tickSize(2.5).tickPadding(4)
+          .tickFormat((v) => (v ? `${v}B` : '0')));
+    });
+  });
+
+  // Grouped spike-size bar chart across all 5 matched full-recipe runs
   chart('stab-b', (host, w) => {
-    const h = clamp(w * 0.62, 260, 330);
-    const f = frame(host, w, h, { t: 26, r: 10, b: 46, l: 44 });
+    const runs = STB.all || [];
+    const narrow = w < 620;
+    const h = narrow ? 190 : 178;
+    const f = frame(host, w, h, { t: 22, r: 10, b: 44, l: 44 });
     const { g, iw, ih } = f;
-    const sp = STB.spikes;
-    const x0 = d3.scaleBand().domain(d3.range(sp.bf16.length)).range([0, iw]).paddingInner(0.25);
-    const x1 = d3.scaleBand().domain(['bf16', 'morse']).range([0, x0.bandwidth()]).paddingInner(0.08);
+    const minSlots = 2.0, grpGap = 0.85;
+    let cursor = 0;
+    const groups = runs.map((run) => {
+      const n = run.events.length;
+      const slots = Math.max(n, minSlots);
+      const lead = (slots - n) / 2;
+      const start = cursor;
+      const center = start + (slots - 1) / 2;
+      cursor += slots + grpGap;
+      return { run, start, slots, lead, center };
+    });
+    const x = d3.scaleLinear().domain([-0.6, cursor - grpGap - 0.4]).range([0, iw]);
     const y = d3.scaleLinear().domain([0, 0.62]).range([ih, 0]);
     yAxis(f, y, [0, 0.2, 0.4, 0.6], (v) => (v === 0 ? '0' : v.toFixed(1)), 'spike size (loss above the median)', null);
-    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8)
-      .tickFormat((i) => sp.bf16[i][1].toFixed(0)));
-    g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 36).attr('text-anchor', 'middle').text('spike position (billion training tokens)');
-    sp.bf16.forEach((s, i) => [['bf16', 'bf16'], ['morse', 'morse4']].forEach(([arm, k]) => {
-      const v = sp[arm][i][2];
-      g.append('rect').attr('class', `bar k-${k}`).attr('x', x0(i) + x1(arm)).attr('width', x1.bandwidth()).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 1.5);
-    }));
-    g.selectAll(null).data(d3.range(sp.bf16.length)).join('rect').attr('class', 'hit').attr('x', (i) => x0(i)).attr('width', x0.bandwidth()).attr('height', ih)
-      .on('pointermove', (ev, i) => showTip(`<div class="t-head">spike at ${sp.bf16[i][1].toFixed(1)}B tokens</div>` +
-        row('bf16', 'BF16', `+${sp.bf16[i][2].toFixed(3)}`) + row('morse4', 'Morse-4d', `+${sp.morse[i][2].toFixed(3)}`) +
-        (sp.mixed[i] ? row('mixed', 'NVIDIA mixed', `+${sp.mixed[i][2].toFixed(3)}`) : ''), ev))
-      .on('pointerleave', hideTip);
+    const slotW = x(1) - x(0);
+    const barW = Math.min(slotW * 0.36, 16);
+    const pairGap = Math.max(1, barW * 0.12);
+    groups.forEach((grp, gi) => {
+      if (gi > 0) {
+        const sepX = x(grp.start - grpGap / 2 - 0.5);
+        g.append('line').attr('class', 'hair').attr('x1', sepX).attr('x2', sepX).attr('y1', 0).attr('y2', ih);
+      }
+      if (!grp.run.events.length) {
+        g.append('text').attr('class', 'faint').style('font-size', '10.5px').attr('x', x(grp.center)).attr('y', ih - 12)
+          .attr('text-anchor', 'middle').text('no spikes');
+      } else {
+        grp.run.events.forEach((ev, k) => {
+          const cx = x(grp.start + grp.lead + k);
+          g.append('rect').attr('class', 'bar k-bf16').attr('x', cx - barW - pairGap / 2).attr('width', barW)
+            .attr('y', y(ev[2])).attr('height', ih - y(ev[2])).attr('rx', 1.5);
+          g.append('rect').attr('class', 'bar k-morse4').attr('x', cx + pairGap / 2).attr('width', barW)
+            .attr('y', y(ev[4])).attr('height', ih - y(ev[4])).attr('rx', 1.5);
+          g.append('rect').attr('class', 'hit').attr('x', cx - slotW / 2).attr('width', slotW).attr('y', 0).attr('height', ih)
+            .on('pointermove', (pe) => {
+              const mx = grp.run.name === 'qwen-100' && STB.spikes.mixed[k];
+              showTip(`<div class="t-head">${grp.run.model}, ${grp.run.run}: ${ev[1].toFixed(1)}B tokens (update ${ev[0].toLocaleString()})</div>` +
+                row('bf16', 'BF16', `+${ev[2].toFixed(3)}`) + row('morse4', 'Morse-4d', `+${ev[4].toFixed(3)}`) +
+                (mx ? row('mixed', 'NVIDIA mixed', `+${mx[2].toFixed(3)}`) : ''), pe);
+            })
+            .on('pointerleave', hideTip);
+        });
+      }
+      const line1 = narrow ? (grp.run.model.startsWith('Llama') ? 'Llama' : 'Qwen') : grp.run.model;
+      const line2 = grp.run.run;
+      const lbl = g.append('text').attr('class', 'label').style('font-size', '11px').attr('x', x(grp.center)).attr('y', ih + 16).attr('text-anchor', 'middle');
+      lbl.append('tspan').attr('x', x(grp.center)).attr('dy', 0).text(line1);
+      lbl.append('tspan').attr('x', x(grp.center)).attr('dy', 13).attr('class', 'muted').text(line2);
+    });
+    g.append('line').attr('class', 'domain').attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih);
   });
 
   // ---------------------------------------------------------------- 3: gradient health
