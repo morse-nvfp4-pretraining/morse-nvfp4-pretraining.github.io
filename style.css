@@ -382,10 +382,6 @@ ol.refs a { word-break: break-word; }
 /* header: centred title, names, numbered affiliation logos, plain links */
 .hero { padding-block: 76px 0; text-align: center; }
 .hero h1 { max-width: 920px; margin-inline: auto; }
-.hero .subtitle {
-  max-width: 740px; margin: 16px auto 0; font-family: var(--font-ui);
-  font-size: clamp(16px, 1.8vw, 18.5px); line-height: 1.5; color: var(--muted); text-wrap: balance;
-}
 .byline { margin-top: 26px; display: grid; justify-items: center; gap: 12px; font-family: var(--font-ui); }
 .byline .names { margin: 0; font-size: 16px; color: var(--ink); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; }
 .byline sup, .orgs sup { font-size: 0.66em; color: var(--muted); margin-left: 1px; }
