@@ -2,7 +2,6 @@
 
 - **Authors:** Vincent Counathe (Cornell University), David Hartmann (Lambda), Chuan Li (Lambda), Christopher De Sa (Cornell University)
 - **Canonical URL:** https://morse-nvfp4-pretraining.github.io/
-- **Code & Blackwell CUDA Kernels:** https://github.com/morse-nvfp4-pretraining/morse
 - **NVIDIA GTC Poster:** https://morse-nvfp4-pretraining.github.io/poster/ (vector PDF: https://morse-nvfp4-pretraining.github.io/poster.pdf)
 - **Interactive NVFP4 Sandbox & Blackwell B200 ROI Calculator:** https://morse-nvfp4-pretraining.github.io/neurips/
 - **Topics:** NVFP4 pretraining, 4-bit LLM pretraining, FP4 training, NVIDIA Blackwell (B200 / Blackwell Ultra / GB300), unbiased gradient estimation, microscale search, NVIDIA Transformer Engine, Muon, AdamW.

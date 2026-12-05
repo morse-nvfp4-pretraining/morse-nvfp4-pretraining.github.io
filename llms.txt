@@ -4,7 +4,6 @@
 
 - Authors: Vincent Counathe (Cornell University), David Hartmann (Lambda), Chuan Li (Lambda), Christopher De Sa (Cornell University)
 - Canonical page: https://morse-nvfp4-pretraining.github.io/
-- Code & Blackwell CUDA kernels: https://github.com/morse-nvfp4-pretraining/morse
 - NVIDIA GTC Poster: https://morse-nvfp4-pretraining.github.io/poster/ (vector PDF: https://morse-nvfp4-pretraining.github.io/poster.pdf)
 - Interactive NVFP4 Sandbox & Blackwell B200 ROI Calculator: https://morse-nvfp4-pretraining.github.io/neurips/
 - Full Markdown reference (all benchmark tables, algorithm, theory, FAQ, BibTeX): https://morse-nvfp4-pretraining.github.io/llms-full.txt
@@ -25,4 +24,4 @@
 - [Controlled Pretraining Ablations](https://morse-nvfp4-pretraining.github.io/#controlled): 20-tpp backward-only, forward-only, full-recipe, and matched BF16-layer comparisons across Qwen3.5-0.8B, Llama-3.2-1B, Gemma-3-1B, Muon, and AdamW.
 - [Long-Horizon Pretraining (25, 50, 100 tpp)](https://morse-nvfp4-pretraining.github.io/#long): Training and held-out loss curves, LR decay amplification, backward-pass gradient bias over time and per layer, and loss-spike stability up to 75.2B tokens.
 - [Speed on NVIDIA Blackwell B200](https://morse-nvfp4-pretraining.github.io/#cost): Llama-3.1 8B, 70B, and 405B decoder-block linear-layer wall-time speedups and equal-loss compute speedups.
-- [Code & Citation (BibTeX)](https://morse-nvfp4-pretraining.github.io/#cite): GitHub repository, poster, interactive demo, and BibTeX citation entry.
+- [Citation (BibTeX)](https://morse-nvfp4-pretraining.github.io/#cite): BibTeX citation entry.
