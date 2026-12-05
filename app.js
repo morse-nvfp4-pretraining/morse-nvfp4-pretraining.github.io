@@ -310,12 +310,12 @@
     xAxis(f, x, [0, 25, 50, 75], (v) => (v ? `${v}B` : '0'), 'training tokens');
   });
 
-  // Compact 2x2 mini dual-strip panels for the other 4 matched full-recipe runs
+  // Compact 2x2 mini dual-strip panels for the other 4 full-recipe runs
   const MINI_XTICKS = { 'qwen-50': [0, 18, 36], 'qwen-25': [0, 9, 18], 'qwen-20': [0, 7, 14], 'llama-20': [0, 12, 24] };
   (STB.all || []).filter((run) => run.name !== 'qwen-100').forEach((run) => {
     chart(`stab-mini-${run.name}`, (host, w) => {
-      const h = 144;
-      const f = frame(host, w, h, { t: 8, r: 6, b: 22, l: 28 });
+      const h = 152;
+      const f = frame(host, w, h, { t: 16, r: 6, b: 22, l: 28 });
       const { g, iw, ih } = f;
       const x = d3.scaleLinear().domain([0, run.stop]).range([0, iw]);
       const gap = 8, sh = (ih - gap) / 2;
@@ -346,6 +346,14 @@
             .attr('text-anchor', 'end').text('no spikes');
         }
       });
+      if (run.decay != null) {
+        const bandW = iw - x(run.decay);
+        const lbl = run.schedule === 'cosine' ? 'cosine LR decay' : 'LR decay';
+        const rightAlign = bandW < 48;
+        g.append('text').attr('class', 'faint italic').style('font-size', '9.5px')
+          .attr('x', rightAlign ? iw : x(run.decay) + bandW / 2).attr('y', -4)
+          .attr('text-anchor', rightAlign ? 'end' : 'middle').text(lbl);
+      }
       g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
         .call(d3.axisBottom(x).tickValues(MINI_XTICKS[run.name] || [0, Math.round(run.stop)]).tickSize(2.5).tickPadding(4)
           .tickFormat((v) => (v ? `${v}B` : '0')));

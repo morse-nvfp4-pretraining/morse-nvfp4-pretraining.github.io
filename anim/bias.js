@@ -564,7 +564,7 @@
       // this block's own bias (a 64-value draw, not the bias table's 128-value input). Under the floor, right-aligned;
       // the longest wording whose left end clears Morse-4d's 1/N path (it crosses the floor further left on phones)
       const pct = `${(inp.bias * 100).toFixed(2)}%`;
-      const wordings = [['SR bias ', ' on this block'], ['SR bias ', ''], ['', ' bias']];
+      const wordings = [['SR bias ', ''], ['', ' bias']];
       for (const [pre, post] of wordings) {
         fLab.selectAll('tspan').remove();
         if (pre) fLab.append('tspan').text(pre);
