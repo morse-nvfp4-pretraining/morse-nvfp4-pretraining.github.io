@@ -363,22 +363,17 @@
       }
       return normalizeVec(v);
     }
-    if (key === 'onehot') {
-      v[19] = 1.0;
-      return v;
-    }
     // gaussian
     for (let i = 0; i < N; i++) v[i] = randN();
     return normalizeVec(v);
   }
 
   const PRESETS = [
-    { key: 'sparse4', label: 'Sparse MoE (4 nonzeros)', note: '124 zeros, 4 active values — Quartet II stalls at ~1.6% bias; Morse stays unbiased.' },
-    { key: 'spike', label: '40σ Outlier Spike', note: 'One huge entry dominates its group — exposes rotation and microscale limits.' },
-    { key: 'actual', label: 'Actual Qwen3.5 Gradient', note: 'Real BF16 dY block captured from Qwen3.5-0.8B pretraining on B200.' },
-    { key: 'student_t3', label: 'Heavy-Tailed (Student-t)', note: 'Student-t (3 d.o.f.) — NVIDIA SR clips microscales and drifts >1%.' },
-    { key: 'onehot', label: 'One-Hot Vector', note: 'Single nonzero value — extreme sparsity stress test.' },
-    { key: 'gaussian', label: 'Gaussian', note: 'Idealized i.i.d. normal — tests raw proximity to the NVFP4 error floor.' },
+    { key: 'sparse4', label: 'Sparse MoE (4 nonzeros)' },
+    { key: 'spike', label: '40σ Outlier Spike' },
+    { key: 'actual', label: 'Actual Qwen3.5 Gradient' },
+    { key: 'student_t3', label: 'Heavy-Tailed (Student-t)' },
+    { key: 'gaussian', label: 'Gaussian' },
   ];
 
   // ---- Mount sandbox ----
