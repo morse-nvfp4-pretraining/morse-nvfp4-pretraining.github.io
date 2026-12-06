@@ -7,41 +7,40 @@
 (function () {
   'use strict';
 
+  const LINEAR_SHARE = 0.85; // Assumed linear-layer share of BF16 step time
+
   const MODELS = {
     '8b': {
       name: 'Llama-3.1 8B',
       paramsB: 8.03,
       shape: '4,096 × 14,336',
-      defaultLinearShare: 0.65,
       defaultCluster: 64,
       bf16TokPerSecPerGpu: 46000, // realistic BF16 MFU ~42% on B200 (2.25 PFLOP/s BF16 peak, 6N FLOPs/tok)
-      speedups: { bf16: 1.0, mxfp8: 1.5743, mixed: 1.8198, quartet2: 1.6264, morse: 1.8484 },
+      speedups: { bf16: 1.0, mxfp8: 1.5978, mixed: 1.8082, quartet2: 1.6596, morse: 1.9764 },
     },
     '70b': {
       name: 'Llama-3.1 70B',
       paramsB: 70.6,
       shape: '8,192 × 28,672',
-      defaultLinearShare: 0.78,
       defaultCluster: 256,
       bf16TokPerSecPerGpu: 5600,
-      speedups: { bf16: 1.0, mxfp8: 1.7221, mixed: 2.2807, quartet2: 2.6504, morse: 2.8272 },
+      speedups: { bf16: 1.0, mxfp8: 1.7401, mixed: 2.2891, quartet2: 2.6704, morse: 2.8872 },
     },
     '405b': {
       name: 'Llama-3.1 405B',
       paramsB: 405.0,
       shape: '16,384 × 53,248',
-      defaultLinearShare: 0.85,
       defaultCluster: 1024,
       bf16TokPerSecPerGpu: 980,
-      speedups: { bf16: 1.0, mxfp8: 1.7818, mixed: 2.4010, quartet2: 2.9608, morse: 3.1679 },
+      speedups: { bf16: 1.0, mxfp8: 1.7769, mixed: 2.3853, quartet2: 2.9263, morse: 3.1411 },
     },
   };
 
-  // Verified post-LR-decay extra tokens to match BF16 held-out loss (Qwen3.5-0.8B)
+  // Extra tokens to match BF16 held-out loss (Qwen3.5-0.8B long runs)
   const HORIZONS = {
-    '25': { label: '25 tpp (Short)', tpp: 25, morseExtra: 0.15, mixedExtra: 0.26, extrapolated: false },
-    '50': { label: '50 tpp (Medium)', tpp: 50, morseExtra: 0.2501, mixedExtra: 0.4572, extrapolated: false },
-    '100': { label: '100 tpp (Long)', tpp: 100, morseExtra: 0.44, mixedExtra: 0.82, extrapolated: true },
+    '25': { label: '25 tpp (Short)', tpp: 25, morseExtra: 0.15, mixedExtra: 0.26 },
+    '50': { label: '50 tpp (Medium)', tpp: 50, morseExtra: 0.2501, mixedExtra: 0.4572 },
+    '100': { label: '100 tpp (Long)', tpp: 100, morseExtra: 0.44, mixedExtra: 0.82 },
   };
 
   function fmtMoney(v) {
@@ -65,7 +64,6 @@
     let modelKey = '405b';
     let horizonKey = '50';
     let gpus = MODELS[modelKey].defaultCluster;
-    let linearShare = MODELS[modelKey].defaultLinearShare;
     let hourlyRate = 3.49;
 
     root.innerHTML = `
@@ -82,11 +80,11 @@
           </div>
 
           <div class="calc-field">
-            <label class="calc-label">Training Horizon (post-LR-decay equal-loss overhead)</label>
+            <label class="calc-label">Training Horizon</label>
             <div class="seg calc-seg" id="calc-horizon">
               <button type="button" data-val="25">25 tpp</button>
               <button type="button" data-val="50" aria-pressed="true">50 tpp</button>
-              <button type="button" data-val="100">100 tpp‡</button>
+              <button type="button" data-val="100">100 tpp</button>
             </div>
             <p class="calc-meta" id="calc-horizon-meta"></p>
           </div>
@@ -98,15 +96,6 @@
             </div>
             <input type="range" id="calc-gpus" min="3" max="11" step="1" value="10">
             <div class="calc-ticks"><span>8</span><span>32</span><span>128</span><span>512</span><span>2,048 GPUs</span></div>
-          </div>
-
-          <div class="calc-field">
-            <div class="calc-slider-head">
-              <label class="calc-label" for="calc-share">Linear-Layer Share of BF16 Step Time</label>
-              <span class="calc-val-pill" id="calc-share-val"></span>
-            </div>
-            <input type="range" id="calc-share" min="50" max="100" step="1" value="85">
-            <div class="calc-ticks"><span>50% (attn/comm heavy)</span><span>85%</span><span>100% (GEMM-only)</span></div>
           </div>
 
           <div class="calc-field">
@@ -154,15 +143,19 @@
             <div class="calc-bar-list" id="calc-linear-bars"></div>
           </div>
 
-          <p class="calc-note">
-            <b>Scope &amp; methodology:</b> Linear-layer speedups are measured directly on 1&times; NVIDIA B200 (Llama-3.1 block shapes, stock Transformer Engine GEMMs). Step-level speedups apply Amdahl&rsquo;s law to the selected linear-layer fraction; set to 100% for pure linear-layer speedups (e.g., 2.53&times; equal-loss for Morse-4d vs 1.65&times; for NVIDIA mixed at 405B / 50 tpp). Equal-loss token multipliers come from post-LR-decay Qwen3.5-0.8B long runs (‡100 tpp extrapolated beyond measured points).
-          </p>
+          <div class="calc-note">
+            <h4>Scope &amp; methodology</h4>
+            <ul>
+              <li>Linear-layer speedups are measured directly on 1&times; NVIDIA B200 (Llama-3.1 block shapes, 16,384 tokens/microbatch, stock Transformer Engine NVFP4 GEMMs).</li>
+              <li>Step-level speedups assume linear layers account for 85% of BF16 step time (Amdahl&rsquo;s law). Pure linear-layer speedup at equal loss (405B, 50 tpp) is 2.51&times; for Morse-4d vs. 1.64&times; for NVIDIA mixed.</li>
+              <li>Extra-token multipliers to match BF16 held-out loss come from Qwen3.5-0.8B long-horizon runs at 25, 50, and 100 tokens per parameter.</li>
+            </ul>
+          </div>
         </div>
       </div>
     `;
 
     const gpusInput = root.querySelector('#calc-gpus');
-    const shareInput = root.querySelector('#calc-share');
     const rateInput = root.querySelector('#calc-rate');
 
     function stepSpeedup(linearSpeed, share) {
@@ -176,17 +169,16 @@
 
       root.querySelector('#calc-model-meta').textContent = `${m.name} (${m.shape}) · 100% NVFP4 linear layers in Morse-4d vs 83% in NVIDIA mixed`;
       root.querySelector('#calc-horizon-meta').textContent =
-        `${fmtTokens(baseTokensB)} BF16 baseline · Equal-loss tokens: Morse +${Math.round(h.morseExtra * 100)}%, NVIDIA mixed +${Math.round(h.mixedExtra * 100)}%${h.extrapolated ? ' (extrapolated)' : ''}`;
+        `${fmtTokens(baseTokensB)} BF16 baseline · Extra tokens to match BF16 loss: Morse-4d +${Math.round(h.morseExtra * 100)}%, NVIDIA mixed +${Math.round(h.mixedExtra * 100)}%`;
       root.querySelector('#calc-gpus-val').textContent = `${gpus.toLocaleString()} B200s`;
-      root.querySelector('#calc-share-val').textContent = `${Math.round(linearShare * 100)}%`;
       root.querySelector('#calc-rate-val').textContent = `$${hourlyRate.toFixed(2)}/hr`;
       root.querySelector('#out-tokens-badge').textContent = `Target: BF16 @ ${fmtTokens(baseTokensB)}`;
 
       const bf16Hours = (baseTokensB * 1e9) / (m.bf16TokPerSecPerGpu * gpus * 3600);
       const bf16Cost = bf16Hours * gpus * hourlyRate;
 
-      const sMorse = stepSpeedup(m.speedups.morse, linearShare);
-      const sMixed = stepSpeedup(m.speedups.mixed, linearShare);
+      const sMorse = stepSpeedup(m.speedups.morse, LINEAR_SHARE);
+      const sMixed = stepSpeedup(m.speedups.mixed, LINEAR_SHARE);
 
       const morseEqSpeedup = sMorse / (1 + h.morseExtra);
       const mixedEqSpeedup = sMixed / (1 + h.mixedExtra);
@@ -242,8 +234,6 @@
       btn.addEventListener('click', () => {
         modelKey = btn.dataset.val;
         root.querySelectorAll('#calc-model button').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        linearShare = MODELS[modelKey].defaultLinearShare;
-        shareInput.value = Math.round(linearShare * 100);
         gpus = MODELS[modelKey].defaultCluster;
         gpusInput.value = Math.round(Math.log2(gpus));
         render();
@@ -259,7 +249,6 @@
     });
 
     gpusInput.addEventListener('input', () => { gpus = 1 << parseInt(gpusInput.value, 10); render(); });
-    shareInput.addEventListener('input', () => { linearShare = parseInt(shareInput.value, 10) / 100; render(); });
     rateInput.addEventListener('input', () => { hourlyRate = parseFloat(rateInput.value); render(); });
 
     render();

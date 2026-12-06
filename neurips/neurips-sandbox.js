@@ -394,9 +394,9 @@
     const TARGET_DRAWS = 8192;
 
     const METHODS = [
-      { id: 'sr', name: 'NVIDIA SR', sub: 'TE nearest microscale + stochastic E2M1', colorVar: '--slate', encode: encodeNvidiaSR },
-      { id: 'q2', name: 'Quartet II (MS-EDEN)', sub: 'RHT-128 + group correction + SR scales', colorVar: '--mseden', encode: encodeQuartetII },
-      { id: 'morse', name: 'Morse-4d (Ours)', sub: 'Haar O(64) + 2⁻ᵘ shift + best-of-4 + 1/c', colorVar: '--morse4', encode: (xv, out) => encodeMorse4d(xv, out, norm0, norm1), featured: true },
+      { id: 'sr', name: 'NVIDIA SR', colorVar: '--slate', encode: encodeNvidiaSR },
+      { id: 'q2', name: 'Quartet II (MS-EDEN)', colorVar: '--mseden', encode: encodeQuartetII },
+      { id: 'morse', name: 'Morse-4d (Ours)', colorVar: '--morse4', encode: (xv, out) => encodeMorse4d(xv, out, norm0, norm1), featured: true },
     ];
 
     const state = {};
@@ -434,10 +434,9 @@
     // Build DOM
     root.innerHTML = `
       <div class="sb-top">
-        <div class="sb-presets" role="group" aria-label="Adversarial gradient presets">
+        <div class="sb-presets" role="group" aria-label="Gradient distributions">
           ${PRESETS.map(p => `<button type="button" class="sb-pill" data-preset="${p.key}">${p.label}</button>`).join('')}
         </div>
-        <p class="sb-hint" id="sb-hint"></p>
       </div>
 
       <div class="sb-canvas-wrap">
@@ -458,8 +457,6 @@
       <div class="sb-controls">
         <div class="sb-btn-group">
           <button type="button" class="btn btn-primary sb-run-btn" id="sb-run">Run 8,192-Draw Race</button>
-          <button type="button" class="btn btn-secondary" id="sb-step1">+1 Draw</button>
-          <button type="button" class="btn btn-secondary" id="sb-step256">+256 Draws</button>
           <button type="button" class="btn btn-ghost" id="sb-reset">Reset</button>
         </div>
         <div class="sb-counter">
@@ -473,10 +470,7 @@
         ${METHODS.map(m => `
           <div class="sb-card ${m.featured ? 'sb-card-featured' : ''}" data-method="${m.id}">
             <div class="sb-card-head">
-              <div>
-                <h3 class="sb-card-title"><span class="sb-dot" style="background:var(${m.colorVar})"></span>${m.name}</h3>
-                <p class="sb-card-sub">${m.sub}</p>
-              </div>
+              <h3 class="sb-card-title"><span class="sb-dot" style="background:var(${m.colorVar})"></span>${m.name}</h3>
               <span class="sb-badge" id="sb-badge-${m.id}">Ready</span>
             </div>
             <div class="sb-metrics">
@@ -486,9 +480,8 @@
                 <div class="sb-bar-track"><div class="sb-bar-fill" id="sb-biasbar-${m.id}" style="background:var(${m.colorVar})"></div></div>
               </div>
               <div class="sb-metric">
-                <span class="sb-m-label">Single-Draw MSE (&times;10<sup>&minus;3</sup>)</span>
+                <span class="sb-m-label">Error (MSE &times;10<sup>&minus;3</sup>)</span>
                 <span class="sb-m-val" id="sb-mse-${m.id}">—</span>
-                <span class="sb-m-sub" id="sb-floor-${m.id}">Unbiased floor: 6.64</span>
               </div>
             </div>
             <div class="sb-spark-wrap">
@@ -502,7 +495,6 @@
 
     const canvas = root.querySelector('#sb-input-canvas');
     const ctx = canvas.getContext('2d');
-    const hintEl = root.querySelector('#sb-hint');
     const drawsEl = root.querySelector('#sb-draws');
     const runBtn = root.querySelector('#sb-run');
 
@@ -515,8 +507,6 @@
         const on = btn.dataset.preset === activePreset;
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      const p = PRESETS.find(item => item.key === activePreset);
-      hintEl.textContent = p ? p.note : 'Custom hand-drawn gradient vector — run the race to test unbiasedness.';
     }
 
     function drawInputCanvas() {
@@ -599,8 +589,8 @@
       // Subtle half labels at bottom so tall positive spikes never collide with them
       ctx.fillStyle = faintCol;
       ctx.font = '10.5px "IBM Plex Mono", monospace';
-      ctx.fillText('Block 1 · Haar O(64)', padX + 4, h - 4);
-      ctx.fillText('Block 2 · Haar O(64)', padX + iw / 2 + 6, h - 4);
+      ctx.fillText('Block 1 · Random Rotation', padX + 4, h - 4);
+      ctx.fillText('Block 2 · Random Rotation', padX + iw / 2 + 6, h - 4);
       ctx.restore();
     }
 
@@ -684,13 +674,11 @@
         const biasEl = root.querySelector('#sb-bias-' + m.id);
         const barEl = root.querySelector('#sb-biasbar-' + m.id);
         const mseEl = root.querySelector('#sb-mse-' + m.id);
-        const floorEl = root.querySelector('#sb-floor-' + m.id);
         const badgeEl = root.querySelector('#sb-badge-' + m.id);
         if (draws === 0) {
           biasEl.textContent = '—';
           barEl.style.width = '0%';
           mseEl.textContent = '—';
-          floorEl.textContent = 'Unbiased floor: 6.64';
           badgeEl.textContent = 'Ready';
           badgeEl.className = 'sb-badge';
         } else {
@@ -701,17 +689,11 @@
           }
           const biasPct = (Math.sqrt(errSS) / normX) * 100;
           const relMse = (st.mseSum / draws) / (normX * normX);
-          const aboveFloorPct = ((relMse / FLOOR_MSE) - 1) * 100;
 
           biasEl.textContent = biasPct < 0.01 ? '<0.01%' : biasPct.toFixed(2) + '%';
           // Visual scale: 0..3% fills bar cleanly
           barEl.style.width = Math.min(100, (biasPct / 3.0) * 100).toFixed(1) + '%';
           mseEl.textContent = (relMse * 1000).toFixed(2);
-          if (activePreset === 'gaussian') {
-            floorEl.textContent = (aboveFloorPct >= 0 ? '+' : '') + aboveFloorPct.toFixed(0) + '% vs Gaussian floor (6.64)';
-          } else {
-            floorEl.textContent = 'Single-draw variance (lower = cleaner)';
-          }
 
           if (draws >= 1024) {
             if (biasPct < 0.25) {
@@ -879,20 +861,6 @@
         updateControls();
         rafId = requestAnimationFrame(tick);
       }
-    });
-    root.querySelector('#sb-step1').addEventListener('click', () => {
-      running = false;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      stepDraws(1);
-      updateControls();
-      renderAll();
-    });
-    root.querySelector('#sb-step256').addEventListener('click', () => {
-      running = false;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      stepDraws(256);
-      updateControls();
-      renderAll();
     });
     root.querySelector('#sb-reset').addEventListener('click', resetRace);
 

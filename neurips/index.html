@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Interactive NVFP4 Sandbox &amp; Blackwell B200 ROI Calculator — Morse NVFP4 Pretraining</title>
-<meta name="description" content="Interactive NVFP4 pretraining demo for Morse: test Morse-4d vs Quartet II and stochastic rounding on adversarial gradients live, estimate NVIDIA Blackwell B200 pretraining speedups, and download the NVFP4 cheat sheet.">
+<title>Interactive NVFP4 Demo &amp; Blackwell B200 ROI Calculator: Morse NVFP4 Pretraining</title>
+<meta name="description" content="Interactive NVFP4 pretraining demo for Morse: try Morse-4d on various gradient distributions against Quartet II and NVIDIA stochastic rounding, and estimate NVIDIA Blackwell B200 pretraining speedups.">
 <meta name="keywords" content="NVFP4 pretraining, interactive NVFP4 sandbox, NVFP4 quantizer demo, Blackwell B200 ROI calculator, Morse, Morse-4d, Quartet II, MS-EDEN, stochastic rounding, 4-bit LLM pretraining">
 <meta name="author" content="Vincent Counathe, David Hartmann, Chuan Li, Christopher De Sa">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -14,16 +14,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Morse: NVFP4 Pretraining">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Interactive NVFP4 Sandbox &amp; Blackwell B200 ROI Calculator — Morse">
-<meta property="og:description" content="Try to break Morse live on adversarial 4-bit gradients (vs. Quartet II and NVIDIA SR), estimate Blackwell B200 pretraining ROI, and download the NVFP4 desk cheat sheet.">
+<meta property="og:title" content="Interactive NVFP4 Demo &amp; Blackwell B200 ROI Calculator: Morse">
+<meta property="og:description" content="Try Morse-4d live on various 4-bit gradient distributions (vs. Quartet II and NVIDIA SR) and estimate Blackwell B200 pretraining ROI.">
 <meta property="og:url" content="https://morse-nvfp4-pretraining.github.io/neurips/">
 <meta property="og:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Morse: Full NVFP4 Pretraining interactive sandbox and Blackwell B200 ROI calculator">
+<meta property="og:image:alt" content="Morse: Full NVFP4 Pretraining interactive demo and Blackwell B200 ROI calculator">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Interactive NVFP4 Sandbox &amp; Blackwell B200 ROI Calculator — Morse">
-<meta name="twitter:description" content="Test Morse-4d vs Quartet II and NVIDIA stochastic rounding on adversarial 4-bit gradients live, and estimate Blackwell B200 pretraining speedups.">
+<meta name="twitter:title" content="Interactive NVFP4 Demo &amp; Blackwell B200 ROI Calculator: Morse">
+<meta name="twitter:description" content="Try Morse-4d vs Quartet II and NVIDIA stochastic rounding on various 4-bit gradient distributions live, and estimate Blackwell B200 pretraining speedups.">
 <meta name="twitter:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=3">
 <meta name="twitter:image:alt" content="Morse: Full NVFP4 Pretraining interactive demo">
 <script type="application/ld+json">
@@ -65,9 +65,8 @@
 <body>
 <div class="nb-shell">
 
-  <nav class="nb-topbar" aria-label="Booth navigation">
+  <nav class="nb-topbar" aria-label="Demo navigation">
     <div class="nb-brand">
-      <span class="nb-kicker">NeurIPS Showcase</span>
       <div class="nb-logos">
         <img src="../assets/logos/cornell.svg" alt="Cornell University" height="24">
         <span class="nb-x">&times;</span>
@@ -84,17 +83,13 @@
   <header class="nb-header">
     <div class="nb-title-wrap">
       <h1>Morse: Full NVFP4 Pretraining</h1>
-      <p class="nb-subtitle">Near-optimal unbiased 4-bit gradients on NVIDIA Blackwell. Test Morse against adversarial gradients live, estimate B200 cluster savings, or launch the fullscreen booth screen.</p>
     </div>
-    <div class="nb-tabs" role="tablist" aria-label="Booth experience">
+    <div class="nb-tabs" role="tablist" aria-label="Interactive demo">
       <button type="button" class="nb-tab" role="tab" id="tab-sandbox" aria-controls="panel-sandbox" aria-selected="true">
-        <span class="nb-tab-num">01</span>Try to Break Morse
+        <span class="nb-tab-num">01</span>Try Morse on various gradient distributions
       </button>
       <button type="button" class="nb-tab" role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="false">
         <span class="nb-tab-num">02</span>Blackwell ROI
-      </button>
-      <button type="button" class="nb-tab" role="tab" id="tab-kit" aria-controls="panel-kit" aria-selected="false">
-        <span class="nb-tab-num">03</span>Booth Screen &amp; Handout
       </button>
     </div>
   </header>
@@ -107,67 +102,7 @@
     <section id="panel-calc" class="nb-panel" role="tabpanel" aria-labelledby="tab-calc">
       <div id="calc-root"></div>
     </section>
-
-    <section id="panel-kit" class="nb-panel" role="tabpanel" aria-labelledby="tab-kit">
-      <div class="kit-grid">
-        <article class="kit-card">
-          <div>
-            <span class="kit-tag">Big Screen &middot; 16:9</span>
-            <h3>Silent Booth Attract Loop</h3>
-            <p>A zero-chrome 4-slide visual loop designed for 4K/1080p booth monitors: Morse&rsquo;s 4-step encoder, 100-tpp gradient bias stability, Llama-3.1 405B B200 speedups, and scan-ready QR code.</p>
-          </div>
-          <div class="kit-actions">
-            <a class="btn btn-primary" href="display/">Launch Fullscreen Display &rarr;</a>
-            <a class="btn btn-secondary" href="morse-neurips-loop-4k.mp4" download>Download Offline 4K MP4</a>
-          </div>
-        </article>
-
-        <article class="kit-card">
-          <div>
-            <span class="kit-tag">Print Handout &middot; 6&times;4 in</span>
-            <h3>NVFP4 Desk Cheat Sheet</h3>
-            <p>Two-sided print-ready technical postcard: NVFP4 bit format, exact E2M1 grid, 10-line Morse pseudocode (front) plus industry landscape, headline metrics, and install QR codes (back).</p>
-          </div>
-          <div class="kit-actions">
-            <a class="btn btn-primary" href="morse-nvfp4-cheatsheet-postcard.pdf" download>Download Print PDF (6&times;4&Prime;)</a>
-            <a class="btn btn-secondary" href="postcard.html" target="_blank" rel="noopener">Preview Card in Browser</a>
-          </div>
-        </article>
-
-        <article class="kit-card">
-          <div>
-            <span class="kit-tag">Deep Dive &amp; Code</span>
-            <h3>Poster, Report &amp; Drop-In Kit</h3>
-            <p>Everything visitors need after scanning: the unmodified NVIDIA GTC vector poster, full interactive technical report with 100-tpp curves, and Apache-2.0 Blackwell CUDA kernels.</p>
-          </div>
-          <div class="kit-actions">
-            <a class="btn btn-secondary" href="../">Read Full Technical Report</a>
-            <a class="btn btn-secondary" href="../poster/">View GTC Poster (PDF)</a>
-          </div>
-        </article>
-      </div>
-
-      <div class="kit-qr-strip">
-        <div class="kit-qr-copy">
-          <h4>One QR code for the entire project</h4>
-          <p>Scan to open the GTC poster, vector PDF, full interactive blog post, and code release. Keyboard shortcuts in fullscreen display: <code>F</code> fullscreen, <code>Space</code> pause, <code>&larr;/&rarr;</code> switch slides.</p>
-        </div>
-        <div class="kit-qr-box">
-          <img src="assets/qr-poster-and-blog.svg" alt="QR code to Morse poster and blog">
-          <div class="kit-qr-meta">
-            <b>morse-nvfp4-pretraining.github.io</b><br>
-            /poster/ &middot; /neurips/<br>
-            pip install morse-nvfp4
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <footer class="nb-footer">
-    <span>Vincent Counathe<sup>1</sup>, David Hartmann<sup>2</sup>, Chuan Li<sup>2</sup>, Christopher De Sa<sup>1</sup> &mdash; <sup>1</sup>Cornell University &middot; <sup>2</sup>Lambda</span>
-    <span>Keys <code>1</code> / <code>2</code> / <code>3</code> switch tabs</span>
-  </footer>
 </div>
 
 <script src="neurips-sandbox.js"></script>
@@ -178,7 +113,6 @@
   const tabs = [
     { btn: document.getElementById('tab-sandbox'), panel: document.getElementById('panel-sandbox'), key: 'sandbox' },
     { btn: document.getElementById('tab-calc'), panel: document.getElementById('panel-calc'), key: 'roi' },
-    { btn: document.getElementById('tab-kit'), panel: document.getElementById('panel-kit'), key: 'kit' },
   ];
 
   let calcReady = false;
@@ -197,13 +131,6 @@
 
   tabs.forEach((t, i) => t.btn.addEventListener('click', () => selectTab(i, true)));
 
-  window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === '1') selectTab(0, true);
-    else if (e.key === '2') selectTab(1, true);
-    else if (e.key === '3') selectTab(2, true);
-  });
-
   // Theme toggle
   const themeBtn = document.getElementById('nb-theme-toggle');
   function applyTheme(dark) {
@@ -219,7 +146,7 @@
   // Init sandbox immediately
   window.initNeuripsSandbox(document.getElementById('sandbox-root'));
 
-  // Respect URL hash (#sandbox, #roi, #kit)
+  // Respect URL hash (#sandbox, #roi)
   const hash = (location.hash || '').replace('#', '').toLowerCase();
   const idx = tabs.findIndex(t => t.key === hash);
   if (idx >= 0) selectTab(idx, false);
