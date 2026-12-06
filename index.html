@@ -809,7 +809,7 @@
   <p>A dense 64×64 rotation and four-way microscale search sound expensive, yet on a Llama-3.1 405B block Morse-4d adds only 3.6 ms over NVIDIA full NVFP4 (74.5 ms vs. 70.9 ms, compared to 234.0 ms in BF16) and runs faster than Quartet II (80.0 ms). Three Blackwell design choices keep the encoding overhead small:</p>
   <ul class="compact">
     <li><b>Tensor-core rotation:</b> Blackwell’s <code>tcgen05</code> tensor cores run the 64×64 block rotations fast enough that the extra math is nearly hidden behind memory traffic.</li>
-    <li><b>Read <span class="math">dY</span> once:</b> A persistent warp-specialized kernel loads each 128×128 tile of <span class="math">dY</span> once via asynchronous TMA and rotates it into both backward orientations in Tensor Memory, avoiding a second read from HBM.</li>
+    <li><b>Read <span class="math">dY</span> once:</b> Both backward matrix multiplies need <span class="math">dY</span>, one regular and one transposed. A single fused kernel reads <span class="math">dY</span> from GPU memory once and produces both rotated NVFP4 copies on chip.</li>
     <li><b>No-communication microscale search:</b> One GPU thread searches all four candidate microscales for its 16-value group entirely in registers, with zero warp communication (<a href="#microscales">Appendix A.4</a>).</li>
   </ul>
 </div>
