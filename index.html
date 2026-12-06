@@ -22,10 +22,10 @@
 <meta property="og:title" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients">
 <meta property="og:description" content="Full NVFP4 pretraining across every linear layer with zero BF16 fallback layers: 4% above the NVFP4 rounding floor, 47–53% smaller BF16 loss gap, and up to 3.14× faster than BF16 on NVIDIA B200.">
 <meta property="og:url" content="https://morse-nvfp4-pretraining.github.io/">
-<meta property="og:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=2">
+<meta property="og:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients, by Vincent Counathe, David Hartmann, Chuan Li, and Christopher De Sa (Cornell University and Lambda)">
+<meta property="og:image:alt" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients: 100% linear layers in NVFP4 with 0 BF16 fallbacks, 47–53% smaller loss gap vs. NVIDIA full NVFP4, 3.14× faster than BF16 on NVIDIA B200">
 <meta property="article:published_time" content="2026-12-03">
 <meta property="article:modified_time" content="2026-12-06">
 <meta property="article:author" content="Vincent Counathe">
@@ -42,7 +42,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients">
 <meta name="twitter:description" content="100% NVFP4 linear layers with zero BF16 fallbacks on NVIDIA Blackwell. Cuts the BF16 loss gap by 47–53% and runs up to 3.14× faster than BF16 on B200.">
-<meta name="twitter:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=2">
+<meta name="twitter:image" content="https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=3">
 <meta name="twitter:image:alt" content="Morse: Full NVFP4 Pretraining with Near-Optimal Unbiased Gradients">
 
 <!-- Scholarly / Google Scholar (Highwire Press & Dublin Core) -->
@@ -94,7 +94,7 @@
       "abstract": "Pretraining LLMs natively in 4-bit precision (NVFP4) accelerates matrix multiplications on NVIDIA Blackwell GPUs, yet current recipes lose quality and keep roughly 15% of layers in BF16 to avoid divergence. Morse (Mean-corrected gradient, Orthogonally Rotated blocks, Scale-shifted Encoding) separates bias removal from error reduction using a dense random orthogonal rotation, random rescaling, one offline correction constant, and deterministic best-of-four E4M3 microscale search. Morse-4d sits within 4% of the NVFP4 rounding floor, runs 100% of linear layers in NVFP4 with no BF16 fallbacks, cuts the held-out BF16 loss gap by 47–53% over NVIDIA full NVFP4 across Qwen3.5-0.8B, Llama-3.2-1B, and Gemma-3-1B (Muon) and by 36–45% over NVIDIA mixed NVFP4 on 100-tpp runs, and runs Llama-3.1 405B linear layers 3.14× faster than BF16 on B200.",
       "image": {
         "@type": "ImageObject",
-        "url": "https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=2",
+        "url": "https://morse-nvfp4-pretraining.github.io/assets/og-card.png?v=3",
         "width": 1200,
         "height": 630
       },
