@@ -411,7 +411,7 @@
       `<span class="${P}br"></span><span class="${P}x rev">Undoing the rotation and dividing by one fixed number c ≈ 0.991 removes the small shrinkage from rounding.</span>`;
     return nm('Unbiasedness') + eq(`<span class="${P}tx">average of </span>${I('N')}<span class="${P}tx"> encodings</span>`) +
       `<span class="${P}x">${I('N')} = <b class="${P}nv"></b></span>` +
-      `<span class="${P}br"></span><span class="${P}x rev">Each draw uses a fresh rotation and rescale on the same input — their average closes in on the exact value.</span>`;
+      `<span class="${P}br"></span><span class="${P}x rev">Each draw uses a fresh rotation and rescale on the same input, so their average closes in on the exact value.</span>`;
   }
 
   // ================================================================ mount

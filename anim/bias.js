@@ -831,7 +831,7 @@
     if (syncTable) {
       const head = make('div', 'embedded-cov-head', root);
       const labelSpan = make('span', 'rev', head);
-      labelSpan.append('24-layer transformer view — showing ');
+      labelSpan.append('24-layer transformer view: showing ');
       syncedTitle = make('b', '', labelSpan, cur.label);
       labelSpan.append(' (click any row in the table above to switch)');
       bf16Btn = make('button', 'cov-bf16-btn rev', head, 'Compare: BF16 baseline');
