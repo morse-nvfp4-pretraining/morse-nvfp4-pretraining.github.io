@@ -220,11 +220,13 @@
       .text('35B-A3B · three arms · same batches');
   });
 
-  // ================================================================ 3: long runs, one panel per run (fig_long_runs.py)
+  // ================================================================ 3: long runs, one interactive Held-out / Training figure
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
   document.querySelectorAll('.lr-legend').forEach((el) => legend(el,
     [{ k: 'mixed', label: 'NVIDIA mixed NVFP4 (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]));
-  ['train', 'heldout'].forEach((mode) => ['100', '25', '50'].forEach((t) => chart(`lr-${mode}-${t}`, (host, w) => {
+  let lrMode = 'heldout';
+  const lrCharts = ['100', '25', '50'].map((t) => chart(`lr-curve-${t}`, (host, w) => {
+    const mode = lrMode;
     const R = LR.runs[t], big = t === '100' && w > 700;
     const h = big ? clamp(w * 0.32, 290, 345) : clamp(w * 0.65, 280, 345);
     const f = frame(host, w, h, { t: 30, r: 54, b: 46, l: 48 });
@@ -252,7 +254,17 @@
     g.append('circle').attr('class', 'mark k-morse4').attr('cx', iw).attr('cy', y(yb)).attr('r', 4.2);
     vArrow(g, iw + 10, y(ya), y(yb), 'morse4', `${MINUS}${Math.round((1 - yb / ya) * 100)}%`);
     hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(1)}B tokens, ${(xv / R.stop * Number(t)).toFixed(1)} tokens per parameter`);
-  })));
+  })).filter(Boolean);
+  segmented(['lr-mode-heldout', 'lr-mode-train'], (id) => {
+    lrMode = id === 'lr-mode-train' ? 'train' : 'heldout';
+    const cap = document.getElementById('lr-curves-cap-mode');
+    if (cap) {
+      cap.textContent = lrMode === 'train'
+        ? 'Showing training loss (computed with each recipe’s own NVFP4 forward pass) minus BF16.'
+        : 'Showing held-out loss on 1,024 unseen sequences (evaluated in BF16 for all recipes) minus BF16.';
+    }
+    lrCharts.forEach((c) => c.render(true));
+  });
 
   // ---------------------------------------------------------------- tables parsed from the paper's LaTeX (build_data.py)
   const RENAME = { 'MS-EDEN': 'Quartet II (MS-EDEN)', 'NVIDIA forward': 'NVIDIA full NVFP4' };
@@ -647,19 +659,37 @@
     hover(f, x, y, series.reverse(), (xv) => `${xv.toFixed(2)} tokens per parameter`);
   }
 
-  // Main Muon controlled ablations (AdamW reported in Appendix A.1 Table; Llama removed from Same BF16 layers)
-  const MAIN_MODELS = {
-    backward: ['qwen', 'llama', 'gemma'],
-    forward: ['qwen', 'llama', 'gemma'],
-    recipe: ['qwen', 'llama', 'gemma'],
-    mixed: ['qwen', 'gemma'],
+  // Interactive controlled ablations: switch model (Qwen3.5-0.8B / Llama-3.2-1B / Gemma-3-1B) across one compact 2x2 grid
+  const MODEL_META = {
+    qwen: { label: 'Qwen3.5-0.8B', tokens: '15.0B tokens', mixed: true, mixedNote: 'last 4 of 24 layers in BF16' },
+    llama: { label: 'Llama-3.2-1B', tokens: '24.7B tokens', mixed: false, mixedNote: '' },
+    gemma: { label: 'Gemma-3-1B', tokens: '20.0B tokens', mixed: true, mixedNote: 'last 4 of 26 layers in BF16' },
   };
-  ['backward', 'forward', 'recipe', 'mixed'].forEach((name) => {
+  let activeModel = 'qwen';
+  const ablationCharts = {};
+  ['recipe', 'backward', 'forward', 'mixed'].forEach((name) => {
     const spec = TR.specs[name];
-    MAIN_MODELS[name].forEach((model) => chart(`train-${name}-${model}`, (host, w) =>
-      drawTrainPanel(host, w, name, model, spec.arms, spec.ours, spec.base)));
-    legend(`train-legend-${name}`, spec.arms.map((arm) => { const a = armOf(name, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
+    legend(`ablation-legend-${name}`, spec.arms.map((arm) => { const a = armOf(name, arm); return { k: a.k, label: a.label, style: a.style || '' }; }));
+    ablationCharts[name] = chart(`ablation-${name}`, (host, w) => {
+      if (name === 'mixed' && !MODEL_META[activeModel].mixed) return;
+      drawTrainPanel(host, w, name, activeModel, spec.arms, spec.ours, spec.base);
+    });
   });
+  function syncAblationModel(model) {
+    activeModel = model;
+    const meta = MODEL_META[model];
+    const grid = document.getElementById('ablation-grid');
+    const mixedPanel = document.getElementById('panel-ablation-mixed');
+    const mixedSub = document.getElementById('ablation-mixed-sub');
+    const note = document.getElementById('ablation-model-note');
+    if (mixedPanel) mixedPanel.hidden = !meta.mixed;
+    if (grid) grid.classList.toggle('three', !meta.mixed);
+    if (mixedSub && meta.mixed) mixedSub.textContent = `All solid curves keep the ${meta.mixedNote}; dashed = full NVFP4 Morse-4d.`;
+    if (note) note.textContent = `Showing ${meta.label} (${meta.tokens}, 20 tokens per parameter, trained with Muon).`;
+    requestAnimationFrame(() => Object.values(ablationCharts).forEach((c) => c && c.render(true)));
+  }
+  segmented(['model-qwen', 'model-llama', 'model-gemma'], (id) => syncAblationModel(id.replace('model-', '')));
+  syncAblationModel('qwen');
 
   // Appendix zero-hole final results tables
   const MUON_HEAD = [['Qwen3.5-0.8B', '15.0B tokens', 0], ['Llama-3.2-1B', '24.7B tokens', 1], ['Gemma-3-1B', '20.0B tokens', 2]];
@@ -986,31 +1016,97 @@
   // ================================================================ speed against quality (poster fig_pareto.py)
   const PA = D.pareto;
   chart('pareto', (host, w) => {
-    const h = clamp(w * 0.7, 300, 420);
-    const f = frame(host, w, h, { t: 30, r: 24, b: 50, l: 60 });
+    const h = clamp(w * 0.68, 280, 350);
+    const f = frame(host, w, h, { t: 30, r: 18, b: 50, l: 54 });
     const { g, iw, ih } = f;
-    const x = d3.scaleLinear().domain([0.7, 3.55]).range([0, iw]);
+    const x = d3.scaleLinear().domain([0.75, 3.55]).range([0, iw]);
     const y = d3.scaleLinear().domain([-0.003, 0.05]).range([ih, 0]);
     const byKey = new Map(PA.points.map((p) => [p.key, p]));
     const ours = byKey.get('morse_full');
     g.append('rect').attr('class', 'region-ours').attr('x', 0).attr('y', 0).attr('width', x(ours.x)).attr('height', y(ours.y));
     g.append('text').attr('class', 'muted').attr('x', 8).attr('y', 14).text('slower and worse than Morse-4d');
     yAxis(f, y, [0, 0.01, 0.02, 0.03, 0.04, 0.05], (v) => (v === 0 ? '0' : v.toFixed(2)), 'held-out loss minus BF16');
-    xAxis(f, x, [1, 1.5, 2, 2.5, 3, 3.5], (v) => `${v}×`, 'linear-layer speedup over BF16', 'higher');
+    xAxis(f, x, [1, 1.5, 2, 2.5, 3, 3.5], (v) => `${v}×`, 'linear-layer speedup over BF16 (405B)', 'higher');
     const fr = PA.frontier.map((k) => byKey.get(k));
     g.append('path').attr('class', 'frontier').attr('d', d3.line().x((p) => x(p.x)).y((p) => y(p.y))(fr));
-    const LAB = { bf16: ['start', 10, -12], nv25_bf16last: ['end', -11, 0], quartet2: ['end', -11, 0], nv25: ['end', -11, 0], morse_full: ['start', 12, 4] };
+    g.append('text').attr('class', 'faint italic').attr('x', x(2.28)).attr('y', y(0.0055)).attr('text-anchor', 'middle').text('Pareto frontier');
+    const LAB = {
+      bf16: ['start', 10, -10],
+      nv25_bf16last: ['end', -10, 0],
+      quartet2: ['end', -10, 0],
+      nv25: ['end', -10, 0],
+      morse_full: ['middle', 0, 17],
+    };
     PA.points.forEach((p) => {
       const big = p.key === 'morse_full';
       const sym = p.key === 'bf16' ? d3.symbolSquare : p.key === 'quartet2' ? d3.symbolTriangle : p.key === 'nv25' ? d3.symbolDiamond : d3.symbolCircle;
       g.append('path').attr('class', `mark k-${p.k}`).attr('d', d3.symbol(sym, big ? 150 : 85)).attr('transform', `translate(${x(p.x)},${y(p.y)})`)
-        .on('pointermove', (ev) => showTip(`<div class="t-head">${p.label}</div>${row(p.k, 'speedup', `${p.x.toFixed(2)}×`)}${row(p.k, 'gap to BF16', p.y === 0 ? '0' : sg(p.y, 4))}`, ev))
+        .on('pointermove', (ev) => showTip(`<div class="t-head">${p.label}</div>${row(p.k, '405B speedup', `${p.x.toFixed(2)}×`)}${row(p.k, 'gap to BF16', p.y === 0 ? '0' : sg(p.y, 4))}`, ev))
         .on('pointerleave', hideTip);
       const [anchor, dx, dy] = LAB[p.key];
-      g.append('text').attr('class', big ? 'label-strong' : 'label').attr('x', x(p.x) + dx).attr('y', y(p.y) + dy).attr('dy', '0.35em')
+      g.append('text').attr('class', big ? 'label-strong k-morse4 tc' : 'label').attr('x', x(p.x) + dx).attr('y', y(p.y) + dy).attr('dy', '0.35em')
         .attr('text-anchor', anchor).text(p.label);
     });
   });
+
+  // ================================================================ interactive Algorithm 1 clickable steps
+  (() => {
+    const fig = document.getElementById('alg-morse');
+    if (!fig) return;
+    const steps = [...fig.querySelectorAll('.algo-line.is-step[data-step]')];
+    const drawer = document.getElementById('algo-drawer');
+    const panels = drawer ? [...drawer.querySelectorAll('[data-step-detail]')] : [];
+    const allBtn = document.getElementById('algo-show-all');
+    let active = 'rotate', showAll = false;
+    function sync() {
+      steps.forEach((el) => el.setAttribute('aria-expanded', String(showAll || el.dataset.step === active)));
+      if (!drawer) return;
+      drawer.hidden = !showAll && !active;
+      panels.forEach((p) => { p.hidden = !(showAll || p.dataset.stepDetail === active); });
+      if (allBtn) allBtn.textContent = showAll ? 'Show one step at a time' : 'Show all 4 steps';
+    }
+    steps.forEach((el) => {
+      const toggle = () => {
+        showAll = false;
+        active = active === el.dataset.step ? null : el.dataset.step;
+        sync();
+      };
+      el.addEventListener('click', toggle);
+      el.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+      });
+    });
+    if (allBtn) {
+      allBtn.addEventListener('click', () => {
+        showAll = !showAll;
+        if (!showAll && !active) active = 'rotate';
+        sync();
+      });
+    }
+    sync();
+  })();
+
+  // ================================================================ interactive glossary (mouseover + keyboard focus)
+  (() => {
+    document.querySelectorAll('abbr.gloss[data-def]').forEach((el) => {
+      if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+      const show = (ev) => {
+        const term = el.dataset.term || el.textContent.trim();
+        const html = `<div class="g-term">${term}</div><div class="g-def">${el.dataset.def}</div>`;
+        if (ev && ev.clientX != null) {
+          showTip(html, ev);
+        } else {
+          const r = el.getBoundingClientRect();
+          showTip(html, { clientX: r.left, clientY: r.bottom + 4 });
+        }
+      };
+      el.addEventListener('pointerenter', show);
+      el.addEventListener('pointermove', show);
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('focus', () => show(null));
+      el.addEventListener('blur', hideTip);
+    });
+  })();
 
   // ================================================================ animation and illustration modules (anim/*.js)
   document.querySelectorAll('[data-viz]').forEach((el) => {
@@ -1019,18 +1115,32 @@
     try { mount(el); } catch (err) { console.error(`MorseViz.${el.dataset.viz}`, err); }
   });
 
-  // ================================================================ figure and table numbers, in reading order
+  // ================================================================ figure and table numbers + automatic in-text refs
   (() => {
     let nf = 0, nt = 0;
+    const labels = new Map();
     const mark = (el, word, n) => {
       if (!el || el.querySelector('.fig-no')) return;
       el.insertAdjacentHTML('afterbegin', `<span class="fig-no">${word} ${n}</span>`);
     };
     document.querySelectorAll('.page > figure, .page > .table-wrap').forEach((el) => {
-      const isTable = el.matches('.table-wrap') || (el.querySelector('table') && !el.querySelector('.chart, .viz, .diagram'));
+      if (el.classList.contains('algo-fig')) {
+        if (el.id) labels.set(el.id, 'Algorithm 1');
+        return;
+      }
+      const isTable = el.dataset.kind === 'table' || el.matches('.table-wrap')
+        || (el.querySelector('table') && !el.querySelector('.chart, .viz, .diagram'));
       const title = el.querySelector('.fig-head .fig-title, .table-head .table-title, table > caption');
       if (!title) return;
-      if (isTable) mark(title, 'Table', ++nt); else mark(title, 'Figure', ++nf);
+      const word = isTable ? 'Table' : 'Figure';
+      const n = isTable ? ++nt : ++nf;
+      mark(title, word, n);
+      if (el.id) labels.set(el.id, `${word} ${n}`);
+    });
+    document.querySelectorAll('a.figref[href^="#"]').forEach((a) => {
+      const id = a.getAttribute('href').slice(1);
+      const lab = labels.get(id);
+      if (lab) a.textContent = lab;
     });
   })();
 

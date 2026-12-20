@@ -783,6 +783,10 @@
       desc: 'NVFP4 forward and backward in experts; attention and the last 15% of layers in BF16',
       src: ['NVIDIA, Nemotron 3 Super, Table 3, 2026', 'ref-nemotron3super'],
       cell: (r, l) => (r % 2 === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
+    { key: 'nemotron-ultra', label: 'Nemotron 3 Ultra', short: 'Ultra',
+      desc: 'NVFP4 forward and backward in experts; attention and the last 15% of layers in BF16',
+      src: ['NVIDIA, Nemotron 3 Ultra Technical Report, 2026', 'ref-nemotron3ultra'],
+      cell: (r, l) => (r % 2 === 1 && l <= LAYERS - LAST ? 'nv' : 'bf') },
     { key: 'nvidia', label: 'NVIDIA mixed NVFP4', short: 'NVIDIA',
       desc: 'NVFP4 forward and backward; about 15% of layers kept in BF16',
       src: ['NVIDIA, Pretraining Large Language Models with NVFP4, 2025', 'ref-nvidia2025'],
@@ -808,21 +812,54 @@
     injectStyle('mv-style-coverage', CSS_C);
     const d3 = window.d3;
     const reduce = reducedMotion();
-    // with the tour on, the grid waits on BF16 and fills recipe by recipe; otherwise it rests on NVIDIA mixed
-    let auto = opts.autoplay !== false && !reduce && opts.recipe == null;
-    let cur = RECIPES.find((r) => r.key === opts.recipe) || RECIPES.find((r) => r.key === (auto ? 'bf16' : 'nvidia'));
+    const syncTableId = el.dataset.syncTable || null;
+    const syncTable = syncTableId ? document.getElementById(syncTableId) : null;
+    const syncRows = syncTable ? [...syncTable.querySelectorAll('tbody tr[data-recipe]')] : [];
+    // When embedded under Table 1, default cleanly to Morse with no auto-tour so rows stay steady until clicked.
+    let auto = !syncTable && opts.autoplay !== false && !reduce && opts.recipe == null;
+    let cur = RECIPES.find((r) => r.key === (opts.recipe || el.dataset.defaultRecipe))
+      || RECIPES.find((r) => r.key === (syncTable ? 'morse' : (auto ? 'bf16' : 'nvidia')));
     let shownPct = pctOf(cur), touched = false, destroyed = false, timer = 0, tourAt = auto ? 0 : -1, visible = false;
 
     el.replaceChildren();
     const root = make('div', `${PC}-root`, el);
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Which linear-layer GEMMs run in 4 bits, per training recipe, for an illustrative 24-layer transformer');
-    const top = make('div', `${PC}-top`, root);
-    const sg = seg(top, `${PC}-seg`, 'Recipe', RECIPES.map((r) => ({ key: r.key, label: r.label })), (key) => {
-      touched = true; stopTour();
-      pick(key, true);
-    });
-    sg.buttons.forEach((b, i) => { if (RECIPES[i].src) b.title = RECIPES[i].src[0]; });
+    let sg = null;
+    let syncedTitle = null;
+    let bf16Btn = null;
+    if (syncTable) {
+      const head = make('div', 'embedded-cov-head', root);
+      const labelSpan = make('span', 'rev', head);
+      labelSpan.append('24-layer transformer view — showing ');
+      syncedTitle = make('b', '', labelSpan, cur.label);
+      labelSpan.append(' (click any row in the table above to switch)');
+      bf16Btn = make('button', 'cov-bf16-btn rev', head, 'Compare: BF16 baseline');
+      bf16Btn.type = 'button';
+      bf16Btn.setAttribute('aria-pressed', 'false');
+      bf16Btn.addEventListener('click', () => {
+        touched = true; stopTour();
+        pick(cur.key === 'bf16' ? 'morse' : 'bf16', true);
+      });
+      syncRows.forEach((tr) => {
+        tr.tabIndex = 0;
+        const choose = () => { touched = true; stopTour(); pick(tr.dataset.recipe, true); };
+        tr.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest('a')) return;
+          choose();
+        });
+        tr.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); }
+        });
+      });
+    } else {
+      const top = make('div', `${PC}-top`, root);
+      sg = seg(top, `${PC}-seg`, 'Recipe', RECIPES.map((r) => ({ key: r.key, label: r.label })), (key) => {
+        touched = true; stopTour();
+        pick(key, true);
+      });
+      sg.buttons.forEach((b, i) => { if (RECIPES[i].src) b.title = RECIPES[i].src[0]; });
+    }
     const read = make('div', `${PC}-read`, root);
     const big = make('div', `${PC}-big`, read);
     const rt = make('div', `${PC}-rt`, read);
@@ -898,6 +935,7 @@
     // full recipe names when they fit on one line, else the short names; short names that still wrap split evenly
     // over two rows (4 + 3), so no button is left alone on a row
     function fitButtons() {
+      if (!sg) return;
       const bs = sg.buttons, n = bs.length, g = sg.el;
       const oneRow = () => bs.every((b) => b.offsetTop === bs[0].offsetTop);
       g.classList.remove(`${PC}-two`);
@@ -958,7 +996,12 @@
     }
     function pick(key, animate) {
       cur = RECIPES.find((r) => r.key === key) || cur;
-      sg.set(cur.key);
+      if (sg) sg.set(cur.key);
+      if (syncTable) {
+        syncRows.forEach((tr) => tr.classList.toggle('is-picked', tr.dataset.recipe === cur.key));
+        if (syncedTitle) syncedTitle.textContent = cur.label;
+        if (bf16Btn) bf16Btn.setAttribute('aria-pressed', String(cur.key === 'bf16'));
+      }
       setText(cur);
       paint();
       const to = pctOf(cur), from = shownPct, pre = hasNd(cur) ? '≥' : '';

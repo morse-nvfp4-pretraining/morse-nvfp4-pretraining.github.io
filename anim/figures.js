@@ -38,31 +38,36 @@
   // ================================================================ (a) number formats
   const FORMATS = [
     { name: 'BF16', year: '2017', by: 'Google Brain', fields: [1, 8, 7], note: 'E8M7', bpv: '16', pf: 2.5, x: '1×',
+      mse: '0.003', rmse: '0.17%',
       aria: '1 sign, 8 exponent and 7 mantissa bits' },
     { name: 'FP8', year: '2022', by: 'NVIDIA, Arm, Intel', fields: [1, 4, 3], tensor: true,
       note: 'E4M3 (also E5M2), FP32 scale', bpv: '8', pf: 5, x: '2×',
+      mse: '0.70', rmse: '2.6%',
       aria: '1 sign, 4 exponent and 3 mantissa bits (E4M3; E5M2 also used for gradients), plus one FP32 scale per tensor' },
     { name: 'MXFP8', year: '2023', by: 'OCP microscaling', fields: [1, 4, 3], scale: [0, 8, 0], per: 32,
       note: 'E4M3 (or E5M2) values, E8M0 scale', bpv: '8.25', pf: 5, x: '2×',
+      mse: '0.71', rmse: '2.7%',
       aria: '1 sign, 4 exponent and 3 mantissa bits, plus one 8-bit E8M0 scale per 32 values' },
     { name: 'MXFP4', year: '2023', by: 'OCP microscaling', fields: [1, 2, 1], scale: [0, 8, 0], per: 32,
       note: 'E2M1 values, E8M0 scale', bpv: '4.25', pf: 15, x: '6×',
+      mse: '12.5', rmse: '11.2%',
       aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit E8M0 scale per 32 values' },
     { name: 'NVFP4', year: '2024–25', by: 'NVIDIA Blackwell', fields: [1, 2, 1], scalePad: 1, scale: [0, 4, 3], per: 16, tensor: true,
       note: 'E2M1 values, UE4M3 scale, FP32 scale', bpv: '4.5', pf: 15, x: '6×', hi: true,
+      mse: '6.60', rmse: '8.1%',
       aria: '1 sign, 2 exponent and 1 mantissa bit, plus one 8-bit unsigned E4M3 (UE4M3) scale per 16 values and one FP32 scale per tensor' },
   ];
-  const PF_MAX = 15;
 
   const FORMATS_CSS = `
-.mv-formats { font-family: var(--font-ui); color: var(--ink); --mv-formats-cols: minmax(152px, 1fr) minmax(0, 2.5fr) minmax(92px, .55fr) minmax(170px, 1.5fr); }
+.mv-formats { font-family: var(--font-ui); color: var(--ink); --mv-formats-cols: minmax(146px, 1fr) minmax(0, 2.35fr) minmax(84px, .5fr) minmax(112px, .72fr) minmax(136px, .9fr); }
 .mv-formats-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); margin: 0 0 12px; --h: var(--muted); }
 .mv-formats-legend > span { display: inline-flex; align-items: center; gap: 7px; }
 .mv-formats-legend .mv-formats-scale { height: 22px; padding: 0 3px; }
-.mv-formats-row { display: grid; grid-template-columns: var(--mv-formats-cols); column-gap: 24px; align-items: center;
+.mv-formats-row { display: grid; grid-template-columns: var(--mv-formats-cols); column-gap: 20px; align-items: center;
   padding: 11px 12px; border-bottom: 1px solid var(--rule); --h: var(--muted); }
 .mv-formats-head { padding-top: 0; padding-bottom: 7px; border-bottom-color: var(--rule-strong); }
 .mv-formats-th { font-size: 12px; font-weight: 600; color: var(--muted); }
+.mv-formats-th.num, .mv-formats-bpv, .mv-formats-tp, .mv-formats-err { text-align: right; }
 .mv-formats-row:not(.mv-formats-head):hover { background: var(--surface); }
 .mv-formats-row.mv-formats-is-hi, .mv-formats-row.mv-formats-is-hi:hover { background: var(--accent-soft); border-bottom-color: var(--accent); --h: var(--accent); }
 .mv-formats-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -85,26 +90,22 @@
 .mv-formats-tensor { padding: 0 8px; }
 .mv-formats-per, .mv-formats-tensor { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
 .mv-formats-note { font-family: var(--font-mono); font-size: 11px; color: var(--faint); line-height: 1.35; }
-.mv-formats-bpv { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mv-formats-row.mv-formats-is-hi .mv-formats-bpv .mv-formats-v { color: var(--accent); font-weight: 500; }
-.mv-formats-tp { min-width: 0; --lab: 66px; }
-.mv-formats-track { position: relative; height: 18px; }
-.mv-formats-track i { position: absolute; left: 0; top: 4px; height: 10px; border-radius: 2px; background: var(--faint);
-  width: calc((100% - var(--lab)) * var(--f)); }
-.mv-formats-row.mv-formats-is-hi .mv-formats-track i { background: var(--accent); }
-.mv-formats-lab { position: absolute; top: 0; line-height: 18px; left: calc((100% - var(--lab)) * var(--f) + 8px); white-space: nowrap;
-  font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ink); }
-.mv-formats-lab em { font-style: normal; color: var(--muted); margin-left: 8px; }
-.mv-formats-row.mv-formats-is-hi .mv-formats-lab em { color: var(--accent); font-weight: 500; }
+.mv-formats-bpv, .mv-formats-tp, .mv-formats-err { font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mv-formats-row.mv-formats-is-hi .mv-formats-bpv .mv-formats-v,
+.mv-formats-row.mv-formats-is-hi .mv-formats-tp em { color: var(--accent); font-weight: 500; }
+.mv-formats-tp em { font-style: normal; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.mv-formats-err .mv-formats-sub { display: block; font-size: 11px; opacity: 0.78; }
 .mv-formats-u { display: none; }
+.mv-formats-foot { margin: 10px auto 0; max-width: 820px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .mv-formats.mv-formats-is-narrow .mv-formats-head { display: none; }
-.mv-formats.mv-formats-is-narrow .mv-formats-row { grid-template-columns: 132px minmax(0, 1fr); grid-template-areas: "name name" "bits bits" "bpv tp";
-  row-gap: 9px; column-gap: 18px; padding: 12px 10px; }
+.mv-formats.mv-formats-is-narrow .mv-formats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "name name name" "bits bits bits" "bpv tp err";
+  row-gap: 9px; column-gap: 12px; padding: 12px 10px; }
 .mv-formats.mv-formats-is-narrow .mv-formats-name { grid-area: name; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
 .mv-formats.mv-formats-is-narrow .mv-formats-bits { grid-area: bits; }
-.mv-formats.mv-formats-is-narrow .mv-formats-bpv { grid-area: bpv; font-size: 12.5px; }
-.mv-formats.mv-formats-is-narrow .mv-formats-tp { grid-area: tp; --lab: 92px; }
-.mv-formats.mv-formats-is-narrow .mv-formats-u { display: inline; font-family: var(--font-ui); font-size: 11.5px; color: var(--muted); margin-left: 5px; }
+.mv-formats.mv-formats-is-narrow .mv-formats-bpv { grid-area: bpv; font-size: 12.5px; text-align: left; }
+.mv-formats.mv-formats-is-narrow .mv-formats-tp { grid-area: tp; font-size: 12.5px; text-align: left; }
+.mv-formats.mv-formats-is-narrow .mv-formats-err { grid-area: err; font-size: 12.5px; text-align: right; }
+.mv-formats.mv-formats-is-narrow .mv-formats-u { display: inline; font-family: var(--font-ui); font-size: 11px; color: var(--muted); margin-left: 4px; }
 .mv-formats.mv-formats-is-narrow .mv-formats-b { width: 10px; }
 `;
 
@@ -140,10 +141,16 @@
 
     const table = make('div', 'mv-formats-table', null, root);
     table.setAttribute('role', 'table');
-    table.setAttribute('aria-label', 'Number formats: bit layout, bits per value, year introduced, and peak dense matrix throughput per Blackwell Ultra (B300) GPU');
+    table.setAttribute('aria-label', 'Number formats: bit layout, bits per value, peak dense matrix throughput per Blackwell Ultra (B300) GPU, and lowest Gaussian rounding error');
     const head = make('div', 'mv-formats-row mv-formats-head', null, table);
     head.setAttribute('role', 'row');
-    ['Format', 'Bit layout', 'Bits per value', 'Dense PFLOPS, B300'].forEach((t) => make('div', 'mv-formats-th', t, head).setAttribute('role', 'columnheader'));
+    [
+      ['Format', ''],
+      ['Bit layout', ''],
+      ['Bits / value', ' num'],
+      ['Dense PFLOPS, B300', ' num'],
+      ['Min. error (MSE ×10⁻³)', ' num rev'],
+    ].forEach(([t, cls]) => make('div', `mv-formats-th${cls}`, t, head).setAttribute('role', 'columnheader'));
 
     FORMATS.forEach((f) => {
       const row = make('div', `mv-formats-row${f.hi ? ' mv-formats-is-hi' : ''}`, null, table);
@@ -176,19 +183,25 @@
       const bpv = make('div', 'mv-formats-bpv', null, row);
       bpv.setAttribute('role', 'cell');
       make('span', 'mv-formats-v', f.bpv, bpv);
-      make('span', 'mv-formats-u', 'bits per value', bpv);
+      make('span', 'mv-formats-u', 'bits', bpv);
 
       const tp = make('div', 'mv-formats-tp', null, row);
       tp.setAttribute('role', 'cell');
-      const track = make('div', 'mv-formats-track', null, tp);
-      track.style.setProperty('--f', String(f.pf / PF_MAX));
-      make('i', null, null, track);
-      const lab = make('span', 'mv-formats-lab', null, track);
-      lab.appendChild(document.createTextNode(String(f.pf)));
-      make('span', 'mv-formats-u', 'PF', lab);
-      make('em', null, f.x, lab);
+      tp.appendChild(document.createTextNode(`${f.pf} PF`));
+      make('em', null, f.x, tp);
       tp.setAttribute('aria-label', `${f.pf} PFLOPS, ${f.x} BF16`);
+
+      const err = make('div', 'mv-formats-err rev', null, row);
+      err.setAttribute('role', 'cell');
+      make('span', 'mv-formats-v', f.mse, err);
+      make('span', 'mv-formats-sub', `${f.rmse} RMSE`, err);
+      err.setAttribute('aria-label', `Minimum Gaussian MSE ${f.mse} times 10 to the minus 3, ${f.rmse} RMSE`);
     });
+
+    const foot = make('p', 'mv-formats-foot rev',
+      'Min. error is the lowest nearest-code rounding MSE (×10⁻³) on standard Gaussian values (same units as our error plots below). FP8 and MXFP8 tie on plain Gaussian numbers because MXFP8 mainly helps with large outliers; NVFP4 cuts MXFP4’s error nearly in half with smaller 16-value groups and finer UE4M3 microscales.',
+      root);
+    foot.setAttribute('role', 'note');
 
     let frame = 0;
     const fit = () => {
@@ -700,262 +713,133 @@
     };
   };
 
-  // ================================================================ (c) timeline of low-precision training
-  // Three lanes. Each entry: a date, a name and one short line; citations are anchors the page numbers after mounting.
-  const LANES = ['Formats', 'Techniques', 'Pretraining recipes'];
-  const mo = (y, m) => y + (m - 0.5) / 12; // the middle of month m
+  // ================================================================ (c) vertical timeline of low-precision training
+  // Past (top) to present (bottom): Techniques on the left, Pretraining recipes on the right, Hardware formats as bold dividers.
+  // Supports data-mode="condensed" (key milestones for main text) and data-mode="full" (all 24 milestones for appendix).
+  const mo = (y, m) => y + (m - 0.5) / 12;
   const EVENTS = [
-    { d: mo(2017, 5) - 0.01, date: '2017', lane: 0, name: 'FP16', text: 'NVIDIA Volta Tensor Cores', ref: 'micikevicius2018' },
-    { d: mo(2017, 5) + 0.01, date: '2017', lane: 0, name: 'BF16', text: 'Google Brain, TPU v2', ref: 'bf16' },
-    { d: mo(2022, 9), date: 'Sep 2022', lane: 0, name: 'FP8', text: 'E4M3 and E5M2', ref: 'fp8' },
-    { d: mo(2023, 10), date: 'Oct 2023', lane: 0, name: 'MX formats', text: 'MXFP8 and MXFP4, 32 values per scale', ref: 'mx' },
-    { d: mo(2025, 1), date: '2024–25', lane: 0, name: 'NVFP4', text: 'Blackwell; 16 values per UE4M3 scale', ref: 'nvfp4' },
-
-    { d: mo(2015, 2), date: 'Feb 2015', lane: 1, name: 'Stochastic rounding', text: 'unbiased on average', ref: 'gupta2015' },
-    { d: mo(2017, 10), date: 'Oct 2017', lane: 1, name: 'Loss scaling', text: 'FP16 with FP32 master weights', ref: 'micikevicius2018' },
-    { d: mo(2021, 8), date: 'Aug 2021', lane: 1, name: 'EDEN', text: 'random rotation, then an unbiased rescale', ref: 'eden' },
-    { d: mo(2021, 12), date: 'Dec 2021', lane: 1, name: 'LUQ', text: 'unbiased 4\u2011bit gradients', ref: 'chmiel2023' },
-    { d: mo(2022, 9), date: 'Sep 2022', lane: 1, name: 'Per-tensor scaling', text: 'one FP8 scale per tensor', ref: 'fp8' },
-    { d: mo(2024, 12), date: 'Dec 2024', lane: 1, name: 'Block scales', text: '1×128 and 128×128, periodic FP32 promotion', ref: 'deepseekv3' },
-    { d: mo(2025, 2), date: 'Feb 2025', lane: 1, name: 'Hadamard + SR', text: 'in the backward pass', ref: 'tseng2025' },
-    { d: mo(2025, 12), date: 'Dec 2025', lane: 1, name: 'Four Over Six', text: 'a max of 4 or 6 per block', ref: 'fouroversix' },
-    { d: mo(2026, 1), date: 'Jan 2026', lane: 1, name: 'MS‑EDEN', text: 'Quartet II’s unbiased microscales', ref: 'quartet2' },
-    { d: mo(2026, 5), date: 'May 2026', lane: 1, name: 'ScaleSearch', text: 'searching E4M3 microscales', ref: 'scalesearch' },
-    { d: mo(2026, 10), date: 'Oct 2026', lane: 1, name: 'Power-of-two shift', text: 'grid-aligned scaling (OSFP4)', ref: 'bendavid2026' },
-
-    { d: mo(2024, 12), date: 'Dec 2024', lane: 2, name: 'DeepSeek-V3', text: 'first large open model in FP8, 671B', ref: 'deepseekv3' },
-    { d: mo(2025, 5), date: 'May 2025', lane: 2, name: 'Quartet', text: 'every linear layer in MXFP4', ref: 'quartet' },
-    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; 2D weight scales, ~15% of layers in BF16', ref: 'nvidia2025' },
-    { d: mo(2026, 1), date: 'Jan 2026', lane: 2, name: 'Quartet II', text: 'every linear layer in NVFP4', ref: 'quartet2' },
-    { d: mo(2026, 3), date: 'Mar 2026', lane: 2, name: 'Nemotron 3 Super', text: 'first disclosed production NVFP4 pretraining', ref: 'nemotron3super' },
-    { d: mo(2026, 6), date: 'Jun 2026', lane: 2, name: 'Nemotron 3 Ultra', text: '550B MoE, 20T tokens in NVFP4', ref: 'nemotron3ultra' },
-    { d: mo(2026, 11), date: 'Nov 2026', lane: 2, name: 'Inkling 2 Small', text: 'NVFP4 forward in the expert layers', ref: 'tm4bit' },
-    { d: mo(2026, 12), date: 'Dec 2026', lane: 2, name: 'Morse', text: 'every linear layer in NVFP4, near-optimal unbiased gradients', ours: true },
+    { d: mo(2015, 2), date: 'Feb 2015', lane: 1, key: true, name: 'Stochastic rounding', text: 'rounds randomly up or down to avoid bias, but adds heavy noise', ref: 'gupta2015' },
+    { d: mo(2017, 5) - 0.01, date: '2017', lane: 0, key: false, name: 'FP16', text: 'NVIDIA Volta Tensor Cores', ref: 'micikevicius2018' },
+    { d: mo(2017, 5) + 0.01, date: '2017', lane: 0, key: true, name: 'BF16', text: '16-bit training standard (Google Brain, TPU v2)', ref: 'bf16' },
+    { d: mo(2017, 10), date: 'Oct 2017', lane: 1, key: false, name: 'Loss scaling', text: 'keeps FP16 gradients from underflowing, paired with FP32 master weights', ref: 'micikevicius2018' },
+    { d: mo(2021, 8), date: 'Aug 2021', lane: 1, key: false, name: 'EDEN', text: 'random rotation plus an online rescale to remove bias (adds per-block noise)', ref: 'eden' },
+    { d: mo(2021, 12), date: 'Dec 2021', lane: 1, key: false, name: 'LUQ', text: 'early unbiased 4-bit gradient rounding for training', ref: 'chmiel2023' },
+    { d: mo(2022, 9), date: 'Sep 2022', lane: 0, key: true, name: 'FP8', text: '8-bit E4M3 and E5M2 formats (2× BF16 speed)', ref: 'fp8' },
+    { d: mo(2022, 9) + 0.01, date: 'Sep 2022', lane: 1, key: false, name: 'Per-tensor scaling', text: 'one FP8 scale per matrix — struggles when outliers appear', ref: 'fp8' },
+    { d: mo(2023, 10), date: 'Oct 2023', lane: 0, key: true, name: 'MX formats', text: 'MXFP8 and MXFP4: shared power-of-two scale per 32 values', ref: 'mx' },
+    { d: mo(2024, 12), date: 'Dec 2024', lane: 1, key: false, name: 'Block scales', text: 'fine-grained FP8 tiles (1×128, 128×128) with periodic FP32 promotion', ref: 'deepseekv3' },
+    { d: mo(2024, 12) + 0.01, date: 'Dec 2024', lane: 2, key: true, name: 'DeepSeek-V3', text: 'first frontier open model pretrained in FP8 (671B)', ref: 'deepseekv3' },
+    { d: mo(2025, 1), date: '2024–25', lane: 0, key: true, name: 'NVFP4', text: 'NVIDIA Blackwell 4-bit format: 16 values per UE4M3 microscale (up to 6× BF16)', ref: 'nvfp4' },
+    { d: mo(2025, 2), date: 'Feb 2025', lane: 1, key: true, name: 'Hadamard + SR', text: 'random rotation + stochastic rounding in the 4-bit backward pass', ref: 'tseng2025' },
+    { d: mo(2025, 5), date: 'May 2025', lane: 2, key: false, name: 'Quartet', text: 'every linear layer in MXFP4 (higher format error than NVFP4)', ref: 'quartet' },
+    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, key: true, name: 'NVIDIA NVFP4 recipe', text: '10T tokens; uses SR backward, keeps ~15% of layers in BF16', ref: 'nvidia2025' },
+    { d: mo(2025, 12), date: 'Dec 2025', lane: 1, key: true, name: 'Four Over Six', text: 'tries 2 microscales per group in the forward pass (leaves backward unchanged)', ref: 'fouroversix' },
+    { d: mo(2026, 1), date: 'Jan 2026', lane: 1, key: true, name: 'MS‑EDEN', text: 'Hadamard rotation + online microscale SR; still biased on sparse spikes', ref: 'quartet2' },
+    { d: mo(2026, 1) + 0.01, date: 'Jan 2026', lane: 2, key: true, name: 'Quartet II', text: 'every linear layer in NVFP4 using 4/6 forward and MS-EDEN backward', ref: 'quartet2' },
+    { d: mo(2026, 3), date: 'Mar 2026', lane: 2, key: true, name: 'Nemotron 3 Super', text: 'first production NVFP4 pretraining; keeps attention & last 15% in BF16', ref: 'nemotron3super' },
+    { d: mo(2026, 5), date: 'May 2026', lane: 1, key: true, name: 'ScaleSearch', text: 'searches 9 E4M3 microscales per group to cut rounding error', ref: 'scalesearch' },
+    { d: mo(2026, 6), date: 'Jun 2026', lane: 2, key: false, name: 'Nemotron 3 Ultra', text: '550B MoE, 20T tokens in NVFP4; attention & last 15% still in BF16', ref: 'nemotron3ultra' },
+    { d: mo(2026, 10), date: 'Oct 2026', lane: 1, key: true, name: 'Power-of-two shift', text: 'random factor 2⁻ᵘ equalizes grid alignment across tensor norms (OSFP4)', ref: 'bendavid2026' },
+    { d: mo(2026, 11), date: 'Nov 2026', lane: 2, key: true, name: 'Inkling 2 Small', text: 'NVFP4 forward in experts only; backward pass stays in 8-bit MXFP8', ref: 'tm4bit' },
+    { d: mo(2026, 12), date: 'Dec 2026', lane: 2, key: true, name: 'Morse (ours)', text: '100% of transformer linear layers in NVFP4 with near-optimal unbiased gradients', ours: true },
   ];
 
   const TIMELINE_CSS = `
-.mv-timeline { position: relative; font-family: var(--font-ui); color: var(--ink); }
-.mv-timeline-back, .mv-timeline-front { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.mv-timeline-front { z-index: 2; }
-.mv-timeline-laneline { stroke: var(--rule-strong); stroke-width: 1; }
-.mv-timeline-sep { stroke: var(--rule-strong); stroke-width: 1; }
-.mv-timeline-pole { stroke: var(--rule-strong); stroke-width: 1; }
-.mv-timeline-pole.mv-timeline-is-ours { stroke: var(--accent); stroke-width: 1.5; }
-.mv-timeline-mark { fill: var(--muted); stroke: var(--bg); stroke-width: 2; }
-.mv-timeline-mark.mv-timeline-is-ours { fill: var(--accent); }
-.mv-timeline-lanename { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--ink); }
-.mv-timeline-list { list-style: none; margin: 0; padding: 0; }
-.mv-timeline-item { display: block; line-height: 15px; }
-.mv-timeline-date { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 14px; color: var(--faint); }
-.mv-timeline-name { font-size: 12.5px; font-weight: 500; line-height: 16px; color: var(--ink); }
-.mv-timeline-text { font-size: 12px; line-height: 15px; color: var(--muted); }
-.mv-timeline-colon { display: none; }
-.mv-timeline-item.mv-timeline-is-ours .mv-timeline-name { font-weight: 600; }
-.mv-timeline-item.mv-timeline-is-ours .mv-timeline-text { color: var(--ink); }
-.mv-timeline-wide .mv-timeline-lanename { position: absolute; left: 0; transform: translateY(-50%); }
-.mv-timeline-wide .mv-timeline-item { position: absolute; left: 0; top: 0; width: max-content; background: var(--bg); padding: 0 4px 0 8px; }
-.mv-timeline-wide .mv-timeline-name, .mv-timeline-wide .mv-timeline-text { display: block; text-wrap: balance; }
-.mv-timeline-wide .mv-timeline-item.mv-timeline-is-ours { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
-  padding: 4px 8px 5px 9px; border-radius: 0 4px 4px 0; }
-.mv-timeline-narrow .mv-timeline-back, .mv-timeline-narrow .mv-timeline-front { display: none; }
-.mv-timeline-narrow .mv-timeline-group + .mv-timeline-group { border-top: 1px solid var(--rule-strong); margin-top: 6px; padding-top: 7px; }
-.mv-timeline-narrow .mv-timeline-lanename { margin: 0 0 3px; }
-.mv-timeline-narrow .mv-timeline-list { border-left: 1px solid var(--rule-strong); margin-left: 3px; }
-.mv-timeline-narrow .mv-timeline-item { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 8px; padding: 2px 0 2px 11px; }
-.mv-timeline-narrow .mv-timeline-item::after { content: ""; position: absolute; left: -4px; top: 7px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--muted); box-shadow: 0 0 0 2px var(--bg); }
-.mv-timeline-narrow .mv-timeline-date { font-size: 10.5px; line-height: 16px; }
-.mv-timeline-narrow .mv-timeline-body, .mv-timeline-narrow .mv-timeline-name, .mv-timeline-narrow .mv-timeline-text { font-size: 12.5px; line-height: 16px; }
-.mv-timeline-narrow .mv-timeline-colon { display: inline; color: var(--ink); }
-.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours { background: var(--accent-soft); border-radius: 0 4px 4px 0; }
-.mv-timeline-narrow .mv-timeline-item.mv-timeline-is-ours::after { background: var(--accent); box-shadow: none; }
+.mv-vtl { position: relative; font-family: var(--font-ui); color: var(--ink); max-width: 940px; margin: 0 auto; }
+.mv-vtl-cols { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: end;
+  padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--rule-strong); }
+.mv-vtl-colh { font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
+.mv-vtl-colh.l { text-align: right; padding-right: 12px; }
+.mv-vtl-colh.c { text-align: center; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); font-weight: 400; }
+.mv-vtl-colh.r { text-align: left; padding-left: 12px; }
+.mv-vtl-track { position: relative; display: grid; row-gap: 8px; padding: 6px 0; }
+.mv-vtl-track::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: var(--rule-strong); }
+.mv-vtl-era { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+.mv-vtl-era::before, .mv-vtl-era::after { content: ""; flex: 1; height: 2px; background: var(--accent); opacity: 0.35; }
+.mv-vtl-era-pill { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 8px;
+  padding: 5px 14px; border-radius: 999px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg); border: 1.5px solid var(--accent);
+  font-size: 12.5px; line-height: 1.35; text-align: center; max-width: 84%; }
+.mv-vtl-era-pill .d { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.mv-vtl-era-pill .n { font-weight: 600; color: var(--accent); }
+.mv-vtl-era-pill .t { color: var(--ink); font-size: 12px; }
+.mv-vtl-row { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: start; }
+.mv-vtl-mid { position: relative; display: flex; justify-content: center; padding-top: 9px; }
+.mv-vtl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--bg); box-sizing: content-box; }
+.mv-vtl-row.is-ours .mv-vtl-dot { width: 11px; height: 11px; background: var(--accent); }
+.mv-vtl-card { padding: 6px 12px; border-radius: 4px; line-height: 1.4; }
+.mv-vtl-card.l { grid-column: 1; text-align: right; }
+.mv-vtl-card.r { grid-column: 3; text-align: left; }
+.mv-vtl-card.is-ours { background: var(--accent-soft); border: 1px solid var(--accent); padding: 8px 12px; }
+.mv-vtl-meta { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.mv-vtl-card.l .mv-vtl-meta { justify-content: flex-end; }
+.mv-vtl-date { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.mv-vtl-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+.mv-vtl-card.is-ours .mv-vtl-name { color: var(--accent); }
+.mv-vtl-text { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.mv-vtl-card.is-ours .mv-vtl-text { color: var(--ink); }
+@media (max-width: 640px) {
+  .mv-vtl-cols { display: none; }
+  .mv-vtl-track::before { left: 10px; transform: none; }
+  .mv-vtl-era { justify-content: flex-start; padding-left: 24px; }
+  .mv-vtl-era::before { display: none; }
+  .mv-vtl-era-pill { max-width: 100%; text-align: left; justify-content: flex-start; }
+  .mv-vtl-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .mv-vtl-mid { grid-column: 1; grid-row: 1; }
+  .mv-vtl-card.l, .mv-vtl-card.r { grid-column: 2; grid-row: 1; text-align: left; padding-left: 8px; }
+  .mv-vtl-card.l .mv-vtl-meta { justify-content: flex-start; }
+}
 `;
 
   MV.timeline = function (host) {
     addStyle('mv-style-timeline', TIMELINE_CSS);
-    const root = make('div', 'mv-timeline', null, host);
+    const full = host.dataset.mode === 'full';
+    const list = EVENTS.filter((ev) => full || ev.key).slice().sort((a, b) => a.d - b.d);
+    const root = make('div', 'mv-vtl', null, host);
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Timeline of low-precision training, 2015 to 2026: formats, techniques and training recipes');
-    const back = svg('svg', { class: 'mv-timeline-back', 'aria-hidden': 'true' }, root);
-    const uid = Math.random().toString(36).slice(2, 8);
-    // Item elements are built once: the page numbers the citation anchors after mounting.
-    const items = [];
-    const laneNames = LANES.map((name, lane) => {
-      const group = make('div', 'mv-timeline-group', null, root);
-      const head = make('p', 'mv-timeline-lanename', name, group);
-      head.id = `mv-timeline-${uid}-${lane}`;
-      const list = make('ol', 'mv-timeline-list', null, group);
-      list.setAttribute('aria-labelledby', head.id);
-      EVENTS.forEach((ev, i) => {
-        if (ev.lane !== lane) return;
-        const li = make('li', `mv-timeline-item${ev.ours ? ' mv-timeline-is-ours' : ''}`, null, list);
-        make('span', 'mv-timeline-date', ev.date, li);
-        const body = make('span', 'mv-timeline-body', null, li);
-        make('span', 'mv-timeline-name', ev.name, body);
-        make('span', 'mv-timeline-colon', ': ', body);
-        const t = make('span', 'mv-timeline-text', ev.text, body);
-        [].concat(ev.ref || []).forEach((key) => {
-          t.appendChild(document.createTextNode('\u00a0')); // the citation stays with the last word
-          make('a', 'cite', null, t).href = `#ref-${key}`;
-        });
-        items[i] = { ev, li };
-      });
-      return head;
-    });
-    const front = svg('svg', { class: 'mv-timeline-front', 'aria-hidden': 'true' }, root);
-    const n = items.length;
-    const order = items.map((_, i) => i).sort((a, b) => EVENTS[a].d - EVENTS[b].d || a - b);
+    root.setAttribute('aria-label', full
+      ? 'Full timeline of low-precision training, 2015 to 2026: hardware formats, techniques, and pretraining recipes'
+      : 'Key milestones in low-precision training, 2015 to 2026: hardware formats, techniques, and pretraining recipes');
 
-    // label widths at a wrap width: each label shrinks to its longest line
-    function measure(wl) {
-      // our entry ends the figure, so it may run a little wider
-      items.forEach(({ ev, li }) => { li.style.width = ''; li.style.maxWidth = `${ev.ours ? wl + 28 : wl}px`; });
-      const range = document.createRange();
-      const w = items.map(({ li }) => {
-        const box = li.getBoundingClientRect();
-        let r = box.left;
-        const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
-        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-          range.selectNodeContents(t);
-          Array.prototype.forEach.call(range.getClientRects(), (q) => { if (q.width) r = Math.max(r, q.right); });
-        }
-        const pad = parseFloat(getComputedStyle(li).paddingRight) || 0;
-        return Math.min(box.width, Math.ceil(r - box.left + pad + 1));
-      });
-      items.forEach(({ li }, i) => { li.style.width = `${w[i]}px`; });
-      return { w, h: items.map(({ li }) => li.offsetHeight) };
-    }
+    const cols = make('div', 'mv-vtl-cols', null, root);
+    make('div', 'mv-vtl-colh l rev', 'Techniques', cols);
+    make('div', 'mv-vtl-colh c rev', 'Formats', cols);
+    make('div', 'mv-vtl-colh r rev', 'Pretraining recipes', cols);
 
-    // x of every entry: entries keep their date order (across lanes too), labels on the same side of a lane never
-    // overlap, and the spare width follows time (a power of each gap, so long empty stretches shrink). Each label
-    // carries its date, so the scale need not be linear. With align, entries of the same date share one x.
-    const GAP = 14, POW = 0.7;
-    function place(alpha, side, w, align) {
-      const xs = new Array(n), right = {};
-      const keyOf = (i) => `${EVENTS[i].lane}${side[i]}`;
-      let px = 0, pd = EVENTS[order[0]].d, total = 0;
-      for (let a = 0; a < n;) {
-        const d = EVENTS[order[a]].d, keys = new Set([keyOf(order[a])]);
-        let b = a + 1;
-        while (align && b < n && EVENTS[order[b]].d === d && !keys.has(keyOf(order[b]))) keys.add(keyOf(order[b++]));
-        let x = px + alpha * Math.pow(Math.max(0, d - pd), POW);
-        for (let k = a; k < b; k++) { const r = right[keyOf(order[k])]; if (r != null) x = Math.max(x, r + GAP); }
-        for (let k = a; k < b; k++) {
-          const i = order[k];
-          xs[i] = x; right[keyOf(i)] = x + w[i];
-          total = Math.max(total, x + w[i]);
+    const track = make('div', 'mv-vtl-track', null, root);
+    list.forEach((ev) => {
+      if (ev.lane === 0) {
+        const era = make('div', 'mv-vtl-era', null, track);
+        const pill = make('div', 'mv-vtl-era-pill', null, era);
+        make('span', 'd', ev.date, pill);
+        make('span', 'n', ev.name, pill);
+        const t = make('span', 't rev', ev.text, pill);
+        if (ev.ref) {
+          t.appendChild(document.createTextNode('\u00a0'));
+          make('a', 'cite', null, t).href = `#ref-${ev.ref}`;
         }
-        px = x; pd = d; a = b;
-      }
-      return { xs, total };
-    }
-    function widest(side, w, pw, align) {
-      if (place(0, side, w, align).total > pw) return -1;
-      let lo = 0, hi = 4000;
-      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (place(mid, side, w, align).total <= pw) lo = mid; else hi = mid; }
-      return lo;
-    }
-    // per lane: all labels below the lane line, or alternating below and above
-    function sidesFor(single) {
-      const side = new Array(n), count = [0, 0, 0];
-      order.forEach((i) => { const l = EVENTS[i].lane; side[i] = single[l] || count[l] % 2 === 0 ? 'b' : 'a'; count[l] += 1; });
-      return side;
-    }
-    const lead = 7, lanePad = 10;
-    function heights(side, h) {
-      return LANES.map((_, lane) => {
-        let a = 0, b = 0;
-        items.forEach((_, i) => { if (EVENTS[i].lane === lane) { if (side[i] === 'a') a = Math.max(a, h[i]); else b = Math.max(b, h[i]); } });
-        return { a, b, total: 2 * lanePad + (a ? a + lead : 4) + b + lead };
-      });
-    }
-
-    function layout() {
-      const W = Math.floor(root.getBoundingClientRect().width);
-      if (!W) return;
-      const leftCol = W >= 940 ? 104 : 92;
-      const pw = W - leftCol - 2;
-      let best = null;
-      if (W >= 640) {
-        root.classList.add('mv-timeline-wide');
-        root.classList.remove('mv-timeline-narrow');
-        for (const wl of [156, 148, 140, 132, 124, 116]) {
-          const { w, h } = measure(wl);
-          let cands = [];
-          for (let mask = 0; mask < 16; mask++) {
-            const single = [mask & 1, mask & 2, mask & 4].map(Boolean), align = !(mask & 8);
-            const side = sidesFor(single);
-            const alpha = widest(side, w, pw, align);
-            if (alpha < 0) continue;
-            const hs = heights(side, h);
-            cands.push({ side, alpha, align, hs, H: hs.reduce((t, q) => t + q.total, 0), w, h });
-          }
-          if (!cands.length) continue;
-          // the shortest layout that keeps most of the best time scale; same-date entries aligned when that costs no height
-          const top = Math.max.apply(null, cands.map((c) => c.alpha));
-          cands = cands.filter((c) => c.alpha >= 0.7 * top).sort((p, q) => p.H - q.H || q.align - p.align || q.alpha - p.alpha);
-          best = cands[0];
-          break;
-        }
-      }
-      if (!best) {
-        root.classList.add('mv-timeline-narrow');
-        root.classList.remove('mv-timeline-wide');
-        items.forEach(({ li }) => { li.style.left = ''; li.style.top = ''; li.style.width = ''; li.style.maxWidth = ''; });
-        laneNames.forEach((el) => { el.style.top = ''; el.style.maxWidth = ''; });
-        root.style.height = '';
         return;
       }
-      const { side, alpha, align, hs, w, h } = best;
-      const { xs } = place(alpha, side, w, align);
-
-      // vertical metrics
-      let yTop = 0;
-      const laneY = [], laneTop = [];
-      hs.forEach((q) => {
-        laneTop.push(yTop);
-        const ly = yTop + lanePad + (q.a ? q.a + lead : 4);
-        laneY.push(ly);
-        yTop += q.total;
-      });
-      const H = Math.ceil(yTop);
-      const ys = items.map(({ ev }, i) => {
-        const ly = laneY[ev.lane];
-        return side[i] === 'a' ? [ly - lead - h[i], ly - lead] : [ly + lead, ly + lead + h[i]];
-      });
-      items.forEach(({ li }, i) => { li.style.left = `${leftCol + xs[i]}px`; li.style.top = `${ys[i][0]}px`; });
-      laneNames.forEach((el, lane) => { el.style.top = `${laneY[lane]}px`; el.style.maxWidth = `${leftCol - 16}px`; });
-      root.style.height = `${H}px`;
-
-
-      [back, front].forEach((s) => { s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.replaceChildren(); });
-      const g = svg('g', { transform: `translate(${leftCol},0)` }, back);
-      laneTop.forEach((y0) => svg('line', { x1: -leftCol, x2: pw, y1: y0 + 0.5, y2: y0 + 0.5, class: 'mv-timeline-sep' }, g));
-      svg('line', { x1: -leftCol, x2: pw, y1: H - 0.5, y2: H - 0.5, class: 'mv-timeline-sep' }, g);
-      laneY.forEach((ly) => svg('line', { x1: 0, x2: pw, y1: ly, y2: ly, class: 'mv-timeline-laneline' }, g));
-
-      // flag poles from the lane line to the far edge of each label, and the date marks
-      const f = svg('g', { transform: `translate(${leftCol},0)` }, front);
-      items.forEach(({ ev }, i) => {
-        const cls = ev.ours ? ' mv-timeline-is-ours' : '';
-        const ly = laneY[ev.lane], far = side[i] === 'a' ? ys[i][0] : ys[i][1];
-        svg('line', { x1: xs[i], x2: xs[i], y1: ly, y2: far, class: `mv-timeline-pole${cls}` }, f);
-      });
-      items.forEach(({ ev }, i) => svg('circle', { cx: xs[i], cy: laneY[ev.lane], r: ev.ours ? 5 : 3.5, class: `mv-timeline-mark${ev.ours ? ' mv-timeline-is-ours' : ''}` }, f));
-    }
-
-    let pending = 0;
-    const schedule = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; layout(); }); };
-    const ro = new ResizeObserver(schedule);
-    ro.observe(root);
-    items.forEach(({ li }) => ro.observe(li));
-    layout();
-    return {
-      destroy() {
-        if (pending) cancelAnimationFrame(pending);
-        ro.disconnect();
-        root.remove();
-      },
-    };
+      const side = ev.lane === 1 ? 'l' : 'r';
+      const row = make('div', `mv-vtl-row${ev.ours ? ' is-ours' : ''}`, null, track);
+      const card = make('div', `mv-vtl-card ${side}${ev.ours ? ' is-ours' : ''}`, null, row);
+      const meta = make('div', 'mv-vtl-meta', null, card);
+      if (side === 'l') {
+        make('span', 'mv-vtl-name', ev.name, meta);
+        make('span', 'mv-vtl-date', ev.date, meta);
+      } else {
+        make('span', 'mv-vtl-date', ev.date, meta);
+        make('span', 'mv-vtl-name', ev.name, meta);
+      }
+      const txt = make('span', 'mv-vtl-text rev', ev.text, card);
+      if (ev.ref) {
+        txt.appendChild(document.createTextNode('\u00a0'));
+        make('a', 'cite', null, txt).href = `#ref-${ev.ref}`;
+      }
+      const mid = make('div', 'mv-vtl-mid', null, row);
+      mid.style.gridColumn = '2';
+      mid.style.gridRow = '1';
+      make('span', 'mv-vtl-dot', null, mid);
+    });
+    return { destroy() { root.remove(); } };
   };
 })();

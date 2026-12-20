@@ -592,3 +592,120 @@ pre.bibtex {
 }
 .copy-btn:hover { color: var(--ink); border-color: var(--ink); }
 .copy-btn.ok { color: var(--accent); border-color: var(--accent); }
+
+/* ------------------------------------------------------------------ review highlight (blue for modified/added text) */
+.rev { color: #0057d9 !important; }
+.rev a, .rev b, .rev strong, .rev em, .rev code, .rev .fig-no, .rev abbr.gloss { color: #0057d9 !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rev,
+  :root:not([data-theme="light"]) .rev a,
+  :root:not([data-theme="light"]) .rev b,
+  :root:not([data-theme="light"]) .rev strong,
+  :root:not([data-theme="light"]) .rev em,
+  :root:not([data-theme="light"]) .rev code,
+  :root:not([data-theme="light"]) .rev .fig-no,
+  :root:not([data-theme="light"]) .rev abbr.gloss { color: #66a3ff !important; }
+}
+:root[data-theme="dark"] .rev,
+:root[data-theme="dark"] .rev a,
+:root[data-theme="dark"] .rev b,
+:root[data-theme="dark"] .rev strong,
+:root[data-theme="dark"] .rev em,
+:root[data-theme="dark"] .rev code,
+:root[data-theme="dark"] .rev .fig-no,
+:root[data-theme="dark"] .rev abbr.gloss { color: #66a3ff !important; }
+
+/* ------------------------------------------------------------------ interactive glossary (mouseover) */
+abbr.gloss {
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.2px;
+  cursor: help;
+}
+abbr.gloss:hover, abbr.gloss:focus-visible { background: var(--accent-soft); border-radius: 2px; }
+.tip .g-term { font-weight: 600; color: var(--ink); margin-bottom: 2px; font-size: 12.5px; }
+.tip .g-def { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+/* ------------------------------------------------------------------ interactive Table + embedded 24-layer map */
+.fig-sub { text-align: center; font-family: var(--font-ui); font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
+table.yn-table { min-width: 600px; }
+table.yn-table .rel-date { font-family: var(--font-mono); font-size: 11px; color: var(--faint); margin-left: 6px; }
+table.yn-table tbody tr[data-recipe] { cursor: pointer; transition: background-color 0.14s ease; }
+table.yn-table tbody tr[data-recipe]:hover td { background: var(--surface); }
+table.yn-table tbody tr[data-recipe].is-picked td { background: var(--accent-soft); }
+table.yn-table tbody tr[data-recipe] td:first-child { padding-left: 12px; border-left: 3px solid transparent; transition: border-color 0.14s ease; }
+table.yn-table tbody tr[data-recipe].is-picked td:first-child { border-left-color: var(--accent); }
+table.yn-table tbody tr.ours-row td:first-child .lab { color: var(--accent); font-weight: 600; }
+.yn-hint {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 12px;
+  color: var(--muted); margin: 0 auto 10px; padding: 4px 10px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--rule);
+}
+.yn-hint-wrap { text-align: center; margin-bottom: 6px; }
+.embedded-cov {
+  margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule-strong);
+}
+.embedded-cov-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+  margin-bottom: 10px; font-family: var(--font-ui); font-size: 13px; color: var(--muted);
+}
+.embedded-cov-head b { color: var(--ink); font-weight: 600; }
+.cov-bf16-btn {
+  appearance: none; border: 1px solid var(--rule-strong); background: var(--bg); color: var(--muted);
+  font-family: var(--font-ui); font-size: 12px; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+}
+.cov-bf16-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cov-bf16-btn:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
+
+/* ------------------------------------------------------------------ interactive Algorithm 1 */
+figure.algo-fig { margin: 28px 0 24px; }
+figure.algo-fig .fig-head { margin-bottom: 8px; }
+figure.algo-fig pre.algo { margin: 0; padding: 14px 16px; }
+.algo-line {
+  display: block; margin: 0 -10px; padding: 2px 10px; border-radius: 4px; border-left: 2.5px solid transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.algo-line.is-step { cursor: pointer; }
+.algo-line.is-step:hover { background: var(--bg); }
+.algo-line.is-step[aria-expanded="true"] { background: var(--accent-soft); border-left-color: var(--accent); }
+.algo-badge {
+  display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 999px;
+  font-family: var(--font-ui); font-size: 10.5px; font-weight: 500; line-height: 1.55;
+  color: var(--accent); border: 1px solid var(--accent); background: var(--bg); vertical-align: 1px;
+}
+.algo-line.is-step[aria-expanded="true"] .algo-badge { background: var(--accent); color: var(--bg); }
+.algo-hint {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+  margin-top: 8px; font-family: var(--font-ui); font-size: 12.5px; color: var(--muted);
+}
+.algo-all-btn {
+  appearance: none; border: 0; background: transparent; color: var(--accent); cursor: pointer;
+  font-family: var(--font-ui); font-size: 12.5px; padding: 2px 0; text-decoration: underline; text-underline-offset: 2px;
+}
+.algo-drawer {
+  margin-top: 10px; padding: 14px 16px; background: var(--surface); border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0; font-family: var(--font-body); font-size: 15.5px; line-height: 1.55;
+}
+.algo-drawer[hidden] { display: none; }
+.algo-drawer p { margin: 0 0 10px; text-align: left; }
+.algo-drawer p:last-child { margin-bottom: 0; }
+.algo-drawer .step-title { font-family: var(--font-ui); font-weight: 600; color: var(--ink); margin-right: 4px; }
+
+/* ------------------------------------------------------------------ interactive experiment switchers */
+.fig-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 6px 0 16px; }
+.fig-controls-label { font-family: var(--font-ui); font-size: 12.5px; color: var(--muted); }
+.ablation-grid .panel { background: transparent; }
+.ablation-grid .panel-head { margin-bottom: 4px; }
+.ablation-grid .panel-tag { margin-bottom: 2px; font-size: 13px; }
+.ablation-grid .panel-sub { margin: 0 0 6px; font-family: var(--font-ui); font-size: 11.5px; color: var(--muted); }
+.ablation-grid .legend { justify-content: flex-start; font-size: 11.5px; gap: 4px 12px; margin: 0 0 6px; }
+.ablation-grid .legend svg { width: 20px; }
+.panel[hidden] { display: none; }
+.hero-viz-cap {
+  margin: 10px auto 0; max-width: 760px; text-align: center;
+  font-family: var(--font-ui); font-size: 13.5px; line-height: 1.5; color: var(--muted);
+}
+.hero-viz-cap.rev { color: #0057d9 !important; }
+.stat .l .qual { display: block; font-size: 11.5px; margin-top: 2px; }
+a.figref { color: var(--accent); text-decoration: none; font-weight: 500; white-space: nowrap; }
+a.figref:hover { text-decoration: underline; }

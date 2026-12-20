@@ -182,9 +182,12 @@
       return S.ready >= DRAWS;
     };
     S.more(EARLY - 1);
-    let mz = 0, my = 0;
-    for (let i = 0; i < n; i++) { mz = Math.max(mz, Math.abs(S.z[i])); my = Math.max(my, Math.abs(S.y[i])); }
-    S.maxZ = mz; S.maxY = my;
+    let mz = 0, my = 0, imax = 0;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(S.z[i]) > mz) { mz = Math.abs(S.z[i]); imax = i; }
+      my = Math.max(my, Math.abs(S.y[i]));
+    }
+    S.maxZ = mz; S.maxY = my; S.imax = imax;
     // error of this encoding, ||z_hat - z|| / ||z||, the averaging's N = 1
     S.drawRel = Math.sqrt(S.drawErr2[0]);
     // the group the Round step walks through: the one nearest the viewer whose pick is not the nominal microscale
@@ -227,7 +230,7 @@
   const SWAY_PERIOD = 56;
   const STEPS = [
     { short: 'Rotate', label: 'Rotate' },
-    { short: 'Stretch', label: 'Stretch' },
+    { short: 'Rescale', label: 'Random rescaling' },
     { short: 'Round', label: 'Round: best of 4 microscales' },
     { short: 'Rotate back', label: 'Rotate back' },
     { short: 'Average', label: 'Unbiasedness: average many encodings' },
@@ -382,7 +385,7 @@
       bg: get('--bg', '#fdfdfc'), surface: get('--surface', '#f4f3f0'), surface2: get('--surface-2', '#eceae5'),
       ink: get('--ink', '#111214'), muted: get('--muted', '#52514e'), faint: get('--faint', '#8a8984'),
       rule: get('--rule', '#e4e3df'), ruleStrong: get('--rule-strong', '#c9c7c1'), morse4: get('--morse4', '#23408e'),
-      bf16: get('--bf16', '#0b0b0b'),
+      bf16: get('--bf16', '#0b0b0b'), mseden: get('--mseden', '#c65f3c'),
     };
   }
   // math typography for the step line: italic letters, hats, upright transpose
@@ -390,21 +393,25 @@
   const HAT = (s) => `<span class="${P}hat"><i>${s}</i><span aria-hidden="true">ˆ</span></span>`;
   function lineHTML(p, S, compact) {
     const eq = (s) => `<span class="${P}eq">${s}</span>`, nm = (s) => `<span class="${P}nm">${s}</span>`;
-    if (p === 0) return nm('Rotate') + eq(`${I('y')} = ${I('z')}${I('R')}`);
-    if (p === 1) return nm('Stretch') + eq(`${I('y')} ← 2<sup>${MINUS}${I('u')}</sup>&thinsp;${I('y')}`);
+    if (p === 0) return nm('Rotate') + eq(`${I('y')} = ${I('z')}${I('R')}`) +
+      `<span class="${P}br"></span><span class="${P}x rev">A random rotation spreads tall outlier bars evenly across all 64 values.</span>`;
+    if (p === 1) return `<span class="${P}nm rev">Rescale</span>` + eq(`${I('y')} ← 2<sup>${MINUS}${I('u')}</sup>&thinsp;${I('y')}`) +
+      `<span class="${P}br"></span><span class="${P}x rev">Dividing by a random number between 1 and 2 ensures every block sits on the scale grid the same way on average.</span>`;
     if (p === 2) {
       // the walked group's four candidates: microscale and squared error, filled in as each is tested
       const cells = (cls) => [0, 1, 2, 3].map((k) => `<span class="${cls}" data-k="${k}"></span>`).join('');
-      return nm('Round') + eq(`${HAT('y')}<span class="${P}tx">: best of 4 microscales</span>`) + `<span class="${P}br"></span>` +
+      return nm('Round') + eq(`${HAT('y')}<span class="${P}tx">: best of 4 microscales</span>`) +
+        `<span class="${P}x rev">Each 16-value group tests 4 scales and picks the lowest rounding error.</span>` + `<span class="${P}br"></span>` +
         `<span class="${P}tbl">` +
         `<span class="${P}tl">microscale ${I('s')} (E4M3)</span>${cells(`${P}tv ${P}ts`)}` +
         `<span class="${P}tl">squared error</span>${cells(`${P}tv ${P}te`)}` +
         `<span></span>${cells(`${P}tt`)}</span>`;
     }
-    if (p === 3) return nm('Rotate back') + eq(`${HAT('z')} = 2<sup>${I('u')}</sup>&thinsp;${HAT('y')}&thinsp;${I('R')}<sup class="${P}up">T</sup> / ${I('c')}`);
+    if (p === 3) return nm('Rotate back') + eq(`${HAT('z')} = 2<sup>${I('u')}</sup>&thinsp;${HAT('y')}&thinsp;${I('R')}<sup class="${P}up">T</sup> / ${I('c')}`) +
+      `<span class="${P}br"></span><span class="${P}x rev">Undoing the rotation and dividing by one fixed number c ≈ 0.991 removes the small shrinkage from rounding.</span>`;
     return nm('Unbiasedness') + eq(`<span class="${P}tx">average of </span>${I('N')}<span class="${P}tx"> encodings</span>`) +
       `<span class="${P}x">${I('N')} = <b class="${P}nv"></b></span>` +
-      `<span class="${P}br"></span><span class="${P}x">Each draw: fresh ${I('R')} and ${I('u')}, same input ${I('z')}.</span>`;
+      `<span class="${P}br"></span><span class="${P}x rev">Each draw uses a fresh rotation and rescale on the same input — their average closes in on the exact value.</span>`;
   }
 
   // ================================================================ mount
@@ -538,6 +545,7 @@
     const line = h('div', P + 'line');
     const legend = h('div', P + 'legend',
       `<span><i style="--c:var(--bf16)"></i>input</span>` +
+      `<span><i style="--c:var(--mseden)"></i><span class="rev">largest outlier</span></span>` +
       `<span><i style="--c:var(--muted)"></i>rotated</span>` +
       `<span><i style="--c:var(--morse4)"></i>Morse-4d</span>` +
       `<span><i class="${P}ln" style="--c:var(--muted)"></i>FP4 levels × <em>s</em></span>` +
@@ -718,7 +726,7 @@ void main() {
     function readColors() {
       const v = cssVars();
       C = { bg: col(v.bg), bf16: col(v.bf16), muted: col(v.muted), morse4: col(v.morse4), ruleStrong: col(v.ruleStrong),
-        surface2: col(v.surface2), faint: col(v.faint), ink: col(v.ink) };
+        surface2: col(v.surface2), faint: col(v.faint), ink: col(v.ink), mseden: col(v.mseden) };
       barMat.uniforms.uBg.value.copy(C.bg);
       barMat.uniforms.uInk.value.copy(C.ink);
       collars.mat.uniforms.uColor.value.copy(C.muted);
@@ -832,7 +840,8 @@ void main() {
         const x = colX(i % 16), z = rowZ(Math.floor(i / 16)), v = H[i] * HS;
         const hh = Math.max(Math.abs(v), 0.02);
         setBox(bars, i, x, v >= 0 ? hh / 2 : -hh / 2, z, BAR, hh, BAR);
-        cTmp.copy(C.bf16).lerp(C.muted, mix1[i]).lerp(C.morse4, mix2[i]);
+        const baseCol = (i === S.imax && st.phase === 0) ? C.mseden : C.bf16;
+        cTmp.copy(baseCol).lerp(C.muted, mix1[i]).lerp(C.morse4, mix2[i]);
         if (fade[i] > 0) cTmp.lerp(C.bg, fadeTo * fade[i]);
         ca[3 * i] = cTmp.r; ca[3 * i + 1] = cTmp.g; ca[3 * i + 2] = cTmp.b;
       }
