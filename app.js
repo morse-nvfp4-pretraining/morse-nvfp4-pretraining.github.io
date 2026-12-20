@@ -169,7 +169,7 @@
 
   // ================================================================ hero: gap to BF16 at the end of each run, before and after LR decay
   const LR = D.longRuns;
-  legend('hero-legend', [{ k: 'mixed', label: 'Standard NVFP4, mixed (16.7% BF16)', type: 'dot' },
+  legend('hero-legend', [{ k: 'mixed', label: 'NVFP4-RHT+SR, mixed (16.7% BF16)', type: 'dot' },
     { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', type: 'dot' }]);
   ['before', 'after'].forEach((phase) => chart(`hero-${phase}`, (host, w) => {
     const G = LR.gaps[phase], narrow = w < 420;
@@ -190,7 +190,7 @@
         .text(`${v.tokens.toFixed(1)}B tokens`);
       g.append('line').attr('x1', x(v.morse)).attr('x2', x(v.mixed)).attr('y1', cy).attr('y2', cy)
         .style('stroke', 'var(--accent-soft)').style('stroke-width', 7).style('stroke-linecap', 'round');
-      [['mixed', v.mixed, 'Standard NVFP4 (mixed)'], ['morse4', v.morse, 'Morse-4d']].forEach(([k, val, name]) => {
+      [['mixed', v.mixed, 'NVFP4-RHT+SR (mixed)'], ['morse4', v.morse, 'Morse-4d']].forEach(([k, val, name]) => {
         g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(val)).attr('cy', cy).attr('r', k === 'morse4' ? 7 : 6)
           .on('pointermove', (ev) => showTip(`<div class="t-head">${t} tokens per parameter, ${phase} LR decay, ${v.tokens.toFixed(1)}B tokens</div>` +
             row(k, name, sg(val, 4)), ev))
@@ -202,7 +202,7 @@
   }));
 
   // ================================================================ 2: MoE placeholder
-  legend('moe-legend', [{ k: 'bf16', label: 'BF16', style: 'thin' }, { k: 'mixed', label: 'Standard NVFP4 (mixed)' },
+  legend('moe-legend', [{ k: 'bf16', label: 'BF16', style: 'thin' }, { k: 'mixed', label: 'NVFP4-RHT+SR (mixed)' },
     { k: 'morse4', label: 'Morse-4d, full NVFP4' }]);
   chart('moe-placeholder', (host, w) => {
     const h = clamp(w * 0.32, 220, 320);
@@ -223,7 +223,7 @@
   // ================================================================ 3: long runs, one interactive Held-out / Training figure
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
   document.querySelectorAll('.lr-legend').forEach((el) => legend(el,
-    [{ k: 'mixed', label: 'Standard NVFP4, mixed (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]));
+    [{ k: 'mixed', label: 'NVFP4-RHT+SR, mixed (16.7% BF16)', style: 'thin' }, { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)' }]));
   let lrMode = 'heldout';
   const lrCharts = ['100', '25', '50'].map((t) => chart(`lr-curve-${t}`, (host, w) => {
     const mode = lrMode;
@@ -243,7 +243,7 @@
     g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
     g.append('text').attr('class', 'label').attr('x', 4).attr('y', y(0) - 5).text('BF16');
     const series = [], pa = plotArea(f);
-    [['mixed', 'mixed', 'Standard NVFP4 (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+    [['mixed', 'mixed', 'NVFP4-RHT+SR (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
       const c = R[mode][arm];
       pa.append('path').attr('class', `line k-${k} ${arm === 'mixed' ? 'thin' : ''}`).style('stroke-width', arm === 'morse' ? 1.8 : 1.2)
         .attr('d', d3.line().x((d, i) => x(c.x[i])).y((d) => y(d))(c.y));
@@ -269,10 +269,10 @@
   // ---------------------------------------------------------------- tables parsed from the paper's LaTeX (build_data.py)
   const RENAME = {
     'MS-EDEN': 'Quartet II (MS-EDEN)',
-    'NVIDIA forward': 'Standard NVFP4 (full)',
-    'NVIDIA full NVFP4': 'Standard NVFP4 (full)',
-    'NVIDIA mixed NVFP4†': 'Standard NVFP4 (mixed)†',
-    'NVIDIA mixed NVFP4': 'Standard NVFP4 (mixed)',
+    'NVIDIA forward': 'NVFP4-RHT+SR (full)',
+    'NVIDIA full NVFP4': 'NVFP4-RHT+SR (full)',
+    'NVIDIA mixed NVFP4†': 'NVFP4-RHT+SR (mixed)†',
+    'NVIDIA mixed NVFP4': 'NVFP4-RHT+SR (mixed)',
   };
   const cellLabel = (t) => RENAME[t] || t;
   function bodyRows(rows, cols, pick) {
@@ -422,7 +422,7 @@
               const mx = grp.run.name === 'qwen-100' && STB.spikes.mixed[k];
               showTip(`<div class="t-head">${grp.run.model}, ${grp.run.run}: ${ev[1].toFixed(1)}B tokens (update ${ev[0].toLocaleString()})</div>` +
                 row('bf16', 'BF16', `+${ev[2].toFixed(3)}`) + row('morse4', 'Morse-4d', `+${ev[4].toFixed(3)}`) +
-                (mx ? row('mixed', 'Standard NVFP4 (mixed)', `+${mx[2].toFixed(3)}`) : ''), pe);
+                (mx ? row('mixed', 'NVFP4-RHT+SR (mixed)', `+${mx[2].toFixed(3)}`) : ''), pe);
             })
             .on('pointerleave', hideTip);
         });
@@ -438,7 +438,7 @@
 
   // ---------------------------------------------------------------- 3: gradient health
   const HL = D.health;
-  legend('health-legend', [{ k: 'mixed', label: 'Standard NVFP4, mixed (16.7% BF16)', marker: true },
+  legend('health-legend', [{ k: 'mixed', label: 'NVFP4-RHT+SR, mixed (16.7% BF16)', marker: true },
     { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', marker: true }]);
   chart('health-a', (host, w) => {
     const h = clamp(w * 0.68, 260, 330);
@@ -451,7 +451,7 @@
     yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'avg. gradient bias ‖E[ĝ] − g‖ / ‖g‖');
     xAxis(f, x, [0, 25, 50, 75, 100], (v) => `${v}`, 'tokens per parameter');
     const series = [];
-    [['mixed', 'Standard NVFP4 (mixed)'], ['morse4', 'Morse-4d']].forEach(([k, name]) => {
+    [['mixed', 'NVFP4-RHT+SR (mixed)'], ['morse4', 'Morse-4d']].forEach(([k, name]) => {
       const s = HL.over[k === 'morse4' ? 'morse' : 'mixed'];
       g.append('path').attr('class', `line k-${k}`).attr('d', d3.line().x((d) => x(d[0])).y((d) => y(d[1]))(s.x.map((v, i) => [v, s.y[i]])));
       s.x.forEach((v, i) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(v)).attr('cy', y(s.y[i])).attr('r', 4));
@@ -471,19 +471,19 @@
     const x0 = x(20) - x.step() * 0.09, x1 = x(23) + x.bandwidth() + x.step() * 0.09;
     g.append('rect').attr('class', 'band').attr('x', x0).attr('width', x1 - x0).attr('height', ih);
     g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 14).attr('text-anchor', 'middle').text('BF16 in');
-    g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 28).attr('text-anchor', 'middle').text('Standard mixed');
+    g.append('text').attr('class', 'faint').attr('x', (x0 + x1) / 2).attr('y', 28).attr('text-anchor', 'middle').text('NVFP4-RHT+SR');
     yAxis(f, y, [0, 5, 10, 15], (v) => `${v}%`, 'avg. gradient bias ‖E[ĝ] − g‖ / ‖g‖');
     xAxis(f, d3.scaleLinear().domain([0, 23]).range([x.bandwidth() / 2, x(23) + x.bandwidth() / 2]), [0, 5, 10, 15, 20, 23], (v) => `${v}`, 'layer');
     const bw = x.bandwidth() / 2;
-    [['mixed', 'Standard NVFP4 (mixed)', 0], ['morse4', 'Morse-4d', 1]].forEach(([k, name, j]) => {
+    [['mixed', 'NVFP4-RHT+SR (mixed)', 0], ['morse4', 'Morse-4d', 1]].forEach(([k, name, j]) => {
       const vals = HL.layers[k === 'morse4' ? 'morse' : 'mixed'];
       g.selectAll(null).data(layers).join('rect').attr('class', `bar k-${k}`)
         .attr('x', (l) => x(l) + j * bw).attr('width', bw - 0.5).attr('y', (l) => y(vals[l])).attr('height', (l) => ih - y(vals[l]))
         .attr('rx', 1);
     });
     g.selectAll(null).data(layers).join('rect').attr('class', 'hit').attr('x', (l) => x(l)).attr('width', x.bandwidth()).attr('y', 0).attr('height', ih)
-      .on('pointermove', (ev, l) => showTip(`<div class="t-head">layer ${l}${l >= 20 ? ', BF16 in Standard NVFP4 (mixed)' : ''}</div>` +
-        row('mixed', 'Standard NVFP4 (mixed)', `${HL.layers.mixed[l].toFixed(2)}%`) + row('morse4', 'Morse-4d', `${HL.layers.morse[l].toFixed(2)}%`), ev))
+      .on('pointermove', (ev, l) => showTip(`<div class="t-head">layer ${l}${l >= 20 ? ', BF16 in NVFP4-RHT+SR (mixed)' : ''}</div>` +
+        row('mixed', 'NVFP4-RHT+SR (mixed)', `${HL.layers.mixed[l].toFixed(2)}%`) + row('morse4', 'Morse-4d', `${HL.layers.morse[l].toFixed(2)}%`), ev))
       .on('pointerleave', hideTip);
   });
 
@@ -627,9 +627,9 @@
   // ================================================================ 6: controlled runs
   const TR = D.train;
   const ARM = {
-    bf16: { label: 'BF16', k: 'bf16', style: 'thin' }, nv25: { label: 'Standard NVFP4 (full)', k: 'slate' },
-    nv25_bf16last: { label: 'Standard NVFP4 (mixed)', k: 'mixed' }, quartet2: { label: 'Quartet II', k: 'mseden' },
-    morse_full: { label: 'Morse-4d', k: 'morse4' }, fwd_stock: { label: 'Standard NVFP4 (full)', k: 'slate' },
+    bf16: { label: 'BF16', k: 'bf16', style: 'thin' }, nv25: { label: 'NVFP4-RHT+SR (full)', k: 'slate' },
+    nv25_bf16last: { label: 'NVFP4-RHT+SR (mixed)', k: 'mixed' }, quartet2: { label: 'Quartet II', k: 'mseden' },
+    morse_full: { label: 'Morse-4d', k: 'morse4' }, fwd_stock: { label: 'NVFP4-RHT+SR (full)', k: 'slate' },
     fwd_morse_2d: { label: 'Morse-2d', k: 'morse2' }, fwd_quasar: { label: 'QUASAR', k: 'slate', style: 'dot' },
     ms_eden: { label: 'Quartet II (MS-EDEN)', k: 'mseden' }, morse_2d: { label: 'Morse-2d', k: 'morse2' }, morse_4d: { label: 'Morse-4d', k: 'morse4' },
     mosaic_bf16last: { label: 'Mosaic NVFP4', k: 'mseden' }, morse_full_bf16last: { label: 'Morse-4d mixed NVFP4', k: 'morse4' },
@@ -769,8 +769,8 @@
   const SPK = { mxfp8: 'mxfp8', nvfp4: 'slate', nvfp4_bf16last: 'mixed', quartet2: 'mseden', morse_4d: 'morse4' };
   const SP_NAME = {
     mxfp8: 'MXFP8',
-    nvfp4: 'Standard NVFP4 (full)',
-    nvfp4_bf16last: 'Standard NVFP4, mixed (4 of 24 layers in BF16)',
+    nvfp4: 'NVFP4-RHT+SR (full)',
+    nvfp4_bf16last: 'NVFP4-RHT+SR, mixed (4 of 24 layers in BF16)',
     quartet2: 'Quartet II',
     morse_4d: 'Morse-4d',
   };
@@ -810,7 +810,7 @@
 
   // compute (fig_compute.py)
   const CP = D.compute;
-  legend('compute-legend', [{ k: 'bf16', label: 'BF16', style: 'thin', marker: true }, { k: 'mixed', label: 'Standard NVFP4, mixed (16.7% BF16)', marker: true },
+  legend('compute-legend', [{ k: 'bf16', label: 'BF16', style: 'thin', marker: true }, { k: 'mixed', label: 'NVFP4-RHT+SR, mixed (16.7% BF16)', marker: true },
     { k: 'morse4', label: 'Morse-4d, full NVFP4 (0% BF16)', marker: true }]);
   chart('compute-a', (host, w) => {
     const h = clamp(w * 0.66, 260, 340);
@@ -824,7 +824,7 @@
     g.append('line').attr('class', 'bound').attr('x1', 0).attr('x2', iw).attr('y1', y(target)).attr('y2', y(target));
     g.append('text').attr('class', 'muted').attr('x', 4).attr('y', y(target) + 14).text(`BF16's loss after ${Math.round(start)}B tokens`);
     const series = [];
-    [['bf16', 'bf16', 'BF16'], ['mixed', 'mixed', 'Standard NVFP4 (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+    [['bf16', 'bf16', 'BF16'], ['mixed', 'mixed', 'NVFP4-RHT+SR (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
       const A = CP.arms[arm];
       g.append('path').attr('class', `line k-${k}`).attr('d', d3.line().x((d, i) => x(A.curve_x[i])).y((d) => y(d))(A.curve_y));
       A.points_x.forEach((px, i) => g.append('circle').attr('class', `mark k-${k}`).attr('cx', x(px)).attr('cy', y(A.points_y[i])).attr('r', 4.2)
@@ -856,7 +856,7 @@
     g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(10)
       .tickFormat((k) => SP.models.find((m) => m.key === k).name.replace('Llama-3.1 ', '')));
     g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 38).attr('text-anchor', 'middle').text('Llama-3.1 block shape');
-    SP.models.forEach((m, mi) => [['mixed', 'mixed', 'Standard NVFP4 (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
+    SP.models.forEach((m, mi) => [['mixed', 'mixed', 'NVFP4-RHT+SR (mixed)'], ['morse', 'morse4', 'Morse-4d']].forEach(([arm, k, name]) => {
       const v = CP.equal_loss[arm][mi], bx = x0(m.key) + x1(arm), bw = x1.bandwidth();
       g.append('rect').attr('class', `bar k-${k}`).attr('x', bx).attr('width', bw).attr('y', y(v)).attr('height', ih - y(v)).attr('rx', 2)
         .on('pointermove', (ev) => showTip(`<div class="t-head">${m.name}</div>${row(k, name, `${v.toFixed(2)}×`)}${row(k, 'layer speedup', `${CP.raw_speed[arm][mi].toFixed(2)}×`)}${row(k, 'extra tokens', `+${Math.round(CP.arms[arm].extra_pct)}%`)}`, ev))
@@ -1030,8 +1030,8 @@
   // ================================================================ speed against quality (poster fig_pareto.py)
   const PA = D.pareto;
   const PA_NAME = {
-    nv25_bf16last: 'Standard NVFP4 (mixed)',
-    nv25: 'Standard NVFP4 (full)',
+    nv25_bf16last: 'NVFP4-RHT+SR (mixed)',
+    nv25: 'NVFP4-RHT+SR (full)',
   };
   chart('pareto', (host, w) => {
     const h = clamp(w * 0.68, 280, 350);
