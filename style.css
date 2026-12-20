@@ -709,3 +709,14 @@ figure.algo-fig pre.algo { margin: 0; padding: 14px 16px; }
 .stat .l .qual { display: block; font-size: 11.5px; margin-top: 2px; }
 a.figref { color: var(--accent); text-decoration: none; font-weight: 500; white-space: nowrap; }
 a.figref:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ top TL;DR summary box */
+.tldr {
+  max-width: 780px; margin: 24px auto 0; padding: 14px 20px;
+  background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0;
+  font-family: var(--font-body); font-size: 15.5px; line-height: 1.55;
+}
+.tldr-head { margin: 0 0 8px; font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.tldr ul { margin: 0; padding-left: 1.15em; display: grid; gap: 6px; }
+.tldr li { text-align: left; }
+.tldr li::marker { color: var(--accent); }
