@@ -394,14 +394,14 @@
   function lineHTML(p, S, compact) {
     const eq = (s) => `<span class="${P}eq">${s}</span>`, nm = (s) => `<span class="${P}nm">${s}</span>`;
     if (p === 0) return nm('Rotate') + eq(`${I('y')} = ${I('z')}${I('R')}`) +
-      `<span class="${P}br"></span><span class="${P}x rev">A random rotation spreads tall outlier bars evenly across all 64 values.</span>`;
+      `<span class="${P}br"></span><span class="${P}x rev">A random rotation spreads outlier bars evenly across all 64 values.</span>`;
     if (p === 1) return `<span class="${P}nm rev">Rescale</span>` + eq(`${I('y')} ← 2<sup>${MINUS}${I('u')}</sup>&thinsp;${I('y')}`) +
       `<span class="${P}br"></span><span class="${P}x rev">Dividing by a random number between 1 and 2 ensures every block sits on the scale grid the same way on average.</span>`;
     if (p === 2) {
       // the walked group's four candidates: microscale and squared error, filled in as each is tested
       const cells = (cls) => [0, 1, 2, 3].map((k) => `<span class="${cls}" data-k="${k}"></span>`).join('');
       return nm('Round') + eq(`${HAT('y')}<span class="${P}tx">: best of 4 microscales</span>`) +
-        `<span class="${P}x rev">Each 16-value group tests 4 scales and picks the lowest rounding error.</span>` + `<span class="${P}br"></span>` +
+        `<span class="${P}x rev">Each 16-value group tests 4 scales and picks the one with the lowest rounding error.</span>` + `<span class="${P}br"></span>` +
         `<span class="${P}tbl">` +
         `<span class="${P}tl">microscale ${I('s')} (E4M3)</span>${cells(`${P}tv ${P}ts`)}` +
         `<span class="${P}tl">squared error</span>${cells(`${P}tv ${P}te`)}` +
@@ -411,7 +411,7 @@
       `<span class="${P}br"></span><span class="${P}x rev">Undoing the rotation and dividing by one fixed number c ≈ 0.991 removes the small shrinkage from rounding.</span>`;
     return nm('Unbiasedness') + eq(`<span class="${P}tx">average of </span>${I('N')}<span class="${P}tx"> encodings</span>`) +
       `<span class="${P}x">${I('N')} = <b class="${P}nv"></b></span>` +
-      `<span class="${P}br"></span><span class="${P}x rev">Each draw uses a fresh rotation and rescale on the same input, so their average closes in on the exact value.</span>`;
+      `<span class="${P}br"></span><span class="${P}x rev">Each draw uses a fresh rotation and rescale on the same input, so their average converges to the exact value.</span>`;
   }
 
   // ================================================================ mount
@@ -514,6 +514,7 @@
       b.type = 'button';
       b.setAttribute('aria-label', `Step ${i + 1}: ${s.label}`);
       b.addEventListener('click', () => jump(i));
+      b.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') jump(i); });
       steps.appendChild(b);
       return b;
     });
@@ -523,6 +524,7 @@
     chkBtn.type = 'button';
     chkBtn.setAttribute('aria-label', STEPS[4].label);
     chkBtn.addEventListener('click', () => jump(4));
+    chkBtn.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') jump(4); });
     chkGrp.appendChild(chkBtn);
     stepBtns.push(chkBtn);
     stepBtns.forEach((b) => b.setAttribute('aria-pressed', 'false'));

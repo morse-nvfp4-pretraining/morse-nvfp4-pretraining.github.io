@@ -143,10 +143,17 @@
 
   function segmented(ids, onPick) {
     const buttons = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    buttons.forEach((b) => b.addEventListener('click', () => {
+    const select = (b) => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
       buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       onPick(b.id);
-    }));
+    };
+    buttons.forEach((b) => {
+      b.addEventListener('click', () => select(b));
+      b.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType !== 'touch') select(b);
+      });
+    });
   }
 
   // ================================================================ hero: FP4 number line
@@ -260,8 +267,8 @@
     const cap = document.getElementById('lr-curves-cap-mode');
     if (cap) {
       cap.textContent = lrMode === 'train'
-        ? 'Showing training loss (computed with each recipe’s own NVFP4 forward pass) minus BF16.'
-        : 'Showing held-out loss on 1,024 unseen sequences (evaluated in BF16 for all recipes) minus BF16.';
+        ? 'Showing training loss (computed with each recipe’s own NVFP4 forward pass, so it includes forward quantization noise) minus BF16.'
+        : 'Showing held-out loss on 1,024 unseen sequences (evaluated with a BF16 forward pass for all recipes, isolating weight quality without forward quantization noise) minus BF16.';
     }
     lrCharts.forEach((c) => c.render(true));
   });
@@ -435,6 +442,37 @@
     });
     g.append('line').attr('class', 'domain').attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih);
   });
+
+  // Panel (g): Welch DFT power spectral density of settled 100-tpp training-loss fluctuations
+  if (STB.spectrum) {
+    const SPK = STB.spectrum;
+    chart('stab-spec', (host, w) => {
+      const narrow = w < 420;
+      const h = narrow ? 190 : 178;
+      const f = frame(host, w, h, { t: 22, r: 10, b: 44, l: 48 });
+      const { g, iw, ih } = f;
+      const x = d3.scaleLinear().domain([0.02, 0.5]).range([0, iw]);
+      const y = d3.scaleLog().domain([3e-7, 1e-2]).range([ih, 0]);
+      const sup = (e) => String(e).replace('-', '−').replace(/[0-9]/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
+      yAxis(f, y, [1e-6, 1e-5, 1e-4, 1e-3, 1e-2], (v) => `10${sup(Math.round(Math.log10(v)))}`, 'spectral power (DFT PSD)', null);
+      xAxis(f, x, [0.1, 0.2, 0.3, 0.4, 0.5], (v) => v.toFixed(1), 'frequency (cycles / update)');
+      const lineOf = (vals) => d3.line().x((d, i) => x(SPK.f[i])).y((d) => y(clamp(d, 3e-7, 1e-2)))(vals);
+      g.append('path').attr('class', 'line k-bf16').style('stroke-width', 2.4).style('opacity', 0.65).attr('d', lineOf(SPK.bf16));
+      g.append('path').attr('class', 'line k-morse4').style('stroke-width', 1.4).style('stroke-dasharray', '4 2.5').attr('d', lineOf(SPK.morse));
+      g.append('path').attr('class', 'line k-slate thin').style('opacity', 0.85).attr('d', lineOf(SPK.diff));
+      g.append('text').attr('class', 'label-strong k-morse4 tc').style('font-size', '10.5px').attr('x', iw - 2).attr('y', y(3.8e-3))
+        .attr('text-anchor', 'end').text('BF16 & Morse-4d overlap');
+      g.append('text').attr('class', 'faint').style('font-size', '10px').attr('x', iw - 2).attr('y', y(3.8e-3) + 13)
+        .attr('text-anchor', 'end').text(`coherence ${SPK.coherence.toFixed(3)}`);
+      g.append('text').attr('class', 'muted').style('font-size', '10px').attr('x', iw - 2).attr('y', y(2.6e-6) - 6)
+        .attr('text-anchor', 'end').text(`Morse-4d − BF16 (${SPK.excess_pct.toFixed(2)}% of BF16)`);
+      hover(f, x, y, [
+        { k: 'bf16', label: 'BF16 PSD', xs: SPK.f, ys: SPK.bf16, fmt: (v) => v.toExponential(2) },
+        { k: 'morse4', label: 'Morse-4d PSD', xs: SPK.f, ys: SPK.morse, fmt: (v) => v.toExponential(2) },
+        { k: 'slate', label: 'Morse-4d − BF16', xs: SPK.f, ys: SPK.diff, fmt: (v) => v.toExponential(2) },
+      ], (xv) => `f = ${xv.toFixed(3)} cycles/update (period ${(1 / xv).toFixed(1)} updates)`);
+    });
+  }
 
   // ---------------------------------------------------------------- 3: gradient health
   const HL = D.health;
@@ -960,9 +998,9 @@
     });
     g.append('text').attr('class', 'muted').attr('x', x(LS.search[0][1]) + 10).attr('y', y(LS.search[0][2])).attr('dy', '0.35em').text('microscales searched');
     // least-squares variants: label positions in data units, as in the paper (fig_ls.py)
-    const POS = [[0.27, 18.5, 'start'], [0.45, 5.0, 'start'], [0.93, 10.0, 'middle'], [1.38, 4.5, 'middle'], [1.84, 12.0, 'middle']];
+    const POS = [[0.27, 18.5, 'start'], [0.45, 5.0, 'start'], [0.93, 10.0, 'middle'], [1.38, 4.5, 'middle'], [1.78, 12.0, 'middle']];
     const LINES = [['round and refit'], ['least squares as', 'a 5th candidate'], ['exact least squares,', 'nearest E4M3'],
-      ['exact least squares,', 'better neighbor'], ['exact best', 'E4M3']];
+      ['exact least squares,', 'better neighbor'], ['exact E4M3', '(breakpoint sweep)']];
     LS.solve.forEach(([label, t, e], i) => {
       const [lx, ly, anchor] = POS[i];
       g.append('line').attr('class', 'hair').attr('x1', x(t)).attr('y1', y(e)).attr('x2', x(lx) + (anchor === 'start' ? -3 : 0)).attr('y2', y(ly) + 4);
@@ -1085,17 +1123,28 @@
       if (allBtn) allBtn.textContent = showAll ? 'Show one step at a time' : 'Show all 4 steps';
     }
     steps.forEach((el) => {
+      const pick = () => {
+        showAll = false;
+        active = el.dataset.step;
+        sync();
+      };
       const toggle = () => {
         showAll = false;
         active = active === el.dataset.step ? null : el.dataset.step;
         sync();
       };
+      el.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType !== 'touch') pick();
+      });
       el.addEventListener('click', toggle);
       el.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
       });
     });
     if (allBtn) {
+      allBtn.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType !== 'touch' && !showAll) { showAll = true; sync(); }
+      });
       allBtn.addEventListener('click', () => {
         showAll = !showAll;
         if (!showAll && !active) active = 'rotate';
@@ -1105,26 +1154,33 @@
     sync();
   })();
 
-  // ================================================================ interactive glossary (mouseover + keyboard focus)
+  // ================================================================ interactive glossary (mouseover + touch tap + keyboard focus)
   (() => {
+    let openGloss = null;
     document.querySelectorAll('abbr.gloss[data-def]').forEach((el) => {
       if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
       const show = (ev) => {
+        openGloss = el;
         const term = el.dataset.term || el.textContent.trim();
         const html = `<div class="g-term">${term}</div><div class="g-def">${el.dataset.def}</div>`;
-        if (ev && ev.clientX != null) {
+        if (ev && ev.clientX != null && ev.pointerType !== 'touch') {
           showTip(html, ev);
         } else {
           const r = el.getBoundingClientRect();
-          showTip(html, { clientX: r.left, clientY: r.bottom + 4 });
+          showTip(html, { clientX: Math.max(12, Math.min(r.left, window.innerWidth - 260)), clientY: r.bottom + 8 });
         }
       };
-      el.addEventListener('pointerenter', show);
-      el.addEventListener('pointermove', show);
-      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') show(ev); });
+      el.addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'touch') show(ev); });
+      el.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') { openGloss = null; hideTip(); } });
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (openGloss === el) { openGloss = null; hideTip(); } else { show(null); }
+      });
       el.addEventListener('focus', () => show(null));
-      el.addEventListener('blur', hideTip);
+      el.addEventListener('blur', () => { openGloss = null; hideTip(); });
     });
+    document.addEventListener('click', () => { if (openGloss) { openGloss = null; hideTip(); } });
   })();
 
   // ================================================================ animation and illustration modules (anim/*.js)

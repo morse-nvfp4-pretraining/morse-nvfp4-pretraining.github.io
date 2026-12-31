@@ -194,8 +194,8 @@
       const err = make('div', 'mv-formats-err rev', null, row);
       err.setAttribute('role', 'cell');
       make('span', 'mv-formats-v', f.mse, err);
-      make('span', 'mv-formats-sub', `${f.rmse} RMSE`, err);
-      err.setAttribute('aria-label', `Minimum Gaussian MSE ${f.mse} times 10 to the minus 3, ${f.rmse} RMSE`);
+      make('span', 'mv-formats-u', 'MSE ×10⁻³', err);
+      err.setAttribute('aria-label', `Minimum Gaussian MSE ${f.mse} times 10 to the minus 3`);
     });
 
     const foot = make('p', 'mv-formats-foot rev',
@@ -718,7 +718,7 @@
   // Supports data-mode="condensed" (key milestones for main text) and data-mode="full" (all 24 milestones for appendix).
   const mo = (y, m) => y + (m - 0.5) / 12;
   const EVENTS = [
-    { d: mo(2015, 2), date: 'Feb 2015', lane: 1, key: true, name: 'Stochastic rounding', text: 'rounds randomly up or down to avoid bias, but adds heavy noise', ref: 'gupta2015' },
+    { d: mo(2015, 2), date: 'Feb 2015', lane: 1, key: false, name: 'Stochastic rounding', text: 'rounds randomly up or down to avoid bias, but adds heavy noise', ref: 'gupta2015' },
     { d: mo(2017, 5) - 0.01, date: '2017', lane: 0, key: false, name: 'FP16', text: 'NVIDIA Volta Tensor Cores', ref: 'micikevicius2018' },
     { d: mo(2017, 5) + 0.01, date: '2017', lane: 0, key: true, name: 'BF16', text: '16-bit training standard (Google Brain, TPU v2)', ref: 'bf16' },
     { d: mo(2017, 10), date: 'Oct 2017', lane: 1, key: false, name: 'Loss scaling', text: 'keeps FP16 gradients from underflowing, paired with FP32 master weights', ref: 'micikevicius2018' },
@@ -726,21 +726,20 @@
     { d: mo(2021, 12), date: 'Dec 2021', lane: 1, key: false, name: 'LUQ', text: 'early unbiased 4-bit gradient rounding for training', ref: 'chmiel2023' },
     { d: mo(2022, 9), date: 'Sep 2022', lane: 0, key: true, name: 'FP8', text: '8-bit E4M3 and E5M2 formats (2× BF16 speed)', ref: 'fp8' },
     { d: mo(2022, 9) + 0.01, date: 'Sep 2022', lane: 1, key: false, name: 'Per-tensor scaling', text: 'one FP8 scale per matrix; struggles when outliers appear', ref: 'fp8' },
-    { d: mo(2023, 10), date: 'Oct 2023', lane: 0, key: true, name: 'MX formats', text: 'MXFP8 and MXFP4: shared power-of-two scale per 32 values', ref: 'mx' },
+    { d: mo(2023, 10), date: 'Oct 2023', lane: 0, key: false, name: 'MX formats', text: 'MXFP8 and MXFP4: shared power-of-two scale per 32 values', ref: 'mx' },
     { d: mo(2024, 12), date: 'Dec 2024', lane: 1, key: false, name: 'Block scales', text: 'fine-grained FP8 tiles (1×128, 128×128) with periodic FP32 promotion', ref: 'deepseekv3' },
     { d: mo(2024, 12) + 0.01, date: 'Dec 2024', lane: 2, key: true, name: 'DeepSeek-V3', text: 'first frontier open model pretrained in FP8 (671B)', ref: 'deepseekv3' },
     { d: mo(2025, 1), date: '2024–25', lane: 0, key: true, name: 'NVFP4', text: 'NVIDIA Blackwell 4-bit format: 16 values per UE4M3 scale; halves MXFP4 error, up to 6× BF16', ref: 'nvfp4' },
-    { d: mo(2025, 2), date: 'Feb 2025', lane: 1, key: true, name: 'Hadamard + SR', text: 'random rotation + stochastic rounding in the 4-bit backward pass', ref: 'tseng2025' },
+    { d: mo(2025, 2), date: 'Feb 2025', lane: 1, key: false, name: 'Hadamard + SR', text: 'random rotation + stochastic rounding in the 4-bit backward pass', ref: 'tseng2025' },
     { d: mo(2025, 5), date: 'May 2025', lane: 2, key: false, name: 'Quartet', text: 'every linear layer in MXFP4 (higher format error than NVFP4)', ref: 'quartet' },
-    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, key: true, name: 'NVIDIA NVFP4 recipe', text: 'pioneering 10T-token NVFP4 recipe; SR backward with ~15% BF16 layers for stability', ref: 'nvidia2025' },
+    { d: mo(2025, 9), date: 'Sep 2025', lane: 2, key: true, name: 'NVIDIA NVFP4 recipe', text: 'pioneering 10T-token NVFP4 recipe; RHT+SR with ~15% BF16 layers for stability', ref: 'nvidia2025' },
     { d: mo(2025, 12), date: 'Dec 2025', lane: 1, key: true, name: 'Four Over Six', text: 'tries 2 microscales per group in the forward pass (leaves backward unchanged)', ref: 'fouroversix' },
-    { d: mo(2026, 1), date: 'Jan 2026', lane: 1, key: true, name: 'MS‑EDEN', text: 'Hadamard rotation + online microscale SR; still biased on sparse spikes', ref: 'quartet2' },
+    { d: mo(2026, 1), date: 'Jan 2026', lane: 1, key: false, name: 'MS‑EDEN', text: 'Hadamard rotation + online microscale SR; still biased on sparse spikes', ref: 'quartet2' },
     { d: mo(2026, 1) + 0.01, date: 'Jan 2026', lane: 2, key: true, name: 'Quartet II', text: 'every linear layer in NVFP4 using 4/6 forward and MS-EDEN backward', ref: 'quartet2' },
     { d: mo(2026, 3), date: 'Mar 2026', lane: 2, key: true, name: 'Nemotron 3 Super', text: 'first production NVFP4 pretraining at scale; attention & last 15% in BF16', ref: 'nemotron3super' },
-    { d: mo(2026, 5), date: 'May 2026', lane: 1, key: true, name: 'ScaleSearch', text: 'searches 9 E4M3 microscales per group to cut rounding error', ref: 'scalesearch' },
+    { d: mo(2026, 5), date: 'May 2026', lane: 1, key: false, name: 'ScaleSearch', text: 'searches 9 E4M3 microscales per group to cut rounding error', ref: 'scalesearch' },
     { d: mo(2026, 6), date: 'Jun 2026', lane: 2, key: false, name: 'Nemotron 3 Ultra', text: '550B MoE pretrained on 20T tokens in NVFP4; attention & last 15% in BF16', ref: 'nemotron3ultra' },
-    { d: mo(2026, 10), date: 'Oct 2026', lane: 1, key: true, name: 'Power-of-two shift', text: 'random factor 2⁻ᵘ equalizes grid alignment across tensor norms (OSFP4)', ref: 'bendavid2026' },
-    { d: mo(2026, 11), date: 'Nov 2026', lane: 2, key: true, name: 'Inkling 2 Small', text: 'NVFP4 forward in experts only; backward pass stays in 8-bit MXFP8', ref: 'tm4bit' },
+    { d: mo(2026, 11), date: 'Nov 2026', lane: 2, key: false, name: 'Inkling 2 Small', text: 'NVFP4 forward in experts only; backward pass stays in 8-bit MXFP8', ref: 'tm4bit' },
     { d: mo(2026, 12), date: 'Dec 2026', lane: 2, key: true, name: 'Morse (ours)', text: '100% of transformer linear layers in NVFP4 with near-optimal unbiased gradients', ours: true },
   ];
 

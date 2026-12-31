@@ -45,6 +45,9 @@
       if (it.aria) b.setAttribute('aria-label', it.aria);
       if (it.toggle !== false) b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => onPick(it.key, b));
+      if (it.toggle !== false) {
+        b.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') onPick(it.key, b); });
+      }
       b._key = it.key;
       return b;
     });
@@ -826,24 +829,13 @@
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Which linear-layer GEMMs run in 4 bits, per training recipe, for an illustrative 24-layer transformer');
     let sg = null;
-    let syncedTitle = null;
-    let bf16Btn = null;
     if (syncTable) {
-      const head = make('div', 'embedded-cov-head', root);
-      const labelSpan = make('span', 'rev', head);
-      labelSpan.append('24-layer transformer view: showing ');
-      syncedTitle = make('b', '', labelSpan, cur.label);
-      labelSpan.append(' (click any row in the table above to switch)');
-      bf16Btn = make('button', 'cov-bf16-btn rev', head, 'Compare: BF16 baseline');
-      bf16Btn.type = 'button';
-      bf16Btn.setAttribute('aria-pressed', 'false');
-      bf16Btn.addEventListener('click', () => {
-        touched = true; stopTour();
-        pick(cur.key === 'bf16' ? 'morse' : 'bf16', true);
-      });
       syncRows.forEach((tr) => {
         tr.tabIndex = 0;
         const choose = () => { touched = true; stopTour(); pick(tr.dataset.recipe, true); };
+        tr.addEventListener('pointerenter', (ev) => {
+          if (ev.pointerType !== 'touch') choose();
+        });
         tr.addEventListener('click', (ev) => {
           if (ev.target && ev.target.closest('a')) return;
           choose();
@@ -999,8 +991,6 @@
       if (sg) sg.set(cur.key);
       if (syncTable) {
         syncRows.forEach((tr) => tr.classList.toggle('is-picked', tr.dataset.recipe === cur.key));
-        if (syncedTitle) syncedTitle.textContent = cur.label;
-        if (bf16Btn) bf16Btn.setAttribute('aria-pressed', String(cur.key === 'bf16'));
       }
       setText(cur);
       paint();

@@ -308,9 +308,9 @@ pre.algo .h { color: var(--muted); }
   .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
   .toc a { color: var(--muted); text-decoration: none; display: grid; grid-template-columns: 24px 1fr; }
   .toc a.sub-link { padding-left: 14px; font-size: 12px; grid-template-columns: 26px 1fr; }
-  .toc a span { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+  .toc a > span:first-child { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
   .toc a:hover, .toc a.on { color: var(--ink); }
-  .toc a.on span { color: var(--accent); }
+  .toc a.on > span:first-child { color: var(--accent); }
 }
 
 footer { margin-top: 88px; padding-top: 22px; border-top: 1px solid var(--rule); font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
@@ -389,10 +389,15 @@ ol.refs a { word-break: break-word; }
 .org { display: inline-flex; align-items: flex-start; gap: 3px; }
 .org sup { font-size: 11px; line-height: 1; margin-top: -2px; }
 .orgs .logo { display: block; width: auto; filter: var(--logo-filter); }
-.hero .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin: 22px 0 0; font-family: var(--font-ui); font-size: 14.5px; }
-.hero .links a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
-.hero .links a:hover { text-decoration-color: var(--ink); }
-.hero .links span { color: var(--faint); margin-left: 5px; }
+.hero .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin: 22px 0 0; font-family: var(--font-ui); font-size: 13.5px; }
+.hero .links a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 999px;
+  border: 1px solid var(--rule-strong); background: var(--bg); color: var(--ink);
+  text-decoration: none; font-weight: 500; transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.hero .links a svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hero .links a:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.hero .links span { color: var(--faint); margin-left: 4px; }
 .hero-viz { margin-top: 30px; min-height: 320px; }
 
 /* headline numbers, grouped left to right: algorithm, recipe, long runs */
@@ -575,8 +580,9 @@ table.data th.c .faint { display: block; font-weight: 400; }
 .stab-mini .panel-tag b { margin-right: 1px; }
 .stab-badge { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); font-weight: 400; white-space: nowrap; }
 .stab-mini .chart text { font-size: 10px; }
-.stab-bars-wrap { margin-top: 20px; }
-@media (max-width: 860px) { .stab-top { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.stab-bottom { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 22px; margin-top: 20px; align-items: start; }
+.stab-bars-wrap { margin-top: 0; }
+@media (max-width: 860px) { .stab-top, .stab-bottom { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
 @media (max-width: 480px) { .stab-minis { grid-template-columns: minmax(0, 1fr); } }
 
 /* ------------------------------------------------------------------ citation */
@@ -720,3 +726,8 @@ a.figref:hover { text-decoration: underline; }
 .tldr ul { margin: 0; padding-left: 1.15em; display: grid; gap: 6px; }
 .tldr li { text-align: left; }
 .tldr li::marker { color: var(--accent); }
+@media (max-width: 560px) {
+  .tldr { padding: 12px 14px; font-size: 14.5px; }
+  figure.algo-fig pre.algo { font-size: 11.5px; padding: 12px; }
+  .seg button { padding: 6px 9px; font-size: 12px; }
+}
