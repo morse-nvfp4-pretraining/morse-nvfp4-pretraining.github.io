@@ -621,6 +621,28 @@ pre.bibtex {
 :root[data-theme="dark"] .rev .fig-no,
 :root[data-theme="dark"] .rev abbr.gloss { color: #66a3ff !important; }
 
+/* ------------------------------------------------------------------ review highlight (dark green for newly added text) */
+.rev-new { color: #14532d !important; }
+.rev-new a, .rev-new b, .rev-new strong, .rev-new em, .rev-new code, .rev-new .fig-no, .rev-new abbr.gloss { color: #14532d !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rev-new,
+  :root:not([data-theme="light"]) .rev-new a,
+  :root:not([data-theme="light"]) .rev-new b,
+  :root:not([data-theme="light"]) .rev-new strong,
+  :root:not([data-theme="light"]) .rev-new em,
+  :root:not([data-theme="light"]) .rev-new code,
+  :root:not([data-theme="light"]) .rev-new .fig-no,
+  :root:not([data-theme="light"]) .rev-new abbr.gloss { color: #4ade80 !important; }
+}
+:root[data-theme="dark"] .rev-new,
+:root[data-theme="dark"] .rev-new a,
+:root[data-theme="dark"] .rev-new b,
+:root[data-theme="dark"] .rev-new strong,
+:root[data-theme="dark"] .rev-new em,
+:root[data-theme="dark"] .rev-new code,
+:root[data-theme="dark"] .rev-new .fig-no,
+:root[data-theme="dark"] .rev-new abbr.gloss { color: #4ade80 !important; }
+
 /* ------------------------------------------------------------------ interactive glossary (mouseover) */
 abbr.gloss {
   text-decoration: underline dotted var(--accent);

@@ -287,6 +287,181 @@
     });
   }
 
+  // ================================================================ 2b: Small-LR fine-tuning & Math SFT (Option A & Option B)
+  const FT = D.finetune;
+  if (FT) {
+    legend('ft-legend', [
+      { k: 'bf16', label: 'BF16', style: 'thin', marker: true },
+      { k: 'morse2', label: 'Morse-4d, backward only', style: 'dash', marker: true },
+      { k: 'morse4', label: 'Morse-4d, full NVFP4', marker: true },
+      { k: 'slate', label: 'NVFP4-RHT+SR, full', style: 'dot', marker: true },
+    ]);
+
+    let ftSftMode = 'acc';
+    const ftSftChart = chart('ft-sft', (host, w) => {
+      const mode = ftSftMode;
+      const h = clamp(w * 0.56, 260, 325);
+      const f = frame(host, w, h, { t: 30, r: 58, b: 46, l: 50 });
+      const { g, iw, ih } = f;
+      const lrs = FT.lrs;
+      const x = d3.scalePoint().domain(lrs).range([14, iw - 14]);
+      const isAcc = mode === 'acc';
+      const y = d3.scaleLinear().domain(isAcc ? [58, 70] : [-0.001, 0.032]).range([ih, 0]);
+
+      if (isAcc) {
+        yAxis(f, y, [58, 61, 64, 67, 70], (v) => `${v}%`, 'GSM8K strict accuracy', 'higher');
+      } else {
+        yAxis(f, y, [0, 0.01, 0.02, 0.03], (v) => (v === 0 ? '0' : v.toFixed(2)), 'SFT loss minus BF16', 'lower');
+        g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+        g.append('text').attr('class', 'label').attr('x', 4).attr('y', y(0) - 5).text('BF16');
+      }
+      xAxis(f, x, lrs, (v) => minus(v), 'peak learning rate');
+
+      const specs = [
+        { key: 'nvfull', k: 'slate', name: 'NVFP4-RHT+SR (full)', cls: 'dot', r: 4.4, show: true },
+        { key: 'bf16', k: 'bf16', name: 'BF16', cls: 'thin', r: 4.4, show: isAcc },
+        { key: 'bwd_morse', k: 'morse2', name: 'Morse-4d (bwd only)', cls: 'dash', r: 4.8, show: true },
+        { key: 'morse', k: 'morse4', name: 'Morse-4d', cls: '', r: 5.4, show: true },
+      ];
+      const val = (p) => (isAcc ? p.acc : p.gap);
+      const pa = plotArea(f);
+      specs.filter((s) => s.show).forEach((s) => {
+        const pts = FT.sft[s.key];
+        pa.append('path').attr('class', `line k-${s.k} ${s.cls}`)
+          .attr('d', d3.line().x((p) => x(p.label)).y((p) => y(val(p)))(pts));
+        pts.forEach((p) => {
+          g.append('circle').attr('class', `mark k-${s.k}`).attr('cx', x(p.label)).attr('cy', y(val(p))).attr('r', s.r);
+        });
+      });
+
+      if (isAcc) {
+        const pM = FT.sft.morse.find((p) => p.label === '3e-6');
+        const pN = FT.sft.nvfull.find((p) => p.label === '3e-6');
+        if (pM && pN) {
+          vArrow(g, x('3e-6'), y(pN.acc) - 6, y(pM.acc) + 7, 'morse4');
+          g.append('text').attr('class', 'label-strong tc k-morse4')
+            .attr('x', x('3e-6') - 4).attr('y', y(pN.acc) + 18).attr('text-anchor', 'middle')
+            .text(`+${(pM.acc - pN.acc).toFixed(1)} pp`);
+        }
+      } else {
+        const pM = FT.sft.morse[FT.sft.morse.length - 1];
+        const pN = FT.sft.nvfull[FT.sft.nvfull.length - 1];
+        if (pM && pN) {
+          vArrow(g, x(pM.label) + 12, y(pN.gap), y(pM.gap), 'morse4', `${MINUS}${Math.round((1 - pM.gap / pN.gap) * 100)}%`);
+        }
+      }
+
+      // Column hover snapping across the 4 LRs
+      const cross = g.append('line').attr('class', 'cross').attr('y1', 0).attr('y2', ih).style('display', 'none');
+      g.append('rect').attr('class', 'hit').attr('width', iw).attr('height', ih)
+        .on('pointermove', (ev) => {
+          const [mx] = d3.pointer(ev);
+          let best = lrs[0], bestD = Infinity;
+          lrs.forEach((lbl) => { const d = Math.abs(mx - x(lbl)); if (d < bestD) { bestD = d; best = lbl; } });
+          cross.style('display', null).attr('x1', x(best)).attr('x2', x(best));
+          const rowsHtml = [
+            ['bf16', 'bf16', 'BF16'],
+            ['bwd_morse', 'morse2', 'Morse-4d (bwd only)'],
+            ['morse', 'morse4', 'Morse-4d'],
+            ['nvfull', 'slate', 'NVFP4-RHT+SR (full)'],
+          ].map(([key, k, name]) => {
+            const p = FT.sft[key].find((q) => q.label === best);
+            if (!p) return '';
+            const txt = isAcc ? `${p.acc.toFixed(1)}% (CE ${p.ce.toFixed(4)})` : `${key === 'bf16' ? '0 (ref)' : sg(p.gap, 4)} (acc ${p.acc.toFixed(1)}%)`;
+            return row(k, name, txt);
+          }).join('');
+          const pRef = FT.sft.bf16.find((q) => q.label === best);
+          showTip(`<div class="t-head">Math SFT, peak LR ${minus(best)} (${pRef ? pRef.flips.toFixed(1) : ''}% FP4 flips)</div>${rowsHtml}`, ev);
+        })
+        .on('pointerleave', () => { cross.style('display', 'none'); hideTip(); });
+    });
+
+    segmented(['ft-sft-acc', 'ft-sft-loss'], (id) => {
+      ftSftMode = id === 'ft-sft-loss' ? 'loss' : 'acc';
+      if (ftSftChart) ftSftChart.render(true);
+    });
+
+    let ftFmMode = 'from_bf16';
+    const ftFmChart = chart('ft-finemath', (host, w) => {
+      const mode = ftFmMode;
+      const h = clamp(w * 0.56, 260, 325);
+      const f = frame(host, w, h, { t: 30, r: 58, b: 46, l: 50 });
+      const { g, iw, ih } = f;
+      const isMatched = mode === 'from_morse';
+      const lrs = isMatched ? ['1e-5', '3e-6', '1e-6'] : FT.lrs;
+      const x = d3.scalePoint().domain(lrs).range([14, iw - 14]);
+      const y = d3.scaleLinear().domain([-0.002, isMatched ? 0.056 : 0.085]).range([ih, 0]);
+      yAxis(f, y, isMatched ? [0, 0.01, 0.02, 0.03, 0.04, 0.05] : [0, 0.02, 0.04, 0.06, 0.08],
+        (v) => (v === 0 ? '0' : v.toFixed(2)), 'held-out loss minus BF16', 'lower');
+      xAxis(f, x, lrs, (v) => minus(v), 'peak learning rate');
+      g.append('line').attr('class', 'ref').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0));
+      g.append('text').attr('class', 'label').attr('x', 4).attr('y', y(0) - 5).text('BF16');
+
+      const pa = plotArea(f);
+      if (!isMatched) {
+        const src = FT.finemath.from_bf16;
+        [
+          { key: 'nvfull', k: 'slate', cls: 'dot', r: 4.4 },
+          { key: 'bwd_morse', k: 'morse2', cls: 'dash', r: 4.8 },
+          { key: 'morse', k: 'morse4', cls: '', r: 5.4 },
+        ].forEach((s) => {
+          const pts = src[s.key];
+          pa.append('path').attr('class', `line k-${s.k} ${s.cls}`)
+            .attr('d', d3.line().x((p) => x(p.label)).y((p) => y(p.gap))(pts));
+          pts.forEach((p) => g.append('circle').attr('class', `mark k-${s.k}`).attr('cx', x(p.label)).attr('cy', y(p.gap)).attr('r', s.r));
+        });
+        const pM = src.morse[src.morse.length - 1], pN = src.nvfull[src.nvfull.length - 1];
+        vArrow(g, x(pM.label) + 12, y(pN.gap), y(pM.gap), 'morse4', `${MINUS}${Math.round((1 - pM.gap / pN.gap) * 100)}%`);
+      } else {
+        const refBF = FT.finemath.from_bf16.morse.filter((p) => lrs.includes(p.label));
+        const matM = FT.finemath.from_morse.morse;
+        pa.append('path').attr('class', 'line k-morse4 thin tint dash')
+          .attr('d', d3.line().x((p) => x(p.label)).y((p) => y(p.gap))(refBF));
+        refBF.forEach((p) => g.append('circle').attr('class', 'mark-open k-morse4').attr('cx', x(p.label)).attr('cy', y(p.gap)).attr('r', 4.4));
+        pa.append('path').attr('class', 'line k-morse4')
+          .attr('d', d3.line().x((p) => x(p.label)).y((p) => y(p.gap))(matM));
+        matM.forEach((p) => g.append('circle').attr('class', 'mark k-morse4').attr('cx', x(p.label)).attr('cy', y(p.gap)).attr('r', 5.4));
+        g.append('text').attr('class', 'faint').attr('x', x('3e-6')).attr('y', y(refBF[1].gap) - 10).attr('text-anchor', 'middle').text('from BF16 ckpt');
+        g.append('text').attr('class', 'label-strong tc k-morse4').attr('x', x('3e-6') - 10).attr('y', y(matM[1].gap) + 19).attr('text-anchor', 'end').text('from Morse-4d ckpt');
+        const pA = refBF[refBF.length - 1], pB = matM[matM.length - 1];
+        vArrow(g, x(pB.label) + 12, y(pA.gap), y(pB.gap), 'morse4', `${MINUS}${Math.round((1 - pB.gap / pA.gap) * 100)}%`);
+      }
+
+      const cross = g.append('line').attr('class', 'cross').attr('y1', 0).attr('y2', ih).style('display', 'none');
+      g.append('rect').attr('class', 'hit').attr('width', iw).attr('height', ih)
+        .on('pointermove', (ev) => {
+          const [mx] = d3.pointer(ev);
+          let best = lrs[0], bestD = Infinity;
+          lrs.forEach((lbl) => { const d = Math.abs(mx - x(lbl)); if (d < bestD) { bestD = d; best = lbl; } });
+          cross.style('display', null).attr('x1', x(best)).attr('x2', x(best));
+          let rowsHtml = '';
+          if (!isMatched) {
+            const src = FT.finemath.from_bf16;
+            rowsHtml = [
+              ['bwd_morse', 'morse2', 'Morse-4d (bwd only)'],
+              ['morse', 'morse4', 'Morse-4d'],
+              ['nvfull', 'slate', 'NVFP4-RHT+SR (full)'],
+            ].map(([key, k, name]) => {
+              const p = src[key].find((q) => q.label === best);
+              return p ? row(k, name, `${sg(p.gap, 4)} (${p.retained}% gain)`) : '';
+            }).join('');
+          } else {
+            const pMat = FT.finemath.from_morse.morse.find((q) => q.label === best);
+            const pCr = FT.finemath.from_bf16.morse.find((q) => q.label === best);
+            if (pMat) rowsHtml += row('morse4', 'Morse-4d (from Morse ckpt)', `${sg(pMat.gap, 4)} (${pMat.retained}% gain)`);
+            if (pCr) rowsHtml += row('slate', 'Morse-4d (from BF16 ckpt)', `${sg(pCr.gap, 4)} (${pCr.retained}% gain)`);
+          }
+          showTip(`<div class="t-head">FineMath-4plus, peak LR ${minus(best)}</div>${rowsHtml}`, ev);
+        })
+        .on('pointerleave', () => { cross.style('display', 'none'); hideTip(); });
+    });
+
+    segmented(['ft-fm-bf16', 'ft-fm-morse'], (id) => {
+      ftFmMode = id === 'ft-fm-morse' ? 'from_morse' : 'from_bf16';
+      if (ftFmChart) ftFmChart.render(true);
+    });
+  }
+
   // ================================================================ 3: long runs, one interactive Held-out / Training figure
   const LR_TICKS = { 25: [0, 5, 10, 15], 50: [0, 10, 20, 30], 100: [0, 25, 50, 75] };
   document.querySelectorAll('.lr-legend').forEach((el) => legend(el,
