@@ -1,5 +1,5 @@
-/* Layout: one reading column for the notes, figures break out to a wide measure; a sticky contents rail on wide
-   screens. Palette: the paper's method colors (paper-kit/style.py) on a near-white ground, deep Morse blue as accent. */
+/* Layout: unified wide column for prose and figures; a sticky contents rail on wide screens.
+   Palette: the paper's method colors (paper-kit/style.py) on a near-white ground, deep Morse blue as accent. */
 :root {
   --bg: #ffffff;
   --surface: #f4f5f7;
@@ -33,7 +33,7 @@
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --font-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
 
-  --measure: 680px;
+  --measure: 1080px;
   --wide: 1080px;
 }
 
@@ -416,7 +416,7 @@ ol.refs a { word-break: break-word; }
 .ng-note { margin: 12px 0 0; font-size: 12px; color: var(--faint); }
 .numbers-foot {
   margin: 14px auto 0; text-align: center; font-family: var(--font-ui); font-size: 12.5px;
-  line-height: 1.45; color: var(--muted); max-width: 780px;
+  line-height: 1.45; color: var(--muted); max-width: var(--measure);
 }
 .numbers-foot a { color: var(--accent); text-decoration: none; }
 .numbers-foot a:hover { text-decoration: underline; }
@@ -474,7 +474,7 @@ section { padding-top: 84px; }
 .sec-no { font-family: var(--font-display); font-size: clamp(27px, 3.6vw, 36px); line-height: 1.15; font-weight: 500; letter-spacing: -0.015em;
   color: var(--accent); margin-right: 0.45em; font-variant-numeric: lining-nums; }
 .sec-no:empty { display: none; }
-.sec-kicker { display: block; margin: 10px auto 0; font-family: var(--font-ui); font-size: 15px; color: var(--muted); max-width: 640px; }
+.sec-kicker { display: block; margin: 10px auto 0; font-family: var(--font-ui); font-size: 15px; color: var(--muted); max-width: var(--measure); }
 h3.sub { font-family: var(--font-display); font-weight: 500; font-size: clamp(20px, 2.3vw, 24px); letter-spacing: -0.01em; text-align: center;
   color: var(--ink); margin: 56px 0 14px; line-height: 1.25; scroll-margin-top: 16px; }
 h3.sub .sub-no { color: var(--accent); margin-right: 10px; font-variant-numeric: lining-nums tabular-nums; }
@@ -485,8 +485,8 @@ h4.sub2 { font-family: var(--font-ui); font-weight: 600; font-size: 15.5px; text
 .fig-head { justify-content: center; }
 .fig-title { font-size: 15px; text-align: center; }
 .legend { justify-content: center; }
-figcaption { text-align: center; margin-inline: auto; max-width: 760px; font-size: 14px; color: var(--muted); }
-.wide figcaption, figure.wide figcaption { max-width: 820px; }
+figcaption { text-align: center; margin-inline: auto; max-width: var(--measure); font-size: 14px; color: var(--muted); }
+.wide figcaption, figure.wide figcaption { max-width: var(--measure); }
 figcaption .take { font-weight: 500; }
 caption, .table-title { text-align: center; }
 .table-head { justify-content: center; }
@@ -730,7 +730,7 @@ figure.algo-fig pre.algo { margin: 0; padding: 14px 16px; }
 .ablation-grid .legend svg { width: 20px; }
 .panel[hidden] { display: none; }
 .hero-viz-cap {
-  margin: 10px auto 0; max-width: 760px; text-align: center;
+  margin: 10px auto 0; max-width: var(--measure); text-align: center;
   font-family: var(--font-ui); font-size: 13.5px; line-height: 1.5; color: var(--muted);
 }
 .hero-viz-cap.rev { color: #0057d9 !important; }
@@ -740,7 +740,7 @@ a.figref:hover { text-decoration: underline; }
 
 /* ------------------------------------------------------------------ top TL;DR summary box */
 .tldr {
-  max-width: 780px; margin: 24px auto 0; padding: 14px 20px;
+  width: 100%; max-width: var(--measure); margin: 24px auto 0; padding: 14px 20px;
   background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0;
   font-family: var(--font-body); font-size: 15.5px; line-height: 1.55;
 }
